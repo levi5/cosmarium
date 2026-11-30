@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { useUndoStore } from '../../stores/undoStore'
+import { computedCssValue } from '../../test/css'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { UndoToast } from '.'
 
@@ -50,11 +51,11 @@ it.each([
   if (selected === 'solid') {
     expect(filter || 'none').toBe('none')
   } else {
-    expect(filter).toBe('blur(var(--mat-blur)) saturate(var(--mat-sat))')
+    expect(filter).toBe(computedCssValue('backdrop-filter', 'blur(var(--mat-blur)) saturate(var(--mat-sat))'))
     const veil = getComputedStyle(document.documentElement).getPropertyValue('--mat-veil').trim()
     expect(veil).toBe(theme === 'light' ? '#eef0f7a6' : selected === 'mica' ? '#1f2026b8' : '#1c1d2499')
     const background = getComputedStyle(document.documentElement).getPropertyValue('--mat-background')
-    expect(background).toContain('var(--accent)')
+    expect(background).toContain(computedCssValue('--expected', 'var(--accent)'))
     expect(background).toContain(theme === 'light' ? '#eef1fb' : '#1d2030')
   }
 })
@@ -67,5 +68,7 @@ it('applies the shared material to central notification dialogs too', () => {
   )
   const surface = getByText('Aviso').closest('.notification-surface')
   expect(surface).not.toBeNull()
-  expect(getComputedStyle(surface as Element).getPropertyValue('backdrop-filter')).toBe('blur(var(--mat-blur)) saturate(var(--mat-sat))')
+  expect(getComputedStyle(surface as Element).getPropertyValue('backdrop-filter')).toBe(
+    computedCssValue('backdrop-filter', 'blur(var(--mat-blur)) saturate(var(--mat-sat))')
+  )
 })

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it } from 'vitest'
+import { computedCssValue } from '../../test/css'
 
 let styles: HTMLStyleElement
 beforeEach(() => {
@@ -32,8 +33,12 @@ it.each([
   document.documentElement.dataset.theme = theme
   document.documentElement.dataset.material = material
   const background = getComputedStyle(document.documentElement).getPropertyValue('--tab-active-bg')
-  expect(background).toContain('var(--accent)')
-  expect(background).toContain(material === 'solid' ? 'var(--surface-2)' : 'var(--mat-veil)')
+  expect(background).toBe(
+    computedCssValue(
+      '--expected',
+      material === 'solid' ? 'color-mix(in srgb, var(--accent) 18%, var(--surface-2))' : 'color-mix(in srgb, var(--accent) 20%, var(--mat-veil))'
+    )
+  )
 })
 
 it('uses the same accent-aware background while dragging and a separate selection indicator', () => {

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { computedCssValue } from '../../test/css'
 import { DriveOverview } from '.'
 
 const workspace = vi.hoisted(() => ({
@@ -50,7 +51,7 @@ it.each([
   const alias = container.querySelector('.drive-overview__alias')
   if (!card || !alias) throw new Error('Missing drive controls')
   const filter = getComputedStyle(card).getPropertyValue('backdrop-filter')
-  expect(filter || 'none').toBe(material === 'solid' ? 'none' : 'blur(var(--mat-blur)) saturate(var(--mat-sat))')
+  expect(filter || 'none').toBe(material === 'solid' ? 'none' : computedCssValue('backdrop-filter', 'blur(var(--mat-blur)) saturate(var(--mat-sat))'))
   for (const button of [open, alias]) {
     expect(getComputedStyle(button).backgroundColor).toBe('rgba(0, 0, 0, 0)')
     expect(getComputedStyle(button).getPropertyValue('backdrop-filter') || 'none').toBe('none')
