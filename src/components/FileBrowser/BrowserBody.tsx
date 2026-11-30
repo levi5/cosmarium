@@ -54,9 +54,9 @@ export function BrowserBody({ browser: b, compact }: { browser: FileBrowserContr
     onBackgroundMenu: b.openBackgroundMenu
   }
   const empty = (
-    <div className="browser-message" onContextMenu={b.openBackgroundMenu}>
+    <section className="browser-message" aria-label={emptyLabel(b, compact)} onContextMenu={b.openBackgroundMenu}>
       {emptyLabel(b, compact)}
-    </div>
+    </section>
   )
   if (compact) return status ?? (rows.length ? <RecentsList {...shared} /> : empty)
   return (
