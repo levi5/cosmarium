@@ -53,7 +53,11 @@ export function BrowserBody({ browser: b, compact }: { browser: FileBrowserContr
     onContextMenu: b.openMenu,
     onBackgroundMenu: b.openBackgroundMenu
   }
-  const empty = <div className="browser-message">{emptyLabel(b, compact)}</div>
+  const empty = (
+    <section className="browser-message" aria-label={emptyLabel(b, compact)} onContextMenu={b.openBackgroundMenu}>
+      {emptyLabel(b, compact)}
+    </section>
+  )
   if (compact) return status ?? (rows.length ? <RecentsList {...shared} /> : empty)
   return (
     <div className={b.split ? 'workspace-split' : 'browser-body'}>

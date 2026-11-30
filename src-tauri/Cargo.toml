@@ -1,6 +1,6 @@
 [package]
 name = "cosmarium"
-version = "0.1.2"
+version = "0.1.4"
 description = "A focused desktop file manager"
 authors = ["you"]
 edition = "2021"

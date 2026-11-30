@@ -9,6 +9,33 @@ vi.mock('./FileTable', () => ({ FileTable: () => null }))
 vi.mock('./RecentsList', () => ({ RecentsList: () => null }))
 afterEach(cleanup)
 
+it.each([false, true])('opens the background menu in an empty folder (split: %s)', (split) => {
+  const openBackgroundMenu = vi.fn()
+  const browser = {
+    t: (key: string) => key,
+    preferences: { language: 'en' },
+    workspace: { currentPath: '/empty' },
+    visibleEntries: [],
+    selected: [],
+    activeEntry: null,
+    tagsOf: () => [],
+    busy: false,
+    failure: null,
+    search: { hasQuery: false },
+    split,
+    detailsPane: false,
+    targetsFor: () => [],
+    transfers: { doDrop: vi.fn() },
+    openBackgroundMenu
+  } as unknown as FileBrowserController
+
+  render(<BrowserBody browser={browser} compact={false} />)
+  fireEvent.contextMenu(screen.getByText('empty'), { clientX: 120, clientY: 180 })
+
+  expect(openBackgroundMenu).toHaveBeenCalledOnce()
+  expect(openBackgroundMenu.mock.calls[0][0]).toMatchObject({ clientX: 120, clientY: 180 })
+})
+
 it('preserves the second pane while the primary pane refreshes', () => {
   const browser = {
     t: (key: string) => key,
