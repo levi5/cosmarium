@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import type { FileIconSize, ViewMode } from '../../constants/view'
+import { type FileIconSize, ICON_PX, type ViewMode } from '../../constants/view'
 import { useRowNavigation } from '../../hooks/useRowNavigation'
 import { endHtmlDrag, setDragPayload, startNativeDrag } from '../../lib/dnd'
 import { formatDate } from '../../lib/format'
@@ -86,7 +86,14 @@ export function RecentsList({
 
   if (isGrid) {
     return (
-      <div ref={scrollRef} className="file-table file-table--grid file-table--compact-grid" role="listbox" aria-multiselectable onKeyDown={handleKeyDown}>
+      <div
+        ref={scrollRef}
+        className="file-table file-table--grid file-table--compact-grid"
+        style={{ '--grid-icon-size': `${ICON_PX[iconSize]}px` } as React.CSSProperties}
+        role="listbox"
+        aria-multiselectable
+        onKeyDown={handleKeyDown}
+      >
         {rows.map((row, index) => (
           <div
             role="option"
@@ -100,7 +107,7 @@ export function RecentsList({
             <div className="file-name">
               <FileIcon entry={row.entry} size={iconSize} />
               <span className="file-title" title={row.entry.name}>
-                {row.entry.name}
+                <span className="file-title__text">{row.entry.name}</span>
               </span>
             </div>
           </div>
