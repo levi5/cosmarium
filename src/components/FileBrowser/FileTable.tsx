@@ -118,7 +118,13 @@ export function FileTable({
       ref={scrollRef}
       data-native-drop-path={currentPath}
       className={`file-table file-table--${view} ${showSize ? '' : 'file-table--no-size'} ${useWindowing ? 'file-table--windowed' : ''}`}
-      style={isCompact ? ({ '--row-h': `${rowHeight}px` } as React.CSSProperties) : undefined}
+      style={
+        isGrid
+          ? ({ '--grid-icon-size': `${ICON_PX[iconSize]}px` } as React.CSSProperties)
+          : isCompact
+            ? ({ '--row-h': `${rowHeight}px` } as React.CSSProperties)
+            : undefined
+      }
       role="listbox"
       aria-multiselectable
       aria-label="Files"
@@ -213,7 +219,7 @@ export function FileTable({
             <div className="file-name">
               <FileIcon entry={row.entry} size={iconSize} />
               <span className="file-title" title={row.entry.name}>
-                {row.entry.name}
+                <span className="file-title__text">{row.entry.name}</span>
               </span>
               {!isGrid &&
                 !isCompact &&

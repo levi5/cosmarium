@@ -288,6 +288,7 @@
 .file-table--grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  grid-auto-rows: max(96px, calc(var(--grid-icon-size, 24px) + 74px));
   align-content: start;
   gap: 12px 8px;
   padding: 16px 9px;
@@ -296,8 +297,11 @@
   display: none;
 }
 .file-table--grid .file-row {
+  position: relative;
+  min-width: 0;
   height: auto;
-  min-height: 96px;
+  min-height: 100%;
+  align-self: start;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -312,6 +316,13 @@
 .file-table--grid .file-row:hover {
   background: var(--hover);
 }
+.file-table--grid .file-row:is(:hover, :focus-visible) {
+  z-index: 1;
+}
+.file-table--grid .file-row:is(:hover, :focus-visible) .file-title {
+  height: auto;
+  min-height: 2.6em;
+}
 .file-table--grid .file-row.is-selected {
   border-color: var(--accent-line);
   background: var(--active);
@@ -323,12 +334,27 @@
   gap: 6px;
 }
 .file-table--grid .file-title {
+  position: relative;
+  width: 100%;
   max-width: 100%;
+  height: 2.6em;
+  flex: 0 0 auto;
   font-size: 12px;
   overflow: visible;
   overflow-wrap: anywhere;
   white-space: normal;
   line-height: 1.3;
+}
+.file-table--grid .file-title__text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.file-table--grid .file-row:is(:hover, :focus-visible) .file-title__text {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
 }
 .file-table--grid .file-meta,
 .file-table--grid .file-tag {
@@ -406,11 +432,12 @@
 }
 .file-table--compact-grid {
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  grid-auto-rows: max(96px, calc(var(--grid-icon-size, 24px) + 60px));
   gap: 10px 8px;
   padding: 12px 8px;
 }
 .file-table--compact-grid .file-row {
-  min-height: 96px;
+  min-height: 100%;
   padding: 10px 4px;
 }
 @keyframes content-in {
