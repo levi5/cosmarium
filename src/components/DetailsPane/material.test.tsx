@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it } from 'vitest'
+import { computedCssValue } from '../../test/css'
 
 let styles: HTMLStyleElement
 let pane: HTMLElement
@@ -43,7 +44,7 @@ it.each([
   if (material === 'solid') {
     expect(filter || 'none').toBe('none')
   } else {
-    expect(filter).toBe('blur(var(--mat-blur)) saturate(var(--mat-sat))')
+    expect(filter).toBe(computedCssValue('backdrop-filter', 'blur(var(--mat-blur)) saturate(var(--mat-sat))'))
     const veil = getComputedStyle(document.documentElement).getPropertyValue('--mat-veil').trim()
     expect(veil).toBe(theme === 'light' ? '#eef0f7a6' : material === 'mica' ? '#1f2026b8' : '#1c1d2499')
     const overrides = Array.from(styles.sheet?.cssRules ?? [])

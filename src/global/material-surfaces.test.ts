@@ -1,5 +1,6 @@
 import { globSync, readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it } from 'vitest'
+import { computedCssValue } from '../test/css'
 
 const surfaces = [
   'context-menu',
@@ -98,12 +99,18 @@ it.each([
   document.documentElement.dataset.material = material
   for (const className of surfaces) {
     const filter = getComputedStyle(surface(className)).getPropertyValue('backdrop-filter')
-    expect(filter || 'none', className).toBe(material === 'solid' ? 'none' : 'blur(var(--mat-blur)) saturate(var(--mat-sat))')
+    expect(filter || 'none', className).toBe(
+      material === 'solid' ? 'none' : computedCssValue('backdrop-filter', 'blur(var(--mat-blur)) saturate(var(--mat-sat))')
+    )
   }
   const details = getComputedStyle(surface('details-pane'))
-  expect(details.getPropertyValue('backdrop-filter') || 'none').toBe(material === 'solid' ? 'none' : 'blur(var(--mat-blur)) saturate(var(--mat-sat))')
+  expect(details.getPropertyValue('backdrop-filter') || 'none').toBe(
+    material === 'solid' ? 'none' : computedCssValue('backdrop-filter', 'blur(var(--mat-blur)) saturate(var(--mat-sat))')
+  )
   if (material !== 'solid') {
-    expect(details.getPropertyValue('background-image')).toContain('var(--mat-background)')
+    expect(details.getPropertyValue('background-image')).toBe(
+      computedCssValue('background-image', 'linear-gradient(var(--mat-tint), var(--mat-tint)), var(--mat-background)')
+    )
   }
   const veil = getComputedStyle(document.documentElement).getPropertyValue('--mat-veil').trim()
   if (material !== 'solid') {
@@ -142,7 +149,7 @@ it.each([
     const computed = getComputedStyle(surface(className))
     expect(computed.getPropertyValue('backdrop-filter'), className).toBe('none')
   }
-  expect(getComputedStyle(document.documentElement).getPropertyValue('--mat-veil').trim()).toBe('var(--mat-veil-hex)')
+  expect(getComputedStyle(document.documentElement).getPropertyValue('--mat-veil').trim()).toBe(computedCssValue('--expected', 'var(--mat-veil-hex)').trim())
 })
 
 it('keeps theme material variables on the root instead of changing them on hover', () => {
@@ -167,9 +174,9 @@ it.each(['mica', 'acrylic'])('restores the neutral solid status bar after switch
   )
   expect(baseRule?.style.getPropertyValue('background')).toBe('var(--status)')
   const root = getComputedStyle(document.documentElement)
-  expect(root.getPropertyValue('--status')).toBe('var(--surface)')
-  expect(root.getPropertyValue('--status-line')).toBe('var(--line)')
-  expect(root.getPropertyValue('--status-divider')).toBe('var(--line-strong)')
+  expect(root.getPropertyValue('--status')).toBe(computedCssValue('--expected', 'var(--surface)'))
+  expect(root.getPropertyValue('--status-line')).toBe(computedCssValue('--expected', 'var(--line)'))
+  expect(root.getPropertyValue('--status-divider')).toBe(computedCssValue('--expected', 'var(--line-strong)'))
 })
 
 it('blurs shared modal backdrops and keeps menus and modal surfaces only slightly translucent', () => {
@@ -219,9 +226,14 @@ it.each([
   expect(declaration('.pane-transfer-action__direction', 'background')).toBe('var(--card-bg)')
   const root = getComputedStyle(document.documentElement)
   expect(root.getPropertyValue('color-scheme')).toBe(theme)
-  expect(root.getPropertyValue('--selected')).toContain('var(--accent)')
-  expect(root.getPropertyValue('--accent-fg')).toContain('var(--accent)')
-  expect(root.getPropertyValue('--card-bg')).toBe(material === 'solid' ? 'var(--surface-3)' : 'var(--mat-card)')
+  expect(root.getPropertyValue('--selected')).toBe(
+    computedCssValue(
+      '--expected',
+      material === 'solid' ? 'color-mix(in srgb, var(--accent) 24%, var(--surface))' : 'color-mix(in srgb, var(--accent) 34%, transparent)'
+    )
+  )
+  expect(root.getPropertyValue('--accent-fg')).toBe(computedCssValue('--expected', 'color-mix(in srgb, var(--accent) 35%, var(--text))'))
+  expect(root.getPropertyValue('--card-bg')).toBe(computedCssValue('--expected', material === 'solid' ? 'var(--surface-3)' : 'var(--mat-card)'))
 })
 
 it('makes fields and nested cards opaque when transparency is reduced', () => {
@@ -232,8 +244,8 @@ it('makes fields and nested cards opaque when transparency is reduced', () => {
     .join('\n')
   document.head.append(reducedStyles)
   const root = getComputedStyle(document.documentElement)
-  expect(root.getPropertyValue('--field-bg')).toBe('var(--mat-veil-hex)')
-  expect(root.getPropertyValue('--mat-card')).toBe('var(--mat-veil-hex)')
+  expect(root.getPropertyValue('--field-bg')).toBe(computedCssValue('--expected', 'var(--mat-veil-hex)'))
+  expect(root.getPropertyValue('--mat-card')).toBe(computedCssValue('--expected', 'var(--mat-veil-hex)'))
   expect(getComputedStyle(surface('open-with-dialog')).getPropertyValue('backdrop-filter')).toBe('none')
 })
 
