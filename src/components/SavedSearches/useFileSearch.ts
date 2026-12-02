@@ -20,12 +20,13 @@ export function useFileSearch(query: string, root: string, showHidden: boolean, 
       return
     }
     let cancelled = false
+    const controller = new AbortController()
     setSearching(true)
     setResults(null)
     setError(null)
     const timer = window.setTimeout(() => {
       filesystem
-        .searchEntries({ ...parsedQuery, root, limit: 5000 })
+        .searchEntries({ ...parsedQuery, root, limit: 5000 }, controller.signal)
         .then(
           (results) => {
             if (!cancelled) setResults(results)
@@ -43,6 +44,7 @@ export function useFileSearch(query: string, root: string, showHidden: boolean, 
     }, 250)
     return () => {
       cancelled = true
+      controller.abort()
       window.clearTimeout(timer)
     }
   }, [query, root, enabled, parsedQuery, directoryEntries, revision])

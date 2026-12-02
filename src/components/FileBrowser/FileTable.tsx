@@ -43,6 +43,7 @@ const ROW_HEIGHT = 42
 const HEADER_HEIGHT = 36
 const COMPACT_HEADER_HEIGHT = 26
 const GRID_ROW_HEIGHT = 96
+const GRID_GAP = 12
 const VIRTUALIZE_THRESHOLD = 200
 const COMPACT_PADDING = 12
 
@@ -88,23 +89,37 @@ export function FileTable({
   const [dragOver, setDragOver] = useState<string | null>(null)
   const [draggingPath, setDraggingPath] = useState<string | null>(null)
   const canDropInto = draggingPath !== currentPath
-  const useWindowing = virtualize && !isGrid && rows.length > VIRTUALIZE_THRESHOLD
+  const gridRowHeight = Math.max(GRID_ROW_HEIGHT, ICON_PX[iconSize] + 74) + GRID_GAP
+  const useWindowing = virtualize && rows.length > VIRTUALIZE_THRESHOLD
   const {
     window: range,
     scrollRef,
-    onScroll
+    onScroll,
+    columns
   } = useVirtualList({
     count: rows.length,
-    itemHeight: rowHeight,
-    enabled: useWindowing
+    itemHeight: isGrid ? gridRowHeight : rowHeight,
+    enabled: useWindowing,
+    grid: isGrid
   })
   const visible = useWindowing ? rows.slice(range.start, range.start + range.count) : rows
+  const gridTemplateRows =
+    isGrid && useWindowing
+      ? [
+          range.paddingTop > 0 ? `${range.paddingTop - GRID_GAP}px` : '',
+          `repeat(${Math.max(1, Math.ceil(visible.length / columns))}, ${gridRowHeight - GRID_GAP}px)`,
+          range.paddingBottom > 0 ? `${range.paddingBottom - GRID_GAP}px` : ''
+        ]
+          .filter(Boolean)
+          .join(' ')
+      : undefined
   const paths = useMemo(() => rows.map((row) => row.entry.path), [rows])
   const { tabIndexFor, onRowFocus, handleKeyDown } = useRowNavigation({
     paths,
     activePath,
-    rowHeight: isGrid ? GRID_ROW_HEIGHT : rowHeight,
-    headerHeight: isGrid ? 0 : headerHeight,
+    rowHeight: isGrid ? gridRowHeight : rowHeight,
+    headerHeight: isGrid ? 16 : headerHeight,
+    columns,
     scrollRef,
     onSelect: onSelectPaths,
     onActivate: (path) => {
@@ -120,7 +135,7 @@ export function FileTable({
       className={`file-table file-table--${view} ${showSize ? '' : 'file-table--no-size'} ${useWindowing ? 'file-table--windowed' : ''}`}
       style={
         isGrid
-          ? ({ '--grid-icon-size': `${ICON_PX[iconSize]}px` } as React.CSSProperties)
+          ? ({ '--grid-icon-size': `${ICON_PX[iconSize]}px`, gridTemplateRows } as React.CSSProperties)
           : isCompact
             ? ({ '--row-h': `${rowHeight}px` } as React.CSSProperties)
             : undefined
@@ -155,7 +170,9 @@ export function FileTable({
           {!isCompact && showSize && <span>{labels.size}</span>}
         </div>
       )}
-      {useWindowing && range.paddingTop > 0 && <div style={{ height: range.paddingTop }} aria-hidden="true" />}
+      {useWindowing && range.paddingTop > 0 && (
+        <div style={{ height: range.paddingTop - (isGrid ? GRID_GAP : 0), gridColumn: isGrid ? '1 / -1' : undefined }} aria-hidden="true" />
+      )}
       {visible.map((row, index) => {
         const rowIndex = range.start + index
         return (
@@ -249,7 +266,9 @@ export function FileTable({
           </div>
         )
       })}
-      {useWindowing && range.paddingBottom > 0 && <div style={{ height: range.paddingBottom }} aria-hidden="true" />}
+      {useWindowing && range.paddingBottom > 0 && (
+        <div style={{ height: range.paddingBottom - (isGrid ? GRID_GAP : 0), gridColumn: isGrid ? '1 / -1' : undefined }} aria-hidden="true" />
+      )}
     </div>
   )
 }

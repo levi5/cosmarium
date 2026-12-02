@@ -39,9 +39,22 @@ it('ignores late results from a previously opened virtual folder', async () => {
   )
   const { result, rerender } = renderHook(({ root }) => useFileSearch('ext:pdf', root, false, true), { initialProps: { root: '/old' } })
   await act(async () => vi.advanceTimersByTimeAsync(250))
+  const oldSignal = vi.mocked(filesystem.searchEntries).mock.calls[0][1]
   rerender({ root: '/docs' })
+  expect(oldSignal?.aborted).toBe(true)
   await act(async () => vi.advanceTimersByTimeAsync(250))
   expect(result.current.searchResults).toEqual([file])
   await act(async () => finish([]))
   expect(result.current.searchResults).toEqual([file])
+})
+
+it('aborts a running search on unmount and skips queries cancelled during debounce', async () => {
+  const { rerender, unmount } = renderHook(({ query }) => useFileSearch(query, '/docs', false, true), { initialProps: { query: 'old' } })
+  rerender({ query: 'new' })
+  await act(async () => vi.advanceTimersByTimeAsync(250))
+  expect(filesystem.searchEntries).toHaveBeenCalledOnce()
+  expect(vi.mocked(filesystem.searchEntries).mock.calls[0][0].text).toBe('new')
+  const signal = vi.mocked(filesystem.searchEntries).mock.calls[0][1]
+  unmount()
+  expect(signal?.aborted).toBe(true)
 })

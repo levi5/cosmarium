@@ -176,6 +176,21 @@ pub struct SearchQuery {
 }
 
 pub fn search_entries(query: &SearchQuery) -> Result<Vec<FileEntry>, String> {
+    search_entries_cancellable(query, &std::sync::atomic::AtomicBool::new(false))
+}
+
+pub fn search_entries_cancellable(
+    query: &SearchQuery,
+    cancelled: &std::sync::atomic::AtomicBool,
+) -> Result<Vec<FileEntry>, String> {
+    let check_cancelled = || {
+        if cancelled.load(std::sync::atomic::Ordering::Relaxed) {
+            Err("Search cancelled.".to_string())
+        } else {
+            Ok(())
+        }
+    };
+    check_cancelled()?;
     let root = PathBuf::from(&query.root);
     if !root.is_dir() {
         return Err("This location is not a directory.".into());
@@ -189,10 +204,12 @@ pub fn search_entries(query: &SearchQuery) -> Result<Vec<FileEntry>, String> {
     queue.push_back((root, 0));
 
     'outer: while let Some((dir, depth)) = queue.pop_front() {
+        check_cancelled()?;
         let Ok(reader) = std::fs::read_dir(&dir) else {
             continue;
         };
         for entry in reader.filter_map(Result::ok) {
+            check_cancelled()?;
             if entry.file_type().is_ok_and(|kind| kind.is_symlink()) {
                 continue;
             }
@@ -215,6 +232,7 @@ pub fn search_entries(query: &SearchQuery) -> Result<Vec<FileEntry>, String> {
         }
     }
 
+    check_cancelled()?;
     sort_default(&mut results);
     Ok(results)
 }

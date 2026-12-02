@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { FileTable, type FileRowModel } from './FileTable'
+import { type FileRowModel, FileTable } from './FileTable'
 
 vi.mock('../FileIcon', () => ({ FileIcon: () => null }))
 
@@ -77,4 +77,31 @@ it('focuses the final entry after keyboard navigation scrolls a virtualized list
   expect(last).not.toBeNull()
   expect(document.activeElement).toBe(last)
   expect(props.onSelectPaths).toHaveBeenCalledWith(['/large/19999.txt'])
+})
+
+it('virtualizes grid rows, remeasures columns and navigates to the last item', () => {
+  const { container, getByRole, rerender } = render(<FileTable {...props} view="grid" iconSize="large" />)
+  const list = getByRole('listbox')
+  Object.defineProperty(list, 'clientHeight', { value: 420 })
+  list.style.gridTemplateColumns = '120px 120px 120px 120px'
+  act(() => resize([], {} as ResizeObserver))
+  expect(container.querySelectorAll('[role="option"]').length).toBeLessThan(100)
+
+  fireEvent.keyDown(list, { key: 'End' })
+  fireEvent.scroll(list)
+  const last = container.querySelector('[data-row-index="19999"]')
+  expect(last).not.toBeNull()
+  expect(document.activeElement).toBe(last)
+  expect(list.scrollTop).toBeLessThan(20000 * 96)
+
+  list.style.gridTemplateColumns = '120px 120px'
+  act(() => resize([], {} as ResizeObserver))
+  expect(container.querySelectorAll('[role="option"]').length).toBeLessThan(50)
+  fireEvent.keyDown(list, { key: 'End' })
+  fireEvent.scroll(list)
+  expect(container.querySelector('[data-row-index="19999"]')).not.toBeNull()
+
+  rerender(<FileTable {...props} rows={rows.slice(0, 3)} view="grid" />)
+  expect(container.querySelectorAll('[role="option"]')).toHaveLength(3)
+  expect(container.querySelector('[role="option"]')?.getAttribute('data-row-index')).toBe('0')
 })

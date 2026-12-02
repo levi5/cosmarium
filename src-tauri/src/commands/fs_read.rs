@@ -1,6 +1,7 @@
 use super::off_thread;
 use crate::filesystem::entries::{self, FileEntry, SearchQuery};
 use crate::filesystem::recent::{self, RecentQuery};
+use crate::filesystem::search_jobs::SearchJobs;
 use crate::filesystem::stats::{self, FolderStats, MAX_STATS_ENTRIES};
 use crate::platform::locations;
 use crate::platform::media_server::MediaServer;
@@ -48,8 +49,28 @@ pub fn get_parent_directory(path: String) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub async fn search_entries(query: SearchQuery) -> Result<Vec<FileEntry>, String> {
-    off_thread(move || entries::search_entries(&query)).await
+pub fn prepare_search(id: String, state: tauri::State<'_, SearchJobs>) -> Result<(), String> {
+    state.prepare(id)
+}
+
+#[tauri::command]
+pub fn cancel_search(id: String, state: tauri::State<'_, SearchJobs>) {
+    state.cancel(&id);
+}
+
+#[tauri::command]
+pub async fn search_entries(
+    query: SearchQuery,
+    id: Option<String>,
+    state: tauri::State<'_, SearchJobs>,
+) -> Result<Vec<FileEntry>, String> {
+    let Some(id) = id else {
+        return off_thread(move || entries::search_entries(&query)).await;
+    };
+    let token = state.token(&id)?;
+    let result = off_thread(move || entries::search_entries_cancellable(&query, &token)).await;
+    state.cancel(&id);
+    result
 }
 
 #[tauri::command]
