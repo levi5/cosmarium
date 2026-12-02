@@ -7,6 +7,7 @@ type Options = {
   activePath: string | null
   rowHeight: number
   headerHeight?: number
+  columns?: number
   scrollRef: React.RefObject<HTMLElement | null>
   onSelect: (paths: string[]) => void
   onActivate: (path: string) => void
@@ -53,7 +54,7 @@ function pageSize(viewportHeight: number, rowHeight: number, headerHeight: numbe
   return Math.max(1, Math.floor((Math.max(viewportHeight, rowHeight) - headerHeight) / rowHeight) - 1)
 }
 
-export function useRowNavigation({ paths, activePath, rowHeight, headerHeight = 0, scrollRef, onSelect, onActivate }: Options) {
+export function useRowNavigation({ paths, activePath, rowHeight, headerHeight = 0, columns, scrollRef, onSelect, onActivate }: Options) {
   const [cursor, setCursor] = useState(-1)
   const cursorRef = useRef(-1)
   const anchorRef = useRef<number | null>(null)
@@ -81,9 +82,10 @@ export function useRowNavigation({ paths, activePath, rowHeight, headerHeight = 
     (index: number) => {
       const element = scrollRef.current
       if (!element || rowHeight <= 0) return
-      element.scrollTop = resolveScrollTop(element.scrollTop, element.clientHeight, index * rowHeight + headerHeight, rowHeight)
+      const tracks = columns ?? columnCount(element)
+      element.scrollTop = resolveScrollTop(element.scrollTop, element.clientHeight, Math.floor(index / tracks) * rowHeight + headerHeight, rowHeight)
     },
-    [headerHeight, rowHeight, scrollRef]
+    [columns, headerHeight, rowHeight, scrollRef]
   )
 
   const handleKeyDown = useCallback(
@@ -96,8 +98,8 @@ export function useRowNavigation({ paths, activePath, rowHeight, headerHeight = 
       const next = resolveCursor(event.key, {
         current,
         total,
-        columns: columnCount(element),
-        page: pageSize(element?.clientHeight ?? 0, rowHeight, headerHeight)
+        columns: columns ?? columnCount(element),
+        page: pageSize(element?.clientHeight ?? 0, rowHeight, headerHeight) * (columns ?? columnCount(element))
       })
       event.preventDefault()
       const path = paths[next]
@@ -117,7 +119,7 @@ export function useRowNavigation({ paths, activePath, rowHeight, headerHeight = 
       }
       onActivate(path)
     },
-    [activePath, headerHeight, onActivate, onSelect, paths, rowHeight, scrollIntoView, scrollRef]
+    [activePath, columns, headerHeight, onActivate, onSelect, paths, rowHeight, scrollIntoView, scrollRef]
   )
 
   const onRowFocus = useCallback((index: number) => {

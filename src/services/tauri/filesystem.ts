@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
+import { newOperationId } from '../../lib/id'
 import type {
   ConflictResolution,
   FileEntry,
@@ -24,7 +25,23 @@ export const filesystem = {
   trashCount: () => invoke<number>('trash_count'),
   listDirectory: (path: string) => invoke<FileEntry[]>('list_directory', { path }),
   getParent: (path: string) => invoke<string>('get_parent_directory', { path }),
-  searchEntries: (query: SearchFilters) => invoke<FileEntry[]>('search_entries', { query }),
+  searchEntries: async (query: SearchFilters, signal?: AbortSignal): Promise<FileEntry[]> => {
+    if (!signal) return invoke<FileEntry[]>('search_entries', { query })
+    signal.throwIfAborted()
+    const id = newOperationId()
+    await invoke('prepare_search', { id })
+    const cancel = () => {
+      void invoke('cancel_search', { id }).catch(() => undefined)
+    }
+    signal.addEventListener('abort', cancel, { once: true })
+    try {
+      signal.throwIfAborted()
+      return await invoke<FileEntry[]>('search_entries', { query, id })
+    } finally {
+      signal.removeEventListener('abort', cancel)
+      cancel()
+    }
+  },
   recentEntries: (query: RecentFilters) => invoke<FileEntry[]>('recent_entries', { query }),
   readTextPreview: (path: string) => invoke<TextPreview>('read_text_preview', { path }),
   prepareMediaPreview: (path: string) => invoke<string>('prepare_media_preview', { path }),

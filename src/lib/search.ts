@@ -157,10 +157,13 @@ function byName(left: FileEntry, right: FileEntry): number {
   return left.name.localeCompare(right.name, undefined, { numeric: true, sensitivity: 'base' })
 }
 
-function compareEntries(left: FileEntry, right: FileEntry, key: SortKey): number {
+function compareEntries(left: FileEntry, right: FileEntry, key: SortKey, folderSizes: Readonly<Record<string, number>>): number {
   switch (key) {
     case 'size':
-      return left.size - right.size
+      return (
+        (left.kind === KIND_DIRECTORY ? (folderSizes[left.path] ?? -1) : left.size) -
+          (right.kind === KIND_DIRECTORY ? (folderSizes[right.path] ?? -1) : right.size) || byName(left, right)
+      )
     case 'modified':
       return (left.modified ?? 0) - (right.modified ?? 0)
     case 'accessed':
@@ -176,11 +179,11 @@ function directoryRank(entry: FileEntry): number {
   return entry.kind === KIND_DIRECTORY ? 0 : 1
 }
 
-export function sortEntries(entries: FileEntry[], key: SortKey, direction: SortDirection): FileEntry[] {
+export function sortEntries(entries: FileEntry[], key: SortKey, direction: SortDirection, folderSizes: Readonly<Record<string, number>> = {}): FileEntry[] {
   const sign = direction === 'asc' ? 1 : -1
   return [...entries].sort((left, right) => {
     const folderOrder = directoryRank(left) - directoryRank(right)
-    return folderOrder !== 0 ? folderOrder : compareEntries(left, right, key) * sign
+    return folderOrder !== 0 ? folderOrder : compareEntries(left, right, key, folderSizes) * sign
   })
 }
 

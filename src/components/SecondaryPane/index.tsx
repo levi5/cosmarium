@@ -71,15 +71,17 @@ export function SecondaryPane({
       sortEntries(
         entries.filter((entry) => showHidden || !entry.hidden),
         sortKey,
-        sortDirection
+        sortDirection,
+        folderSizes
       ),
-    [entries, showHidden, sortKey, sortDirection]
+    [entries, showHidden, sortKey, sortDirection, folderSizes]
   )
   const t = createTranslator(language)
   const labels = toolMessages(language)
   const stacked = useMediaQuery('(max-width: 900px)')
   const overrides = useShortcutStore((state) => state.overrides)
   const { selected, setSelected, active, setActive } = usePaneSelection(visibleEntries)
+  const selectedSet = useMemo(() => new Set(selected), [selected])
   const selectionAnchor = useRef<string | null>(null)
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset the shift anchor when the directory changes
   useEffect(() => {
@@ -141,13 +143,9 @@ export function SecondaryPane({
   const tagsOf = (entryPath: string) => organizer.tags.filter((tag) => organizer.taggedPaths[entryPath]?.includes(tag.id))
   const activeEntry = visibleEntries.find((entry) => entry.path === active) ?? null
   const detailsEntry =
-    visibleEntries.find((entry) => selected.includes(entry.path) && entry.path === active) ??
-    visibleEntries.find((entry) => selected.includes(entry.path)) ??
-    null
+    visibleEntries.find((entry) => selectedSet.has(entry.path) && entry.path === active) ?? visibleEntries.find((entry) => selectedSet.has(entry.path)) ?? null
   const targets = (entry?: FileEntry) =>
-    entry && !selected.includes(entry.path)
-      ? [entry]
-      : visibleEntries.filter((item) => selected.includes(item.path) || (!selected.length && item.path === active))
+    entry && !selectedSet.has(entry.path) ? [entry] : visibleEntries.filter((item) => selectedSet.has(item.path) || (!selected.length && item.path === active))
   const copy = (mode: 'copy' | 'cut', entry?: FileEntry) => {
     const paths = targets(entry).map((item) => item.path)
     if (paths.length) clipboard.setClipboard(mode, paths)

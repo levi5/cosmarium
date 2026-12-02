@@ -84,6 +84,7 @@ fn main() {
         .manage(TransferCancels::default())
         .manage(UndoStack::new())
         .manage(WatcherState::new())
+        .manage(filesystem::search_jobs::SearchJobs::default())
         .manage(StartupState::new())
         .invoke_handler(tauri::generate_handler![
             commands::drag::start_file_drag,
@@ -93,6 +94,8 @@ fn main() {
             commands::fs_read::list_directory,
             commands::fs_read::get_parent_directory,
             commands::fs_read::search_entries,
+            commands::fs_read::prepare_search,
+            commands::fs_read::cancel_search,
             commands::fs_read::recent_entries,
             commands::fs_read::read_text_preview,
             commands::fs_read::prepare_media_preview,
