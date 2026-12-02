@@ -38,4 +38,14 @@ describe('search queries', () => {
     expect(sortEntries(entries, 'name', 'asc').map((item) => item.name)).toEqual(['folder', '2.txt', '10.txt'])
     expect(entries[0].name).toBe('10.txt')
   })
+  it('sorts folders by displayed recursive size instead of filesystem metadata', () => {
+    const entries = [entry('large', 1, 100, 'directory'), entry('small', 4096, 100, 'directory'), entry('file.txt', 0)]
+    const sizes = { '/tmp/large': 1000, '/tmp/small': 10 }
+    expect(sortEntries(entries, 'size', 'asc', sizes).map((item) => item.name)).toEqual(['small', 'large', 'file.txt'])
+    expect(sortEntries(entries, 'size', 'desc', sizes).map((item) => item.name)).toEqual(['large', 'small', 'file.txt'])
+  })
+  it('does not use directory metadata as a fallback for unknown sizes', () => {
+    const entries = [entry('z-folder', 1, 100, 'directory'), entry('a-folder', 4096, 100, 'directory')]
+    expect(sortEntries(entries, 'size', 'asc').map((item) => item.name)).toEqual(['a-folder', 'z-folder'])
+  })
 })

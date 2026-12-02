@@ -113,18 +113,22 @@ export function useFileBrowser(compact: boolean) {
     [taggedPaths, tags]
   )
   const visibleEntries = useMemo(
-    () => (compact ? sortByRecency(recents.entries) : sortEntries(filterEntries(search.searchResults ?? entries, search.parsedQuery), sortKey, sortDirection)),
-    [compact, recents.entries, search.searchResults, entries, search.parsedQuery, sortKey, sortDirection]
+    () =>
+      compact
+        ? sortByRecency(recents.entries)
+        : sortEntries(filterEntries(search.searchResults ?? entries, search.parsedQuery), sortKey, sortDirection, folderSizes),
+    [compact, recents.entries, search.searchResults, entries, search.parsedQuery, sortKey, sortDirection, folderSizes]
   )
+  const selectedSet = useMemo(() => new Set(selected), [selected])
   const targetsFor = (entry?: FileEntry): FileEntry[] => {
     const available = compact ? recents.entries : (search.searchResults ?? entries)
-    if (entry && !selected.includes(entry.path)) return [entry]
-    if (selected.length) return available.filter((item) => selected.includes(item.path))
+    if (entry && !selectedSet.has(entry.path)) return [entry]
+    if (selected.length) return available.filter((item) => selectedSet.has(item.path))
     return activeEntry ? [activeEntry] : []
   }
   const detailsEntry =
-    visibleEntries.find((entry) => selected.includes(entry.path) && entry.path === activeEntry?.path) ??
-    visibleEntries.find((entry) => selected.includes(entry.path)) ??
+    visibleEntries.find((entry) => selectedSet.has(entry.path) && entry.path === activeEntry?.path) ??
+    visibleEntries.find((entry) => selectedSet.has(entry.path)) ??
     null
   const copy = (mode: 'copy' | 'cut', entry?: FileEntry) => {
     const targets = targetsFor(entry)
