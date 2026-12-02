@@ -19,10 +19,8 @@ export function useFolderSizes(entries: FileEntry[], enabled: boolean): FolderSi
       .sort(([left], [right]) => left.localeCompare(right))
   )
   const folders = useMemo<FolderVersion[]>(() => JSON.parse(folderKey), [folderKey])
-  // Revalidate expired values on a listing refresh, without polling the disk.
   const expiredKey = JSON.stringify(folders.filter(([path]) => versions.current[path] && versions.current[path].expires <= Date.now()).map(([path]) => path))
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: expiredKey revalidates the same paths after cache expiry
   useEffect(() => {
     if (!enabled) {
       cache.current = {}
@@ -30,9 +28,10 @@ export function useFolderSizes(entries: FileEntry[], enabled: boolean): FolderSi
       setSizes({})
       return
     }
+    const expired = new Set<string>(JSON.parse(expiredKey))
     const missing = folders.filter(([path, modified]) => {
       const version = versions.current[path]
-      return cache.current[path] === undefined || version?.modified !== modified || version.expires <= Date.now()
+      return cache.current[path] === undefined || version?.modified !== modified || expired.has(path)
     })
     if (missing.length === 0) return
 

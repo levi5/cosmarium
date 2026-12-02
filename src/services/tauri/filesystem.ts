@@ -29,7 +29,6 @@ export const filesystem = {
     if (!signal) return invoke<FileEntry[]>('search_entries', { query })
     signal.throwIfAborted()
     const id = newOperationId()
-    // Register before dispatch so cancellation cannot race ahead of job creation.
     await invoke('prepare_search', { id })
     const cancel = () => {
       void invoke('cancel_search', { id }).catch(() => undefined)
