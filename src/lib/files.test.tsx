@@ -6,13 +6,14 @@ import type { FileEntry } from '../types/explorer'
 import { FileWorkspaceProvider, useFileWorkspace } from './files'
 
 const watcher = vi.hoisted(() => ({ changed: () => Promise.resolve() }))
+const preferences = vi.hoisted(() => ({ showHidden: false, rememberLastLocation: true }))
 vi.mock('../hooks/useDirectoryWatch', () => ({
   useDirectoryWatch: (_path: string, changed: () => Promise<void>) => {
     watcher.changed = changed
     return null
   }
 }))
-vi.mock('./preferences', () => ({ usePreferences: () => ({ showHidden: false, rememberLastLocation: true }) }))
+vi.mock('./preferences', () => ({ usePreferences: () => preferences }))
 vi.mock('../services/tauri/filesystem', () => ({
   filesystem: { getLocations: vi.fn(), getVolumes: vi.fn(), takeStartupPath: vi.fn(), listDirectory: vi.fn() }
 }))
@@ -21,6 +22,7 @@ const file: FileEntry = { name: 'note.txt', path: '/home/note.txt', kind: 'file'
 
 beforeEach(() => {
   vi.resetAllMocks()
+  preferences.rememberLastLocation = true
   useExplorerStore.setState({ tabs: [], activeTabId: null, closedTabs: [] })
   vi.mocked(filesystem.getLocations).mockResolvedValue({ home: '/home' } as Awaited<ReturnType<typeof filesystem.getLocations>>)
   vi.mocked(filesystem.getVolumes).mockResolvedValue([])
@@ -28,6 +30,15 @@ beforeEach(() => {
   vi.mocked(filesystem.listDirectory).mockResolvedValue([file])
 })
 afterEach(cleanup)
+
+it('loads home after startup even when the restored path is already home', async () => {
+  preferences.rememberLastLocation = false
+  useExplorerStore.getState().startAt('/home')
+  const { result } = renderHook(useFileWorkspace, { wrapper: FileWorkspaceProvider })
+  await waitFor(() => expect(result.current.loading).toBe(false))
+  expect(filesystem.listDirectory).toHaveBeenCalledWith('/home')
+  expect(result.current.entries).toEqual([file])
+})
 
 it('keeps the listing visible while automatic updates run in the background', async () => {
   const { result } = renderHook(useFileWorkspace, { wrapper: FileWorkspaceProvider })

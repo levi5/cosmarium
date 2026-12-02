@@ -276,7 +276,7 @@ export function useFileBrowser(compact: boolean) {
     openBackgroundMenu,
     requestDelete,
     isTrash: Boolean(locations?.trash && locations.trash !== locations.home && currentPath === locations.trash),
-    busy: compact ? recents.loading : workspace.loading,
+    busy: compact ? recents.loading && recents.entries.length === 0 : workspace.loading,
     failure: compact ? null : (search.searchError ?? workspace.error)
   }
 }
