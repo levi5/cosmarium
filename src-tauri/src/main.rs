@@ -73,6 +73,13 @@ fn restore_window_state<R: Runtime>(window: &WebviewWindow<R>) {
 }
 
 fn main() {
+    // Configure WebKitGTK before Tauri/GTK starts any threads. The DMA-BUF
+    // renderer can abort on Linux systems with incompatible EGL/GBM drivers.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+
     tauri::Builder::default()
         .manage(TransferCancels::default())
         .manage(UndoStack::new())
