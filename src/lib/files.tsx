@@ -44,7 +44,7 @@ export function FileWorkspaceProvider({ children }: { children: React.ReactNode 
   const [error, setError] = useState<string | null>(null)
   const { showHidden, rememberLastLocation } = usePreferences()
   const rememberLastLocationAtStart = useRef(rememberLastLocation)
-  const startupReady = useRef(false)
+  const [startupReady, setStartupReady] = useState(false)
 
   const requestId = useRef(0)
 
@@ -54,7 +54,7 @@ export function FileWorkspaceProvider({ children }: { children: React.ReactNode 
     filesystem
       .getLocations()
       .then((result) => {
-        startupReady.current = true
+        setStartupReady(true)
         setLocations(result)
         if (rememberLastLocationAtStart.current) initialize(result.home)
         else startAt(result.home)
@@ -96,11 +96,12 @@ export function FileWorkspaceProvider({ children }: { children: React.ReactNode 
     }
   }, [])
 
+  const canLoadDirectory = rememberLastLocationAtStart.current || startupReady
   useEffect(() => {
     if (!currentPath) return
-    if (!rememberLastLocationAtStart.current && !startupReady.current) return
+    if (!canLoadDirectory) return
     void loadDirectory(currentPath)
-  }, [currentPath, loadDirectory])
+  }, [currentPath, loadDirectory, canLoadDirectory])
 
   const watchError = useDirectoryWatch(currentPath, () => loadDirectory(currentPath, true))
 

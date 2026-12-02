@@ -164,6 +164,15 @@ workflow artifacts and, for tags, attaches them to a draft GitHub release.
 Linux builds target Ubuntu 22.04 for a wider glibc range; Windows builds are
 unsigned unless a code-signing certificate is configured.
 
+### Linux graphics compatibility
+
+On Linux, Cosmarium defaults `WEBKIT_DISABLE_DMABUF_RENDERER` to `1` before
+initializing Tauri. This avoids WebKitGTK startup crashes such as
+`Could not create GBM EGL display: EGL_NOT_INITIALIZED` on incompatible
+EGL/GBM drivers, including some NVIDIA setups. An explicitly configured value
+is preserved. To try the DMA-BUF renderer on a compatible system, launch with
+`WEBKIT_DISABLE_DMABUF_RENDERER=0 cosmarium`.
+
 ### Default file manager on Linux
 
 Installed Linux packages register Cosmarium as a handler for folders
