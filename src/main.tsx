@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
+import { useClipboardSync } from './hooks/useClipboardSync'
 import { FileWorkspaceProvider } from './lib/files'
 import { OrganizerProvider } from './lib/organizer'
 import { PreferencesProvider } from './lib/preferences'
@@ -21,6 +22,7 @@ if (!container) throw new Error('Elemento #root nao encontrado no index.html')
 document.addEventListener('contextmenu', (event) => event.preventDefault())
 
 function AppRoutes() {
+  useClipboardSync()
   return (
     <AppShell>
       <Routes>

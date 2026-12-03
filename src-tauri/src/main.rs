@@ -87,6 +87,8 @@ fn main() {
         .manage(filesystem::search_jobs::SearchJobs::default())
         .manage(StartupState::new())
         .invoke_handler(tauri::generate_handler![
+            commands::clipboard::read_file_clipboard,
+            commands::clipboard::write_file_clipboard,
             commands::drag::start_file_drag,
             commands::drag::drag_copy_modifier,
             commands::fs_read::get_locations,

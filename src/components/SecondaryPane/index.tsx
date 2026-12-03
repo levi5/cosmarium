@@ -14,7 +14,7 @@ import { sortEntries } from '../../lib/search'
 import { applySelectionRange, selectionRange } from '../../lib/selection'
 import { isActivatableTarget } from '../../lib/shortcuts'
 import { filesystem } from '../../services/tauri/filesystem'
-import { useClipboardStore } from '../../stores/clipboardStore'
+import { refreshFileClipboard, useClipboardStore } from '../../stores/clipboardStore'
 import { useShortcutStore } from '../../stores/shortcutStore'
 import type { FileEntry, SortDirection, SortKey, TransferProgress } from '../../types/explorer'
 import { Icon } from '../base/Icon'
@@ -150,6 +150,10 @@ export function SecondaryPane({
     const paths = targets(entry).map((item) => item.path)
     if (paths.length) clipboard.setClipboard(mode, paths)
   }
+  const paste = async (dest: string) => {
+    const clipboard = await refreshFileClipboard()
+    await transfer(clipboard.paths, dest, clipboard.mode === 'cut')
+  }
   const hasOverlay = actions.hasDialog || inspection.hasDialog || menu || backgroundMenu
   const transferActions = [
     { icon: 'copy', direction: 'arrow', label: stacked ? labels.copyDown : labels.copyRight, sources: primarySources, dest: path, cut: false },
@@ -173,7 +177,7 @@ export function SecondaryPane({
             handlers: {
               copy: () => copy('copy'),
               cut: () => copy('cut'),
-              paste: () => void transfer(clipboard.paths, path, clipboard.mode === 'cut'),
+              paste: () => void paste(path),
               selectAll: () => setSelected(visibleEntries.map((entry) => entry.path)),
               rename: () => {
                 const entry = targets()[0]
@@ -357,7 +361,7 @@ export function SecondaryPane({
         onCopy={copy}
         onTrash={(entry) => actions.setDeleteTargets(targets(entry))}
         onDelete={(entry) => actions.setPermanentDeleteTargets(targets(entry))}
-        onPaste={(dest) => void transfer(clipboard.paths, dest, clipboard.mode === 'cut')}
+        onPaste={(dest) => void paste(dest)}
         canPaste={clipboard.paths.length > 0 && !busy}
         onRefresh={() => void refresh()}
         onError={(reason) => setFailure(errorMessage(reason))}
