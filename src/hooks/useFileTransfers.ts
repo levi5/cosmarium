@@ -5,7 +5,7 @@ import { newOperationId } from '../lib/id'
 import { useOrganizer } from '../lib/organizer'
 import { filesystem } from '../services/tauri/filesystem'
 import { transferEntries } from '../services/transfers'
-import { useClipboardStore } from '../stores/clipboardStore'
+import { refreshFileClipboard, useClipboardStore } from '../stores/clipboardStore'
 import { usePendingDropStore } from '../stores/pendingDropStore'
 import { useProductivityStore } from '../stores/productivityStore'
 import { useSelectionStore } from '../stores/selectionStore'
@@ -17,7 +17,7 @@ type Notice = { title: string; message: string }
 export function useFileTransfers(titles: { copying: string; moving: string }, onNotice: (notice: Notice) => void) {
   const { currentPath, refresh, removeEntries } = useFileWorkspace()
   const { moveTag } = useOrganizer()
-  const { mode, paths: clipPaths, clear: clearClipboard } = useClipboardStore()
+  const clearClipboard = useClipboardStore((state) => state.clear)
   const setSelected = useSelectionStore((state) => state.setSelected)
   const [conflictState, setConflictState] = useState<ConflictState | null>(null)
   const [rehearsalState, setRehearsalState] = useState<ConflictState | null>(null)
@@ -82,7 +82,13 @@ export function useFileTransfers(titles: { copying: string; moving: string }, on
       onNotice({ title: copying, message: errorMessage(reason) })
     }
   }
-  const doPaste = useCallback((dest: string) => doDrop([...clipPaths], dest, mode === 'cut'), [clipPaths, mode, doDrop])
+  const doPaste = useCallback(
+    async (dest: string) => {
+      const clipboard = await refreshFileClipboard()
+      await doDrop([...clipboard.paths], dest, clipboard.mode === 'cut')
+    },
+    [doDrop]
+  )
   const pendingDrop = usePendingDropStore((state) => state.drop)
   const clearPendingDrop = usePendingDropStore((state) => state.clear)
   useEffect(() => {
