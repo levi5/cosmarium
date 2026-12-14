@@ -22,7 +22,7 @@
     "check": "tsc --noEmit && biome lint ./src && biome format ./src"
   },
   "dependencies": {
-    "@fluentui/react-icons": "^2.0.347",
+    "@fluentui/react-icons": "^2.0.348",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/cli": "^2.13.0",
     "funcio": "^0.2.0",
@@ -43,7 +43,7 @@
     "jsdom": "^31.2.0",
     "postcss": "^8.5.34",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2"
   },
   "pnpm": {
