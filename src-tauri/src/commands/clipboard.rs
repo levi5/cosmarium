@@ -64,7 +64,7 @@ pub async fn read_file_clipboard(app: AppHandle) -> Result<FileClipboard, String
             let _ = sender.send(result);
         })
         .map_err(|error| error.to_string())?;
-        return receiver.recv().map_err(|error| error.to_string());
+        receiver.recv().map_err(|error| error.to_string())
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -129,7 +129,7 @@ pub async fn write_file_clipboard(app: AppHandle, clipboard: FileClipboard) -> R
             });
         })
         .map_err(|error| error.to_string())?;
-        return receiver.recv().map_err(|error| error.to_string())?;
+        receiver.recv().map_err(|error| error.to_string())?
     }
     #[cfg(not(target_os = "linux"))]
     {
