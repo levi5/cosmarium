@@ -2,6 +2,7 @@ import {
   Add16Regular,
   Archive16Regular,
   ArrowDownload16Regular,
+  ArrowEjectRegular,
   ArrowLeft16Regular,
   ArrowRight16Regular,
   ArrowSort16Regular,
@@ -93,6 +94,7 @@ export type IconName =
   | 'details'
   | 'split'
   | 'up'
+  | 'eject'
 
 const icons: Record<IconName, ElementType> = {
   search: Search16Regular,
@@ -139,7 +141,8 @@ const icons: Record<IconName, ElementType> = {
   menu: TextBulletListLtr16Regular,
   details: Table16Regular,
   split: SplitVertical16Regular,
-  up: ArrowUp16Regular
+  up: ArrowUp16Regular,
+  eject: ArrowEjectRegular
 }
 
 export function Icon({ name, size = 14 }: { name: IconName; size?: number }) {

@@ -1,6 +1,7 @@
 use tauri::{AppHandle, State};
 
 use crate::platform::applications;
+use crate::platform::eject;
 use crate::platform::open;
 use crate::watcher::{self, WatcherState};
 
@@ -17,6 +18,11 @@ pub async fn list_applications(path: String) -> Result<Vec<applications::Applica
 #[tauri::command]
 pub async fn open_with_application(path: String, app_id: String) -> Result<(), String> {
     super::off_thread(move || applications::open_with_application(&path, &app_id)).await
+}
+
+#[tauri::command]
+pub async fn eject_volume(mount_point: String) -> Result<(), String> {
+    super::off_thread(move || eject::eject(&mount_point)).await
 }
 
 #[tauri::command]

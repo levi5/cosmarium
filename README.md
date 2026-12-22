@@ -64,7 +64,7 @@ src-tauri/
     commands/     Tauri command handlers
     filesystem/   Directory reads, previews, stats, recents
     operations/   Mutations, transfers, undo stack
-    platform/     Locations, paths, trash, volumes, open-with
+    platform/     Locations, paths, trash, volumes, eject, open-with
     watcher/      Filesystem watcher
 web/            GitHub Pages site built with React and Vite
 ```
@@ -91,6 +91,7 @@ web/            GitHub Pages site built with React and Vite
 - Media previews and thumbnails are streamed over an authorized loopback HTTP endpoint, so audio and video also work on Linux where WebKitGTK cannot decode Tauri's `asset:` scheme.
 - Registered file associations for the supported media and PDF types so the app can be offered as the handler in the system "Open with" list. When launched through an association, it opens the folder of the given path.
 - Open a terminal in the current folder
+- Safe eject for removable drives such as USB sticks, flushing pending writes and unmounting before power-off; the current folder leaves the drive when it is ejected
 - Serialized transfers with in-session pause/resume, cancellation, speed and remaining time
 - Saved searches and recursive filters for size, modification date and text content
 - Named virtual folders backed by search rules, without moving or duplicating files

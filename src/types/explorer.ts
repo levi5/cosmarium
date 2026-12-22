@@ -26,6 +26,7 @@ export type Volume = {
   mount_point: string
   total_space: number
   available_space: number
+  removable?: boolean
 }
 
 export type FolderStats = {

@@ -22,6 +22,7 @@ export const filesystem = {
   openWithApplication: (path: string, appId: string) => invoke('open_with_application', { path, appId }),
   getLocations: () => invoke<Locations>('get_locations'),
   getVolumes: () => invoke<Volume[]>('get_volumes'),
+  ejectVolume: (mountPoint: string) => invoke<void>('eject_volume', { mountPoint }),
   trashCount: () => invoke<number>('trash_count'),
   listDirectory: (path: string) => invoke<FileEntry[]>('list_directory', { path }),
   getParent: (path: string) => invoke<string>('get_parent_directory', { path }),

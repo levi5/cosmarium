@@ -15,6 +15,7 @@ import { filesystem } from '../../services/tauri/filesystem'
 import { driveLabel, useDriveAliasStore } from '../../stores/driveAliasStore'
 import { usePendingDropStore } from '../../stores/pendingDropStore'
 import { DriveAliasButton } from '../DriveAliasButton'
+import { EjectButton } from '../EjectButton'
 import { TaggedSections } from './TaggedSections'
 import './styles.css'
 
@@ -180,7 +181,7 @@ export function Sidebar() {
           'drives',
           'drives',
           volumes.map((volume) => (
-            <div className="nav-item-row" key={volume.mount_point}>
+            <div className={`nav-item-row${volume.removable ? ' nav-item-row--drive' : ''}`} key={volume.mount_point}>
               <button
                 type="button"
                 className={classFor(volume.mount_point)}
@@ -194,6 +195,7 @@ export function Sidebar() {
                 <span className="nav-item__label">{driveLabel(volume, aliases)}</span>
               </button>
               <DriveAliasButton volume={volume} className="nav-item-action nav-item-action--alias" />
+              <EjectButton volume={volume} className="nav-item-action nav-item-action--eject" />
             </div>
           ))
         )}

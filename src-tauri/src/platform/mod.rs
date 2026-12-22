@@ -1,4 +1,5 @@
 pub mod applications;
+pub mod eject;
 pub mod launch;
 pub mod locations;
 pub mod media_server;

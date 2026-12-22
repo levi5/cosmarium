@@ -20,12 +20,24 @@ fn is_container_volume(file_system: &str, mount_point: &Path) -> bool {
         })
 }
 
-#[derive(Serialize)]
+fn is_ejectable(removable: bool, mount_point: &Path) -> bool {
+    let removable_roots = ["/media", "/run/media", "/mnt", "/Volumes"];
+    if mount_point == Path::new("/") {
+        return false;
+    }
+    removable
+        || removable_roots
+            .iter()
+            .any(|root| mount_point.starts_with(root) && mount_point != Path::new(root))
+}
+
+#[derive(Serialize, Clone)]
 pub struct Volume {
     pub name: String,
     pub mount_point: String,
     pub total_space: u64,
     pub available_space: u64,
+    pub removable: bool,
 }
 
 pub fn get_volumes() -> Vec<Volume> {
@@ -40,13 +52,20 @@ pub fn get_volumes() -> Vec<Volume> {
             mount_point: disk.mount_point().to_string_lossy().into_owned(),
             total_space: disk.total_space(),
             available_space: disk.available_space(),
+            removable: is_ejectable(disk.is_removable(), disk.mount_point()),
         })
         .collect()
 }
 
+pub fn find_ejectable(mount_point: &str) -> Option<Volume> {
+    get_volumes()
+        .into_iter()
+        .find(|volume| volume.removable && volume.mount_point == mount_point)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::is_container_volume;
+    use super::{is_container_volume, is_ejectable};
     use std::path::Path;
 
     #[test]
@@ -70,5 +89,26 @@ mod tests {
         for path in ["/", "/home", "/media/user/Backup", "/mnt/docker-backups"] {
             assert!(!is_container_volume("ext4", Path::new(path)), "{path}");
         }
+    }
+
+    #[test]
+    fn marks_plugged_media_as_ejectable() {
+        for path in [
+            "/media/user/PENDRIVE",
+            "/run/media/user/PENDRIVE",
+            "/mnt/backup-disk",
+            "/Volumes/Backup",
+        ] {
+            assert!(is_ejectable(false, Path::new(path)), "{path}");
+        }
+        assert!(is_ejectable(true, Path::new("/home/user/usb")));
+    }
+
+    #[test]
+    fn keeps_system_mounts_locked() {
+        for path in ["/", "/home", "/boot/efi", "/var", "/media", "/mnt"] {
+            assert!(!is_ejectable(false, Path::new(path)), "{path}");
+        }
+        assert!(!is_ejectable(true, Path::new("/")));
     }
 }
