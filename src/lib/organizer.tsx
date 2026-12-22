@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { STORAGE, writeStorage } from '../constants/storage'
+import { activeSpace, type SpacePin, useSpaceStore } from '../stores/spaceStore'
 
 export type Tag = { id: string; name: string; color: string; emoji: string }
-export type QuickAccessItem = { path: string; name: string }
+export type QuickAccessItem = SpacePin
 export type TagSection = { id: string; name: string; tagIds: string[] }
 
 export function pathsForSection(section: TagSection, taggedPaths: Record<string, string[]>): string[] {
@@ -50,7 +51,11 @@ function newTagId(name: string): string {
 export function OrganizerProvider({ children }: { children: React.ReactNode }) {
   const [tags, setTags] = useState<Tag[]>(() => read('cosmarium-tags', []))
   const [tagSections, setTagSections] = useState<TagSection[]>(() => read(STORAGE.tagSections, []))
-  const [quickAccess, setQuickAccess] = useState<QuickAccessItem[]>(() => read('cosmarium-quick-access', []))
+  const spaces = useSpaceStore((state) => state.spaces)
+  const activeSpaceId = useSpaceStore((state) => state.activeId)
+  const pin = useSpaceStore((state) => state.pin)
+  const unpin = useSpaceStore((state) => state.unpin)
+  const quickAccess = useMemo(() => activeSpace({ spaces, activeId: activeSpaceId }).pins, [spaces, activeSpaceId])
   const [hiddenQuickAccess, setHiddenQuickAccess] = useState<string[]>(() => read(STORAGE.hiddenQuickAccess, []))
   const [taggedPaths, setTaggedPaths] = useState<Record<string, string[]>>(() => read('cosmarium-tagged-paths', {}))
 
@@ -60,9 +65,6 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     writeStorage(STORAGE.tags, JSON.stringify(tags))
   }, [tags])
-  useEffect(() => {
-    writeStorage(STORAGE.quickAccess, JSON.stringify(quickAccess))
-  }, [quickAccess])
   useEffect(() => {
     writeStorage(STORAGE.hiddenQuickAccess, JSON.stringify(hiddenQuickAccess))
   }, [hiddenQuickAccess])
@@ -114,10 +116,10 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
   }
   const addQuickAccess = (item: QuickAccessItem) => {
     setHiddenQuickAccess((current) => current.filter((path) => path !== item.path))
-    setQuickAccess((current) => (current.some((entry) => entry.path === item.path) ? current : [...current, item]))
+    pin(item)
   }
   const removeQuickAccess = (path: string) => {
-    setQuickAccess((current) => current.filter((entry) => entry.path !== path))
+    unpin(path)
     setHiddenQuickAccess((current) => (current.includes(path) ? current : [...current, path]))
   }
 

@@ -1,10 +1,14 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { STORAGE } from '../constants/storage'
+import { initialSpaces, useSpaceStore } from '../stores/spaceStore'
 import { OrganizerProvider, pathsForSection, useOrganizer } from './organizer'
 
 describe('quick access pins', () => {
-  beforeEach(() => localStorage.clear())
+  beforeEach(() => {
+    localStorage.clear()
+    useSpaceStore.setState(initialSpaces())
+  })
   afterEach(cleanup)
 
   it('persists unpinned default folders and restores them when pinned again', () => {

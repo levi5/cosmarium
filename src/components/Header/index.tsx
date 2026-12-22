@@ -6,6 +6,7 @@ import { useFileWorkspace } from '../../lib/files'
 import { createTranslator } from '../../lib/i18n'
 import { usePreferences } from '../../lib/preferences'
 import { useExplorerStore } from '../../stores/explorerStore'
+import { useSpaceStore } from '../../stores/spaceStore'
 import { useUndoStore } from '../../stores/undoStore'
 import { Icon } from '../base/Icon'
 import { ShortcutsDialog } from '../ShortcutsDialog'
@@ -60,6 +61,9 @@ export function Header() {
   const { currentPath, locations, tabs, activeTabId, goBack, goForward, goUp, refresh, navigateTo } = useFileWorkspace()
   const { createTab, closeTab, restoreClosedTab, setActiveTab } = useExplorerStore()
   const runUndo = useUndoStore((state) => state.run)
+  const cycleSpace = useSpaceStore((state) => state.cycle)
+  const spacesOpen = useSpaceStore((state) => state.overviewOpen)
+  const setSpacesOpen = useSpaceStore((state) => state.setOverviewOpen)
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const settingsOpen = pathname === '/settings'
@@ -147,6 +151,9 @@ export function Header() {
         const activeIndex = tabs.findIndex((tab) => tab.id === activeTabId)
         setActiveTab(tabs[(activeIndex + 1) % tabs.length].id)
       },
+      nextSpace: () => cycleSpace(1),
+      previousSpace: () => cycleSpace(-1),
+      manageSpaces: () => setSpacesOpen(!spacesOpen),
       undo: () => void runUndo(language),
       showShortcuts: () => setShortcutsOpen(true)
     }
