@@ -21,7 +21,7 @@
   place-items: center;
   border: 0;
   border-radius: 6px;
-  color: var(--subtle);
+  color: var(--muted);
   background: transparent;
   cursor: pointer;
   transition:

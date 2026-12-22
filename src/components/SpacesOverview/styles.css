@@ -19,15 +19,16 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 14px 18px 8px;
+  padding: 14px 18px 12px;
+  background: linear-gradient(to bottom, var(--mat-veil, transparent), transparent);
 }
 .spaces-overview__head h2 {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
 }
 .spaces-overview__head span {
-  color: var(--subtle);
-  font-size: 11.5px;
+  color: var(--muted);
+  font-size: 12px;
 }
 .spaces-overview__close {
   margin-left: auto;
@@ -133,7 +134,7 @@
   place-items: center;
   border: 0;
   border-radius: 5px;
-  color: var(--subtle);
+  color: var(--muted);
   background: transparent;
   cursor: pointer;
 }
@@ -176,7 +177,7 @@
   place-items: center;
   border: 1px solid var(--line);
   border-radius: 50%;
-  color: var(--subtle);
+  color: var(--muted);
   background: transparent;
   cursor: pointer;
 }
@@ -206,8 +207,8 @@
 }
 .space-column__empty {
   padding: 10px 6px;
-  color: var(--subtle);
-  font-size: 11.5px;
+  color: var(--muted);
+  font-size: 12px;
   text-align: center;
 }
 .space-column__foot {
