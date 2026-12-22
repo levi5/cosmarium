@@ -116,6 +116,22 @@
   border-color: var(--line-strong);
 }
 
+:root:is([data-material='mica'], [data-material='acrylic']) :is(.space-column, .spaces-overview__add) {
+  background: var(--mat-card);
+  border-color: var(--mat-border);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+
+:root:is([data-material='mica'], [data-material='acrylic']) :is(.space-column:hover, .spaces-overview__add:hover) {
+  background: var(--mat-card-hover);
+}
+
+:root:is([data-material='mica'], [data-material='acrylic']) .space-column.is-active {
+  background: var(--mat-card-hover);
+  border-color: color-mix(in srgb, var(--space, var(--accent-line)) 70%, transparent);
+}
+
 :root:is([data-material='mica'], [data-material='acrylic']) :is(.file-row, .recents-row).is-selected {
   background: var(--mat-selected);
 }
@@ -191,6 +207,8 @@
       .properties-dialog,
       .drive-overview__card,
       .quick-access__grid button,
+      .space-column,
+      .spaces-overview__add,
       .breadcrumb,
       .search,
       .search-box,
