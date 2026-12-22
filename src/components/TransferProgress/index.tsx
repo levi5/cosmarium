@@ -104,34 +104,38 @@ export function TransferProgress({ labels, language }: { labels: Labels; languag
             <section className="notification-surface transfer-card" key={item.id}>
               <div className="transfer-card__top">
                 <strong>{title}</strong>
-                {item.finished ? (
-                  <button type="button" onClick={() => dismiss(item.id)} aria-label={labels.close}>
+                <div className="transfer-card__actions">
+                  {!item.finished && item.kind !== 'trash' && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void filesystem
+                          .pauseTransfer(item.id, !item.paused)
+                          .then(() => pause(item.id, !item.paused))
+                          .catch((reason) => reportFailure(item, reason))
+                      }
+                      aria-label={item.paused ? tools.resume : tools.pause}
+                      title={item.paused ? tools.resume : tools.pause}
+                    >
+                      <Icon name={item.paused ? 'play' : 'pause'} size={13} />
+                    </button>
+                  )}
+                  {!item.finished && (
+                    <button
+                      type="button"
+                      className="transfer-card__cancel"
+                      onClick={() => void filesystem.cancelTransfer(item.id).catch((reason) => reportFailure(item, reason))}
+                      aria-label={labels.cancel}
+                      title={labels.cancel}
+                    >
+                      <Icon name="cancel" size={14} />
+                    </button>
+                  )}
+                  <button type="button" onClick={() => (item.finished ? dismiss(item.id) : setPanelOpen(false))} aria-label={labels.close} title={labels.close}>
                     <Icon name="close" size={12} />
                   </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => void filesystem.cancelTransfer(item.id).catch((reason) => reportFailure(item, reason))}
-                    aria-label={labels.cancel}
-                    title={labels.cancel}
-                  >
-                    <Icon name="close" size={12} />
-                  </button>
-                )}
+                </div>
               </div>
-              {!item.finished && item.kind !== 'trash' && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    void filesystem
-                      .pauseTransfer(item.id, !item.paused)
-                      .then(() => pause(item.id, !item.paused))
-                      .catch((reason) => reportFailure(item, reason))
-                  }
-                >
-                  {item.paused ? tools.resume : tools.pause}
-                </button>
-              )}
               <div className="transfer-card__bar">
                 <i style={{ width: `${item.finished && !item.error && !item.cancelled ? 100 : percent}%` }} />
               </div>
@@ -145,7 +149,7 @@ export function TransferProgress({ labels, language }: { labels: Labels; languag
                     : item.queued
                       ? tools.queued
                       : item.paused
-                        ? tools.pause
+                        ? tools.paused
                         : `${percent}% — ${item.done_files}/${item.total_files} · ${formatSize(item.done_bytes, language)} / ${formatSize(item.total_bytes, language)} · ${formatSize(item.speed, language)}/s${remaining === null ? '' : ` · ${remaining}s ${tools.remaining}`}`}
               </small>
               {item.error && (

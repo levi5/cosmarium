@@ -36,6 +36,12 @@
   border-radius: 5px;
   cursor: pointer;
 }
+.transfer-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: -4px;
+}
 .transfer-card__bar {
   height: 4px;
   overflow: hidden;
@@ -75,6 +81,9 @@
 .transfer-card__top button:hover {
   color: var(--text);
   background: var(--hover);
+}
+.transfer-card__cancel:hover {
+  color: var(--danger);
 }
 @keyframes dialog-in {
   from {

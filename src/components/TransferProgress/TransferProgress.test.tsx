@@ -1,14 +1,18 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { filesystem } from '../../services/tauri/filesystem'
 import { TRANSFER_NOTICE_TIMEOUT, useTransferStore } from '../../stores/transferStore'
 import { TransferProgress } from '.'
 
 vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn().mockResolvedValue(() => {}) }))
+vi.mock('../../services/tauri/filesystem', () => ({ filesystem: { cancelTransfer: vi.fn(), pauseTransfer: vi.fn() } }))
 
 const labels = { copying: 'Copiando', moving: 'Movendo', trashing: 'Excluindo', cancel: 'Cancelar', close: 'Fechar', done: 'Concluído', failed: 'Falhou' }
 
 beforeEach(() => {
   vi.useFakeTimers()
+  vi.mocked(filesystem.cancelTransfer).mockResolvedValue(undefined)
+  vi.mocked(filesystem.pauseTransfer).mockResolvedValue(undefined)
   useTransferStore.setState({ items: {}, dismissedIds: [], panelOpen: false })
 })
 afterEach(() => {
@@ -85,4 +89,58 @@ it('does not collapse while hovered or focused', () => {
   fireEvent.blur(getByRole('button', { name: 'Cancelar' }), { relatedTarget: document.body })
   act(() => vi.advanceTimersByTime(TRANSFER_NOTICE_TIMEOUT))
   expect(queryByRole('region')).toBeNull()
+})
+
+it('closes the notification without cancelling a running transfer', () => {
+  useTransferStore.getState().enqueue('a', false)
+  const { getByRole, queryByRole } = render(<TransferProgress labels={labels} language="pt-BR" />)
+  fireEvent.click(getByRole('button', { name: 'Fechar' }))
+  expect(filesystem.cancelTransfer).not.toHaveBeenCalled()
+  expect(useTransferStore.getState().items.a.finished).toBe(false)
+  expect(queryByRole('region')).toBeNull()
+  act(() => useTransferStore.getState().setPanelOpen(true))
+  expect(queryByRole('region')).not.toBeNull()
+})
+
+it('cancels only from the cancel control, which is separate from closing', () => {
+  useTransferStore.getState().enqueue('a', false)
+  const { getByRole } = render(<TransferProgress labels={labels} language="pt-BR" />)
+  const cancel = getByRole('button', { name: 'Cancelar' })
+  expect(cancel).not.toBe(getByRole('button', { name: 'Fechar' }))
+  fireEvent.click(cancel)
+  expect(filesystem.cancelTransfer).toHaveBeenCalledWith('a')
+})
+
+it('toggles between pause and resume controls', async () => {
+  useTransferStore.getState().enqueue('a', false)
+  const { getByRole, queryByRole } = render(<TransferProgress labels={labels} language="pt-BR" />)
+  expect(queryByRole('button', { name: 'Retomar' })).toBeNull()
+  await act(async () => fireEvent.click(getByRole('button', { name: 'Pausar' })))
+  expect(filesystem.pauseTransfer).toHaveBeenCalledWith('a', true)
+  expect(useTransferStore.getState().items.a.paused).toBe(true)
+  expect(getByRole('button', { name: 'Retomar' })).toBeTruthy()
+  await act(async () => fireEvent.click(getByRole('button', { name: 'Retomar' })))
+  expect(filesystem.pauseTransfer).toHaveBeenLastCalledWith('a', false)
+})
+
+it('offers no transfer controls once an operation finished', () => {
+  useTransferStore.getState().enqueue('a', false)
+  useTransferStore.getState().finish('a', null)
+  const { getByRole, queryByRole } = render(<TransferProgress labels={labels} language="pt-BR" />)
+  expect(queryByRole('button', { name: 'Pausar' })).toBeNull()
+  expect(queryByRole('button', { name: 'Cancelar' })).toBeNull()
+  fireEvent.click(getByRole('button', { name: 'Fechar' }))
+  expect(useTransferStore.getState().items).toEqual({})
+})
+
+it('does not offer pausing for trash operations', () => {
+  useTransferStore.getState().enqueue('a', false)
+  act(() =>
+    useTransferStore
+      .getState()
+      .receive({ id: 'a', kind: 'trash', cut: false, done_files: 1, total_files: 3, done_bytes: 0, total_bytes: 0, finished: false, error: null })
+  )
+  const { queryByRole } = render(<TransferProgress labels={labels} language="pt-BR" />)
+  expect(queryByRole('button', { name: 'Pausar' })).toBeNull()
+  expect(queryByRole('button', { name: 'Cancelar' })).not.toBeNull()
 })
