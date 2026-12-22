@@ -5,6 +5,7 @@ import { DriveOverview } from '../../components/DriveOverview'
 import { FileBrowser } from '../../components/FileBrowser'
 import { PromptDialog } from '../../components/PromptDialog'
 import { QuickAccess } from '../../components/QuickAccess'
+import { useLocationTitle } from '../../hooks/useLocationTitle'
 import { useFileWorkspace } from '../../lib/files'
 import { createTranslator } from '../../lib/i18n'
 import { usePreferences } from '../../lib/preferences'
@@ -15,7 +16,7 @@ export function Home() {
   const { createFolder, currentPath, locations } = useFileWorkspace()
   const translateText = createTranslator(language)
   const atHome = currentPath === locations?.home
-  const title = atHome ? translateText('home') : currentPath.split(/[\\/]/).filter(Boolean).pop() || translateText('home')
+  const title = useLocationTitle()
   const [folderDialog, setFolderDialog] = useState<{ open: boolean; error: string | null }>({ open: false, error: null })
   const handleCreateFolder = async (name: string) => {
     try {

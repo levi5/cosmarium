@@ -1,6 +1,8 @@
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { type ReactNode, useEffect, useState } from 'react'
+import { useLocationTitle } from '../../hooks/useLocationTitle'
 import { useNativeFileDrop } from '../../hooks/useNativeFileDrop'
+import { useWindowTitle } from '../../hooks/useWindowTitle'
 import { createTranslator } from '../../lib/i18n'
 import { usePreferences } from '../../lib/preferences'
 import { Header } from '../Header'
@@ -15,6 +17,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { language } = usePreferences()
   const translateText = createTranslator(language)
   const [maximized, setMaximized] = useState(false)
+  const windowTitle = useLocationTitle()
+  useWindowTitle(windowTitle)
 
   useEffect(() => {
     let unlisten: (() => void) | undefined
