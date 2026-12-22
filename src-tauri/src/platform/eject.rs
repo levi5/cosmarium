@@ -30,6 +30,7 @@ fn run(program: &str, args: &[&str]) -> Result<(), String> {
     })
 }
 
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 fn report(errors: Vec<String>) -> String {
     errors
         .into_iter()
