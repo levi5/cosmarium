@@ -23,7 +23,7 @@ type ActionWorkspace = Pick<
 export function useEntryActions(workspace?: ActionWorkspace, select?: (paths: string[]) => void) {
   const primaryWorkspace = useFileWorkspace()
   const { currentPath, entries, refresh, createFolder, createFile, removeEntries, replaceEntry } = workspace ?? primaryWorkspace
-  const { moveTag } = useOrganizer()
+  const { relocateEntry } = useOrganizer()
   const { language } = usePreferences()
   const t = createTranslator(language)
   const selectPrimary = useSelectionStore((state) => state.setSelected)
@@ -49,7 +49,7 @@ export function useEntryActions(workspace?: ActionWorkspace, select?: (paths: st
       const result = await _try.async(() => filesystem.renameEntry(previousPath, name))
       await result.match({
         right: async (entry) => {
-          moveTag(previousPath, entry.path)
+          relocateEntry(previousPath, entry.path)
           replaceEntry(previousPath, entry)
           setRenameTarget(null)
           setSelected([])

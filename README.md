@@ -8,7 +8,7 @@ A focused desktop file manager built with Tauri, React and TypeScript.
 
 - **Shell** — Tauri 2 (Rust) for the backend, native webview frontend
 - **UI** — React 18, TypeScript, Zustand for state, react-router-dom
-- **Build** — Vite 4, Biome for linting and formatting
+- **Build** — Vite 8, Biome for linting and formatting
 - **Platform** — `notify` for filesystem watching, `trash` for recycle bin, `sysinfo` for volumes
 
 ## Requirements
@@ -45,26 +45,31 @@ cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets
 cargo fmt --manifest-path src-tauri/Cargo.toml
 ```
 
+Clippy runs with warnings denied on Ubuntu and Windows, so a helper reached by a
+single `cfg` branch needs the matching `cfg` attribute or it fails the lint as
+dead code on the other platform.
+
 ## Project layout
 
 ```txt
 src/
+  assets/       Icons and imported images
   components/   UI components
   constants/    Shared constants
-  features/     Feature modules
   global/       Global stylesheets and design tokens
   hooks/        Reusable hooks
   lib/          Framework-agnostic logic and contexts
   pages/        Routed pages
   services/     Tauri API wrappers
   stores/       Zustand stores
+  test/         Test helpers
   types/        TypeScript types
 src-tauri/
   src/
     commands/     Tauri command handlers
     filesystem/   Directory reads, previews, stats, recents
     operations/   Mutations, transfers, undo stack
-    platform/     Locations, paths, trash, volumes, open-with
+    platform/     Locations, paths, trash, volumes, eject, open-with
     watcher/      Filesystem watcher
 web/            GitHub Pages site built with React and Vite
 ```
@@ -77,6 +82,7 @@ web/            GitHub Pages site built with React and Vite
 - Recycle bin with restore and empty
 - Undo for destructive operations
 - Pinned quick access and custom shortcuts
+- Spaces that group pinned folders and files into switchable sets, each with an icon and one of six colours, reorderable, with `Ctrl+1` to `Ctrl+9` to jump straight to one. Pinned files open in their application, and pins follow the entries they point to when those are renamed or moved.
 - Tabbed browsing
 - Drag and drop to move entries between folders
 - Colored tags on files and folders
@@ -91,7 +97,9 @@ web/            GitHub Pages site built with React and Vite
 - Media previews and thumbnails are streamed over an authorized loopback HTTP endpoint, so audio and video also work on Linux where WebKitGTK cannot decode Tauri's `asset:` scheme.
 - Registered file associations for the supported media and PDF types so the app can be offered as the handler in the system "Open with" list. When launched through an association, it opens the folder of the given path.
 - Open a terminal in the current folder
-- Serialized transfers with in-session pause/resume, cancellation, speed and remaining time
+- Safe eject for removable drives such as USB sticks, flushing pending writes and unmounting before power-off; the current folder leaves the drive when it is ejected
+- Concurrent transfers with in-session pause/resume, cancellation, speed and remaining time. Each notification offers pause, resume and cancel; closing it only hides the notice and leaves the transfer running, reachable again from the status bar.
+- The window title follows the folder you are browsing
 - Saved searches and recursive filters for size, modification date and text content
 - Named virtual folders backed by search rules, without moving or duplicating files
 - Locally saved workspaces restoring tabs, active tab, search, sorting, view, hidden-file visibility and primary pane layout, including the secondary folder
@@ -117,7 +125,9 @@ Dates use UTC day boundaries. Content search scans UTF-8 text files up to 2 MiB.
 - Batch renames validate the full plan first, reject existing targets and attempt rollback on failure. Cyclic renames are not supported.
 - Transfers do not follow symbolic links. Replacement copies are staged before recycling an existing destination. A failed directory copy never triggers deletion of its source tree.
 - Move cleanup verifies copied contents and preserves new source files. Undo sends copied or created items to the recycle bin instead of permanently deleting them.
+- Copies and moves run concurrently. Only the commit step that resolves the final name and moves the staged entry into place is serialized, so two transfers into the same folder cannot claim the same name. Recycling keeps its own lock because undo compares the recycle bin before and after.
 - Pause/resume applies to the running application session; transfers do not survive an application restart. Same-volume moves may complete atomically before they can be paused.
+- Ejecting only accepts a mount point that the system currently reports as a removable drive. Pending writes are flushed and the volume is unmounted before power is cut, and the helper programs are called with argument vectors instead of a shell.
 - Duplicate scans are limited to 100,000 visited entries and never delete files automatically.
 
 ## Tests
@@ -127,14 +137,15 @@ pnpm test
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-Tests cover search filters, rename previews, modal focus, binary previews, transfer state, ZIP safety, duplicate detection, copy/move undo, cancellation and pause/resume. Native terminal launch and platform-specific integration still require desktop smoke testing.
+Tests cover search filters, rename previews, modal focus, binary previews, transfer state and notification controls, parallel transfers, ZIP safety, duplicate detection, copy/move undo, cancellation and pause/resume, spaces and their pins, and the refusal to eject anything that is not a removable drive. Native terminal launch, real device ejection and platform-specific integration still require desktop smoke testing.
 
 ## Continuous integration
 
 GitHub Actions runs on every push and pull request against `master`:
 
-- **Frontend** — type check, Biome lint and format check, and a production build
-- **Backend** — `cargo fmt`, `cargo clippy` with warnings denied, and `cargo check`
+- **Frontend** — type check, Biome lint and format check, a production build, and the Vitest suite
+- **Website** — type check and production build of [`web/`](web)
+- **Backend** — on Ubuntu and Windows: `cargo fmt`, `cargo clippy` with warnings denied, `cargo check` and `cargo test`
 
 Dependabot watches npm, Cargo and GitHub Actions dependencies on a weekly schedule.
 

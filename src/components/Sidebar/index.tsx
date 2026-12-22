@@ -5,6 +5,7 @@ import { Icon } from '../base/Icon'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { FileIcon } from '../FileIcon'
 import '../FileIcon/styles.css'
+import { useOpenPin } from '../../hooks/useOpenPin'
 import { getDragPayload, isInternalDrag, markDropTarget } from '../../lib/dnd'
 import { useFileWorkspace } from '../../lib/files'
 import { errorMessage } from '../../lib/format'
@@ -15,6 +16,8 @@ import { filesystem } from '../../services/tauri/filesystem'
 import { driveLabel, useDriveAliasStore } from '../../stores/driveAliasStore'
 import { usePendingDropStore } from '../../stores/pendingDropStore'
 import { DriveAliasButton } from '../DriveAliasButton'
+import { EjectButton } from '../EjectButton'
+import { SpaceBar } from '../SpaceBar'
 import { TaggedSections } from './TaggedSections'
 import './styles.css'
 
@@ -40,6 +43,7 @@ export function Sidebar() {
   const [emptyTrashOpen, setEmptyTrashOpen] = useState(false)
   const [notice, setNotice] = useState<{ title: string; message: string } | null>(null)
   const requestDrop = usePendingDropStore((state) => state.request)
+  const openPin = useOpenPin()
 
   const loadTrashCount = useCallback(() => {
     filesystem
@@ -152,9 +156,19 @@ export function Sidebar() {
             'pinned',
             'pinned',
             pinnedItems.map((item) => (
-              <button type="button" className={classFor(item.path)} key={item.path} onClick={() => openPath(item.path)} {...dropProps(item.path)}>
+              <button
+                type="button"
+                className={classFor(item.path)}
+                key={item.path}
+                title={item.path}
+                onClick={() => {
+                  navigate('/')
+                  void openPin(item)
+                }}
+                {...dropProps(item.kind === 'file' ? undefined : item.path)}
+              >
                 <span className="nav-icon nav-icon--folder">
-                  <FileIcon entry={{ name: item.name, kind: 'directory' }} size="small" />
+                  <FileIcon entry={{ name: item.name, kind: item.kind ?? 'directory' }} size="small" />
                 </span>
                 <span className="nav-item__label">{item.name}</span>
               </button>
@@ -180,7 +194,7 @@ export function Sidebar() {
           'drives',
           'drives',
           volumes.map((volume) => (
-            <div className="nav-item-row" key={volume.mount_point}>
+            <div className={`nav-item-row${volume.removable ? ' nav-item-row--drive' : ''}`} key={volume.mount_point}>
               <button
                 type="button"
                 className={classFor(volume.mount_point)}
@@ -194,6 +208,7 @@ export function Sidebar() {
                 <span className="nav-item__label">{driveLabel(volume, aliases)}</span>
               </button>
               <DriveAliasButton volume={volume} className="nav-item-action nav-item-action--alias" />
+              <EjectButton volume={volume} className="nav-item-action nav-item-action--eject" />
             </div>
           ))
         )}
@@ -245,6 +260,7 @@ export function Sidebar() {
           />
         )}
       </nav>
+      <SpaceBar />
     </aside>
   )
 }

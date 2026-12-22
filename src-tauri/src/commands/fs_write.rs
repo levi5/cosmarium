@@ -36,7 +36,7 @@ pub async fn trash_entries(
     let undo = undo.inner().clone();
     let cancels = cancels.inner().clone();
     off_thread(move || {
-        let _queue = cancels.queue.lock().map_err(|_| "Internal error.")?;
+        let _trash = cancels.trash.lock().map_err(|_| "Internal error.")?;
         let before = crate::platform::trash::list_items()?;
         let mut summary = mutate::trash_entries(&app, &paths, &cancels, &id)?;
         let fresh = match crate::platform::trash::list_items() {
@@ -64,12 +64,9 @@ pub async fn trash_entries(
 pub async fn delete_entries(
     paths: Vec<String>,
     undo: State<'_, UndoStack>,
-    cancels: State<'_, TransferCancels>,
 ) -> Result<mutate::TrashSummary, String> {
     let undo = undo.inner().clone();
-    let cancels = cancels.inner().clone();
     off_thread(move || {
-        let _queue = cancels.queue.lock().map_err(|_| "Internal error.")?;
         let summary = mutate::delete_entries(&paths)?;
         if !summary.removed.is_empty() {
             undo.push(UndoStep::Clear);

@@ -123,6 +123,7 @@ fn main() {
             commands::system::open_with_default,
             commands::system::list_applications,
             commands::system::open_with_application,
+            commands::system::eject_volume,
             commands::system::watch_directory,
             commands::system::unwatch_directory,
             commands::tools::find_duplicates,

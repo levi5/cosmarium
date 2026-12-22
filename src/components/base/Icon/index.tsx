@@ -2,6 +2,7 @@ import {
   Add16Regular,
   Archive16Regular,
   ArrowDownload16Regular,
+  ArrowEjectRegular,
   ArrowLeft16Regular,
   ArrowRight16Regular,
   ArrowSort16Regular,
@@ -18,6 +19,7 @@ import {
   Cut16Regular,
   Delete16Regular,
   Dismiss16Regular,
+  DismissCircleRegular,
   Document16Regular,
   Eye16Regular,
   Folder16Regular,
@@ -30,7 +32,9 @@ import {
   List16Regular,
   MoreHorizontal16Regular,
   MusicNote216Regular,
+  PauseRegular,
   Pin16Regular,
+  PlayRegular,
   Rename16Regular,
   Search16Regular,
   Settings16Regular,
@@ -93,6 +97,10 @@ export type IconName =
   | 'details'
   | 'split'
   | 'up'
+  | 'eject'
+  | 'pause'
+  | 'play'
+  | 'cancel'
 
 const icons: Record<IconName, ElementType> = {
   search: Search16Regular,
@@ -139,7 +147,11 @@ const icons: Record<IconName, ElementType> = {
   menu: TextBulletListLtr16Regular,
   details: Table16Regular,
   split: SplitVertical16Regular,
-  up: ArrowUp16Regular
+  up: ArrowUp16Regular,
+  eject: ArrowEjectRegular,
+  pause: PauseRegular,
+  play: PlayRegular,
+  cancel: DismissCircleRegular
 }
 
 export function Icon({ name, size = 14 }: { name: IconName; size?: number }) {

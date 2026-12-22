@@ -1,0 +1,46 @@
+.space-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0 8px;
+  border-top: 1px solid var(--line);
+}
+.space-bar__list {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  overflow-x: auto;
+}
+.space-bar__button {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
+}
+.space-bar__button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.space-bar__button:active {
+  transform: scale(0.92);
+}
+.space-bar__button[aria-current='true'] {
+  background: var(--active);
+  color: var(--text);
+}
+.space-bar__button--tinted[aria-current='true'] {
+  background: color-mix(in srgb, var(--space) 26%, transparent);
+  color: var(--space);
+}

@@ -85,6 +85,30 @@
 .drive-overview__alias.button:hover {
   color: var(--text);
 }
+.drive-overview__eject.button {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 5px;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+}
+.drive-overview__eject.button:hover:not(:disabled) {
+  color: var(--text);
+}
+.drive-overview__card:has(.drive-overview__eject) .drive-overview__alias.button {
+  right: 38px;
+}
+.drive-overview__card:has(.drive-overview__eject) .drive-overview__open {
+  padding-right: 74px;
+}
 .drive-overview__body {
   min-width: 0;
   flex: 1;

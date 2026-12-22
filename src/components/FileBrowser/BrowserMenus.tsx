@@ -73,7 +73,7 @@ export function BrowserMenus({ browser: b }: { browser: FileBrowserController })
           onDelete={fileAction(() => b.requestDelete(menu.entry, true))}
           onCopyPath={fileAction(() => void copyText(menu.entry.path))}
           onTag={fileAction(() => inspection.setTagTarget(menu.entry))}
-          onQuickAccess={fileAction(() => b.organizer.addQuickAccess({ path: menu.entry.path, name: menu.entry.name }))}
+          onQuickAccess={fileAction(() => b.organizer.addQuickAccess({ path: menu.entry.path, name: menu.entry.name, kind: menu.entry.kind }))}
           onProperties={fileAction(() => inspection.setPropertiesTarget(menu.entry))}
           detailsPane={b.detailsPane}
           onToggleDetailsPane={b.compact ? undefined : fileAction(() => b.setDetailsPane(!b.detailsPane))}

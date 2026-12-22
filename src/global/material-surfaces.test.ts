@@ -42,7 +42,8 @@ const stylesheets = [
     'base/Switch',
     'base/IconButton',
     'SecondaryPane',
-    'Productivity'
+    'Productivity',
+    'SpacesOverview'
   ].map((component) => `src/components/${component}/styles.css`),
   'src/global/tokens.css',
   'src/pages/Settings/styles.css',
@@ -84,6 +85,25 @@ it('uses the contrast-adjusted accent for icon and text foregrounds', () => {
 it('uses contrast-aware tokens for focus outlines, not the raw custom accent', () => {
   for (const path of [...globSync('src/components/**/*.css'), ...globSync('src/pages/**/*.css')]) {
     expect(readFileSync(path, 'utf8'), path).not.toMatch(/outline:\s*[^;]*var\(--accent\)/)
+  }
+})
+
+it.each([
+  ['dark', 'solid'],
+  ['dark', 'mica'],
+  ['dark', 'acrylic'],
+  ['light', 'solid'],
+  ['light', 'mica'],
+  ['light', 'acrylic']
+])('tints the workspace columns and the add button like the other cards in %s / %s', (theme, material) => {
+  document.documentElement.dataset.theme = theme
+  document.documentElement.dataset.material = material
+  const expected = computedCssValue('background-color', material === 'solid' ? 'var(--card-bg)' : 'var(--mat-card)')
+  const blur = material === 'solid' ? 'none' : computedCssValue('backdrop-filter', 'blur(16px) saturate(140%)')
+  for (const className of ['space-column', 'spaces-overview__add']) {
+    const computed = getComputedStyle(surface(className))
+    expect(computed.backgroundColor, className).toBe(expected)
+    expect(computed.getPropertyValue('backdrop-filter') || 'none', className).toBe(blur)
   }
 })
 

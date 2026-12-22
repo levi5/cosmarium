@@ -23,6 +23,7 @@ type FileWorkspace = {
   goForward: () => void
   goUp: () => Promise<void>
   refresh: () => Promise<void>
+  refreshVolumes: () => Promise<void>
   createFolder: (name: string) => Promise<void>
   createFile: (name: string) => Promise<FileEntry>
   insertEntry: (entry: FileEntry) => void
@@ -73,12 +74,18 @@ export function FileWorkspaceProvider({ children }: { children: React.ReactNode 
       })
   }, [initialize, startAt])
 
+  const refreshVolumes = useCallback(
+    () =>
+      filesystem
+        .getVolumes()
+        .then(setVolumes)
+        .catch(() => setVolumes([])),
+    []
+  )
+
   useEffect(() => {
-    filesystem
-      .getVolumes()
-      .then(setVolumes)
-      .catch(() => setVolumes([]))
-  }, [])
+    void refreshVolumes()
+  }, [refreshVolumes])
 
   const loadDirectory = useCallback(async (path: string, background = false) => {
     const id = ++requestId.current
@@ -176,6 +183,7 @@ export function FileWorkspaceProvider({ children }: { children: React.ReactNode 
       goForward,
       goUp,
       refresh,
+      refreshVolumes,
       createFolder,
       createFile,
       insertEntry,
@@ -197,6 +205,7 @@ export function FileWorkspaceProvider({ children }: { children: React.ReactNode 
       goForward,
       goUp,
       refresh,
+      refreshVolumes,
       createFolder,
       createFile,
       insertEntry,

@@ -51,6 +51,13 @@ export function parentPath(path: string): string {
   return path.split(/[\\/]/).slice(0, -1).join(separator) || path
 }
 
+export function isWithinPath(path: string, root: string): boolean {
+  if (!path || !root) return false
+  const trimmedRoot = root.replace(/[\\/]+$/, '') || root
+  if (path === root || path === trimmedRoot) return true
+  return path.startsWith(`${trimmedRoot}/`) || path.startsWith(`${trimmedRoot}\\`)
+}
+
 export function lastSegment(path: string, fallback: string): string {
   return path.split(/[\\/]/).filter(Boolean).pop() || fallback
 }

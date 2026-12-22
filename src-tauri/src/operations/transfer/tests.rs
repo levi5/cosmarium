@@ -123,6 +123,86 @@ fn copy_and_undo_keep_the_original() {
 }
 
 #[test]
+fn a_paused_transfer_does_not_block_another_one() {
+    let root = TempDir::new().unwrap();
+    let base = request(&root, false);
+    std::fs::write(root.path().join("source/paused"), b"paused").unwrap();
+    std::fs::write(root.path().join("source/free"), b"free").unwrap();
+    let source = |name: &str| TransferRequest {
+        id: name.into(),
+        sources: vec![root
+            .path()
+            .join("source")
+            .join(name)
+            .to_string_lossy()
+            .into_owned()],
+        dest: base.dest.clone(),
+        cut: false,
+        resolutions: Vec::new(),
+        fix_incompatible_names: false,
+    };
+    let controls = TransferCancels::default();
+    controls.paused.lock().unwrap().insert("paused".into());
+    let (started, running) = std::sync::mpsc::channel();
+    std::thread::scope(|scope| {
+        let held = scope.spawn(|| {
+            execute(&source("paused"), &controls, &UndoStack::new(), &|_| {
+                let _ = started.send(());
+            })
+        });
+        running.recv().unwrap();
+        let summary = execute(&source("free"), &controls, &UndoStack::new(), &|_| {}).unwrap();
+        assert_eq!(summary.copied, 1);
+        assert!(root.path().join("destination/free").exists());
+        assert!(!root.path().join("destination/paused").exists());
+        cancel_transfer("paused".into(), &controls).unwrap();
+        assert!(held.join().unwrap().unwrap().cancelled);
+    });
+}
+
+#[test]
+fn concurrent_transfers_into_one_destination_keep_both_entries() {
+    let root = TempDir::new().unwrap();
+    let base = request(&root, false);
+    let names = ["first", "second"];
+    for name in names {
+        std::fs::write(root.path().join("source").join(name), name.as_bytes()).unwrap();
+    }
+    let controls = TransferCancels::default();
+    let requests: Vec<TransferRequest> = names
+        .iter()
+        .map(|name| TransferRequest {
+            id: (*name).into(),
+            sources: vec![root
+                .path()
+                .join("source")
+                .join(name)
+                .to_string_lossy()
+                .into_owned()],
+            dest: base.dest.clone(),
+            cut: false,
+            resolutions: Vec::new(),
+            fix_incompatible_names: false,
+        })
+        .collect();
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = requests
+            .iter()
+            .map(|request| scope.spawn(|| execute(request, &controls, &UndoStack::new(), &|_| {})))
+            .collect();
+        for handle in handles {
+            assert_eq!(handle.join().unwrap().unwrap().copied, 1);
+        }
+    });
+    for name in names {
+        assert_eq!(
+            std::fs::read(root.path().join("destination").join(name)).unwrap(),
+            name.as_bytes()
+        );
+    }
+}
+
+#[test]
 fn undo_removes_a_shared_corrected_target_only_once() {
     let root = TempDir::new().unwrap();
     let request = request(&root, false);

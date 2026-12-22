@@ -81,6 +81,12 @@
   background-attachment: fixed;
 }
 
+:root:is([data-material='mica'], [data-material='acrylic']) .spaces-overview {
+  background-color: var(--mat-veil-hex);
+  background-image: linear-gradient(var(--mat-tint), var(--mat-tint)), var(--mat-background);
+  background-attachment: fixed;
+}
+
 :root:is([data-material='mica'], [data-material='acrylic']) .drive-overview__card {
   background: var(--mat-tint);
 }
@@ -108,6 +114,22 @@
 :root:is([data-material='mica'], [data-material='acrylic']) .quick-access__grid button:hover {
   background: var(--mat-card-hover);
   border-color: var(--line-strong);
+}
+
+:root:is([data-material='mica'], [data-material='acrylic']) :is(.space-column, .spaces-overview__add) {
+  background: var(--mat-card);
+  border-color: var(--mat-border);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+
+:root:is([data-material='mica'], [data-material='acrylic']) :is(.space-column:hover, .spaces-overview__add:hover) {
+  background: var(--mat-card-hover);
+}
+
+:root:is([data-material='mica'], [data-material='acrylic']) .space-column.is-active {
+  background: var(--mat-card-hover);
+  border-color: color-mix(in srgb, var(--space, var(--accent-line)) 70%, transparent);
 }
 
 :root:is([data-material='mica'], [data-material='acrylic']) :is(.file-row, .recents-row).is-selected {
@@ -167,6 +189,7 @@
       .status-bar,
       .details-pane,
       .notification-surface,
+      .spaces-overview,
       .context-menu,
       .file-context-menu,
       .background-context-menu,
@@ -184,6 +207,8 @@
       .properties-dialog,
       .drive-overview__card,
       .quick-access__grid button,
+      .space-column,
+      .spaces-overview__add,
       .breadcrumb,
       .search,
       .search-box,

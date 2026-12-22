@@ -3,12 +3,13 @@
   flex: 0 0 258px;
   display: flex;
   flex-direction: column;
-  padding: 8px;
   background: var(--surface);
-  overflow-y: auto;
+  overflow: hidden;
 }
 .sidebar nav {
   flex: 1;
+  padding: 8px;
+  overflow-y: auto;
 }
 .nav-section {
   display: flex;
@@ -106,10 +107,31 @@
 .nav-item-action--alias:hover:not(:disabled) {
   color: var(--text);
 }
-.nav-item-row:has(.nav-item-action:disabled) .nav-item-action,
+.nav-item-row--drive .nav-item {
+  padding-right: 52px;
+}
+.nav-item-row--drive .nav-item-action--alias.button {
+  right: 29px;
+}
+.nav-item-action--eject.button {
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
+  border-radius: 5px;
+  color: var(--muted);
+}
+.nav-item-action--eject.button:hover:not(:disabled) {
+  color: var(--text);
+}
+.nav-item-row:not(.nav-item-row--drive):has(.nav-item-action:disabled) .nav-item-action,
 .nav-item-action:disabled {
   opacity: 0;
   cursor: default;
+}
+.nav-item-action--eject.button[aria-busy='true'] {
+  opacity: 1;
+  color: var(--muted);
 }
 .nav-icon {
   width: 17px;

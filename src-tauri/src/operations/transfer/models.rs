@@ -6,7 +6,8 @@ use std::sync::{Arc, Mutex};
 pub struct TransferCancels {
     pub cancelled: Arc<Mutex<HashSet<String>>>,
     pub paused: Arc<Mutex<HashSet<String>>>,
-    pub queue: Arc<Mutex<()>>,
+    pub commit: Arc<Mutex<()>>,
+    pub trash: Arc<Mutex<()>>,
 }
 
 #[derive(Deserialize)]

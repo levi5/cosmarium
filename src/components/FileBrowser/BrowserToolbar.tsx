@@ -79,7 +79,7 @@ export function BrowserToolbar({ browser: b, compact }: { browser: FileBrowserCo
             onRenamed={(renamed) => {
               const originals = b.targetsFor()
               renamed.forEach((entry, index) => {
-                b.organizer.moveTag(originals[index].path, entry.path)
+                b.organizer.relocateEntry(originals[index].path, entry.path)
                 w.replaceEntry(originals[index].path, entry)
               })
               b.setSelected([])

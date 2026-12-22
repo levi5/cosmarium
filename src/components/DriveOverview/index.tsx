@@ -6,6 +6,7 @@ import { usePreferences } from '../../lib/preferences'
 import { driveLabel, useDriveAliasStore } from '../../stores/driveAliasStore'
 import { Icon } from '../base/Icon'
 import { DriveAliasButton } from '../DriveAliasButton'
+import { EjectButton } from '../EjectButton'
 import './styles.css'
 
 function size(value: number, language: string) {
@@ -52,6 +53,7 @@ export function DriveOverview() {
                 </span>
               </button>
               <DriveAliasButton volume={volume} className="drive-overview__alias" />
+              <EjectButton volume={volume} className="drive-overview__eject" size={16} />
             </div>
           )
         })}

@@ -1,7 +1,9 @@
+export type EntryKind = 'directory' | 'file'
+
 export type FileEntry = {
   name: string
   path: string
-  kind: 'directory' | 'file'
+  kind: EntryKind
   size: number
   modified: number | null
   accessed: number | null
@@ -26,6 +28,7 @@ export type Volume = {
   mount_point: string
   total_space: number
   available_space: number
+  removable?: boolean
 }
 
 export type FolderStats = {

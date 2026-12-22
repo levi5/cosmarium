@@ -26,10 +26,13 @@ export type ShortcutId =
   | 'closeTab'
   | 'restoreClosedTab'
   | 'nextTab'
+  | 'nextSpace'
+  | 'previousSpace'
+  | 'manageSpaces'
   | 'undo'
   | 'showShortcuts'
 
-export type ShortcutGroupId = 'navigation' | 'files' | 'tabs' | 'general'
+export type ShortcutGroupId = 'navigation' | 'files' | 'tabs' | 'spaces' | 'general'
 
 export type ShortcutDef = {
   id: ShortcutId
@@ -40,13 +43,18 @@ export type ShortcutDef = {
   needsTarget?: boolean
 }
 
-export const SHORTCUT_GROUPS: ShortcutGroupId[] = ['navigation', 'files', 'tabs', 'general']
+export const SHORTCUT_GROUPS: ShortcutGroupId[] = ['navigation', 'files', 'tabs', 'spaces', 'general']
 
 export const SHORTCUT_GROUP_LABELS: Record<ShortcutGroupId, TranslationKey> = {
   navigation: 'shortcutGroupNavigation',
   files: 'shortcutGroupFiles',
   tabs: 'shortcutGroupTabs',
+  spaces: 'shortcutGroupSpaces',
   general: 'shortcutGroupGeneral'
+}
+
+export const SHORTCUT_GROUP_NOTES: Partial<Record<ShortcutGroupId, TranslationKey>> = {
+  spaces: 'jumpToSpaceHint'
 }
 
 export const SHORTCUTS: ShortcutDef[] = [
@@ -77,6 +85,10 @@ export const SHORTCUTS: ShortcutDef[] = [
   { id: 'closeTab', group: 'tabs', label: 'closeTab', defaultCombo: 'ctrl+w', needsTarget: true },
   { id: 'restoreClosedTab', group: 'tabs', label: 'restoreClosedTab', defaultCombo: 'ctrl+shift+t' },
   { id: 'nextTab', group: 'tabs', label: 'nextTab', defaultCombo: 'ctrl+tab' },
+
+  { id: 'nextSpace', group: 'spaces', label: 'nextSpace', defaultCombo: 'ctrl+pagedown' },
+  { id: 'previousSpace', group: 'spaces', label: 'previousSpace', defaultCombo: 'ctrl+pageup' },
+  { id: 'manageSpaces', group: 'spaces', label: 'manageSpaces', defaultCombo: 'ctrl+shift+e' },
 
   { id: 'undo', group: 'general', label: 'undo', defaultCombo: 'ctrl+z' },
 

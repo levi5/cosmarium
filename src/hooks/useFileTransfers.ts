@@ -16,7 +16,7 @@ type Notice = { title: string; message: string }
 
 export function useFileTransfers(titles: { copying: string; moving: string }, onNotice: (notice: Notice) => void) {
   const { currentPath, refresh, removeEntries } = useFileWorkspace()
-  const { moveTag } = useOrganizer()
+  const { relocateEntry } = useOrganizer()
   const clearClipboard = useClipboardStore((state) => state.clear)
   const setSelected = useSelectionStore((state) => state.setSelected)
   const [conflictState, setConflictState] = useState<ConflictState | null>(null)
@@ -28,7 +28,7 @@ export function useFileTransfers(titles: { copying: string; moving: string }, on
       try {
         const summary = await transferEntries(newOperationId(), sources, dest, cut, resolutions, fixNames)
         if (cut) {
-          for (const [source, target] of summary.touched) moveTag(source, target)
+          for (const [source, target] of summary.touched) relocateEntry(source, target)
           removeEntries(summary.touched.map(([source]) => source))
         }
         if (summary.errors.length) onNotice({ title: cut ? moving : copying, message: summary.errors.join('\n') })
@@ -40,7 +40,7 @@ export function useFileTransfers(titles: { copying: string; moving: string }, on
         await refresh()
       }
     },
-    [moveTag, removeEntries, onNotice, moving, copying, clearClipboard, setSelected, refresh]
+    [relocateEntry, removeEntries, onNotice, moving, copying, clearClipboard, setSelected, refresh]
   )
   const reviewTransfer = useCallback(
     async (state: ConflictState) => {
