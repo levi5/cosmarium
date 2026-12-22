@@ -112,6 +112,41 @@ impl TransferContext<'_> {
         Ok(())
     }
 
+    fn relocate(&mut self, source: &Path) -> Result<Option<PathBuf>, String> {
+        let controls = self.controls;
+        let _commit = controls.commit.lock().map_err(|_| "Internal error.")?;
+        let Some((target, replace)) = self.target(source)? else {
+            return Ok(None);
+        };
+        if replace || without_replacement(source, &target).is_err() {
+            return Ok(None);
+        }
+        let measured = scan::scan_source(&target);
+        self.progress.done_files += measured.files;
+        self.progress.done_bytes = self.progress.done_bytes.saturating_add(measured.bytes);
+        Ok(Some(target))
+    }
+
+    fn publish(&self, source: &Path, staged: &Path) -> Result<Option<PathBuf>, String> {
+        let _commit = self.controls.commit.lock().map_err(|_| "Internal error.")?;
+        let Some((target, replace)) = self.target(source)? else {
+            return Ok(None);
+        };
+        if replace && target.symlink_metadata().is_ok() {
+            trash::delete(&target).map_err(|error| error.to_string())?;
+        }
+        without_replacement(staged, &target)?;
+        Ok(Some(target))
+    }
+
+    fn record(&mut self, source: &str, target: &Path) {
+        self.summary.copied += 1;
+        self.summary
+            .touched
+            .push((source.into(), target.to_string_lossy().into_owned()));
+        (self.emit)(&self.progress);
+    }
+
     fn transfer_source(&mut self, source: &str) -> Result<(), String> {
         transfer_io::checkpoint(&self.request.id, self.controls)?;
         let source_path = Path::new(source);
@@ -122,36 +157,32 @@ impl TransferContext<'_> {
             self.summary.skipped += 1;
             return Ok(());
         }
-        let Some((target, replace)) = self.target(source_path)? else {
+        if self.target(source_path)?.is_none() {
+            self.summary.skipped += 1;
+            return Ok(());
+        }
+        transfer_io::checkpoint(&self.request.id, self.controls)?;
+        if self.request.cut {
+            if let Some(target) = self.relocate(source_path)? {
+                self.record(source, &target);
+                return Ok(());
+            }
+        }
+        let staging = tempfile::Builder::new()
+            .prefix(".cosmarium-transfer-")
+            .tempdir_in(&self.request.dest)
+            .map_err(|error| error.to_string())?;
+        let staged = staging.path().join("entry");
+        self.copy(source_path, &staged)?;
+        transfer_io::checkpoint(&self.request.id, self.controls)?;
+        let Some(target) = self.publish(source_path, &staged)? else {
             self.summary.skipped += 1;
             return Ok(());
         };
-        transfer_io::checkpoint(&self.request.id, self.controls)?;
-        if self.request.cut && !replace && without_replacement(source_path, &target).is_ok() {
-            let measured = scan::scan_source(&target);
-            self.progress.done_files += measured.files;
-            self.progress.done_bytes = self.progress.done_bytes.saturating_add(measured.bytes);
-        } else {
-            let staging = tempfile::Builder::new()
-                .prefix(".cosmarium-transfer-")
-                .tempdir_in(&self.request.dest)
-                .map_err(|error| error.to_string())?;
-            let staged = staging.path().join("entry");
-            self.copy(source_path, &staged)?;
-            transfer_io::checkpoint(&self.request.id, self.controls)?;
-            if replace && target.symlink_metadata().is_ok() {
-                trash::delete(&target).map_err(|error| error.to_string())?;
-            }
-            without_replacement(&staged, &target)?;
-            if self.request.cut {
-                cleanup::remove_copied_source(source_path, &target)?;
-            }
+        if self.request.cut {
+            cleanup::remove_copied_source(source_path, &target)?;
         }
-        self.summary.copied += 1;
-        self.summary
-            .touched
-            .push((source.into(), target.to_string_lossy().into_owned()));
-        (self.emit)(&self.progress);
+        self.record(source, &target);
         Ok(())
     }
 }
@@ -200,7 +231,6 @@ pub fn execute(
     undo: &UndoStack,
     emit: &dyn Fn(&TransferProgress),
 ) -> Result<TransferSummary, String> {
-    let _queue = controls.queue.lock().map_err(|_| "Internal error.")?;
     let result = (|| {
         scan::validate(&request.sources, Path::new(&request.dest))?;
         let measured = scan::scan_sources(&request.sources);
