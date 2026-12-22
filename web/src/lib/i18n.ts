@@ -72,6 +72,14 @@ const pt = {
         text: 'Marque arquivos com cores, fixe pastas e crie atalhos para o que você abre todo dia.'
       },
       {
+        title: 'Espaços de trabalho',
+        text: 'Separe o que você fixou em espaços com cor e ícone próprios e alterne entre eles com Ctrl+1 a Ctrl+9.'
+      },
+      {
+        title: 'Pendrive com segurança',
+        text: 'Ejete unidades removíveis pela barra lateral: a gravação é descarregada e o volume desmontado antes de desligar.'
+      },
+      {
         title: 'Feito para o teclado',
         text: 'Atalhos para tudo, navegação por linha e diálogos acessíveis. O mouse é opcional.'
       }
@@ -90,6 +98,7 @@ const pt = {
       { keys: ['Ctrl', 'E'], label: 'Painel de detalhes' },
       { keys: ['Ctrl', 'F'], label: 'Pesquisar' },
       { keys: ['Ctrl', 'Z'], label: 'Desfazer' },
+      { keys: ['Ctrl', '1–9'], label: 'Trocar de espaço' },
       { keys: ['F1'], label: 'Ver todos os atalhos' }
     ],
     note: 'Combinações padrão. Todas podem ser alteradas.'
@@ -235,6 +244,14 @@ const en: typeof pt = {
         text: 'Color-code files, pin folders and create shortcuts for what you open every day.'
       },
       {
+        title: 'Switchable spaces',
+        text: 'Split what you pinned into spaces with their own colour and icon, and jump between them with Ctrl+1 to Ctrl+9.'
+      },
+      {
+        title: 'Safe to unplug',
+        text: 'Eject removable drives from the sidebar: pending writes are flushed and the volume unmounted before power is cut.'
+      },
+      {
         title: 'Built for the keyboard',
         text: 'Shortcuts for everything, row navigation and accessible dialogs. The mouse is optional.'
       }
@@ -253,6 +270,7 @@ const en: typeof pt = {
       { keys: ['Ctrl', 'E'], label: 'Details pane' },
       { keys: ['Ctrl', 'F'], label: 'Search' },
       { keys: ['Ctrl', 'Z'], label: 'Undo' },
+      { keys: ['Ctrl', '1–9'], label: 'Switch space' },
       { keys: ['F1'], label: 'See all shortcuts' }
     ],
     note: 'Default combinations. Every one can be changed.'

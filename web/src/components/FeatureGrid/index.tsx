@@ -4,7 +4,7 @@ import { Icon, type IconName } from '../base/Icon'
 import { SectionHeading } from '../base/SectionHeading'
 import './styles.css'
 
-const featureIcons: IconName[] = ['tabs', 'refresh', 'download', 'undo', 'eye', 'archive', 'search', 'tag', 'keyboard']
+const featureIcons: IconName[] = ['tabs', 'refresh', 'download', 'undo', 'eye', 'archive', 'search', 'tag', 'grid', 'drive', 'keyboard']
 
 export function FeatureGrid() {
   const { language } = usePreferences()
