@@ -16,6 +16,7 @@
 }
 .spaces-overview__head {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -86,6 +87,7 @@
   border: 1px solid var(--card-border);
   border-radius: 10px;
   background: var(--card-bg);
+  overflow-y: auto;
   animation: space-column-in 0.26s cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
   transition:
     transform 0.16s ease,
@@ -158,32 +160,40 @@
 .space-column__picker {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 6px;
-  padding: 4px;
+  padding: 6px;
   border: 1px solid var(--line);
   border-radius: 8px;
 }
-.space-column__icons,
-.space-column__colors {
+.space-column__icons {
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
 }
+.space-column__colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 8px 3px 3px;
+  border-top: 1px solid var(--line);
+}
 .space-column__color {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   display: grid;
   place-items: center;
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: 50%;
   color: var(--muted);
   background: transparent;
+  line-height: 0;
   cursor: pointer;
 }
 .space-column__color[aria-current='true'] {
   outline: 2px solid var(--text);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 .space-column__icons .space-column__icon[aria-current='true'] {
   background: var(--active);

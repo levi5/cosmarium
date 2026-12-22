@@ -160,7 +160,7 @@ export function SpacesOverview() {
                       title={translateText('spaceColorDefault')}
                       onClick={() => updateSpace(space.id, { color: null })}
                     >
-                      <Icon name="cancel" size={12} />
+                      <Icon name="close" size={11} />
                     </button>
                     {SPACE_COLORS.map((color) => (
                       <button
