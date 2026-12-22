@@ -1,5 +1,3 @@
-// Resolve expectations through the same CSS engine as the element under test.
-// Older jsdom versions leave var() references unresolved in computed styles.
 export function computedCssValue(property: string, value: string) {
   const probe = document.createElement('div')
   probe.className = 'css-value-probe'

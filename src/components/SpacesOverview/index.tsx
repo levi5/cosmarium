@@ -1,21 +1,25 @@
+import { _try } from 'funcio'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { SPACE_ICONS } from '../../constants/spaces'
+import { SPACE_COLORS, SPACE_ICONS } from '../../constants/spaces'
+import { useOpenPin } from '../../hooks/useOpenPin'
 import { getDragPayload, isInternalDrag } from '../../lib/dnd'
-import { useFileWorkspace } from '../../lib/files'
 import { lastSegment } from '../../lib/format'
 import { createTranslator } from '../../lib/i18n'
 import { usePreferences } from '../../lib/preferences'
-import { spaceLabel } from '../../lib/spaces'
+import { spaceLabel, spaceStyle } from '../../lib/spaces'
 import { filesystem } from '../../services/tauri/filesystem'
-import { type Space, useSpaceStore } from '../../stores/spaceStore'
+import { type Space, type SpacePin, useSpaceStore } from '../../stores/spaceStore'
 import { Icon } from '../base/Icon'
+import { ConfirmDialog } from '../ConfirmDialog'
+import { FileIcon } from '../FileIcon'
+import '../FileIcon/styles.css'
 import { PromptDialog } from '../PromptDialog'
 import './styles.css'
 
 export function SpacesOverview() {
   const { language } = usePreferences()
-  const { navigateTo } = useFileWorkspace()
+  const openPin = useOpenPin()
   const navigate = useNavigate()
   const spaces = useSpaceStore((state) => state.spaces)
   const activeId = useSpaceStore((state) => state.activeId)
@@ -29,6 +33,7 @@ export function SpacesOverview() {
   const pin = useSpaceStore((state) => state.pin)
   const unpin = useSpaceStore((state) => state.unpin)
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null)
+  const [removing, setRemoving] = useState<Space | null>(null)
   const [picking, setPicking] = useState<string | null>(null)
   const [dropTarget, setDropTarget] = useState<string | null>(null)
   const [dragged, setDragged] = useState<string | null>(null)
@@ -50,15 +55,10 @@ export function SpacesOverview() {
     setOverviewOpen(false)
   }
 
-  const openPin = async (space: Space, path: string) => {
+  const choosePin = (space: Space, item: SpacePin) => {
     activate(space.id)
     navigate('/')
-    try {
-      await filesystem.listDirectory(path)
-      navigateTo(path)
-    } catch {
-      await filesystem.openWithDefault(path).catch(() => undefined)
-    }
+    void openPin(item)
   }
 
   const dropPins = (event: React.DragEvent, spaceId: string) => {
@@ -66,7 +66,11 @@ export function SpacesOverview() {
     const payload = getDragPayload(event)
     if (!payload) return
     event.preventDefault()
-    for (const path of payload.paths) pin({ path, name: lastSegment(path, path) }, spaceId)
+    for (const path of payload.paths) {
+      void _try
+        .async(() => filesystem.listDirectory(path))
+        .then((listing) => pin({ path, name: lastSegment(path, path), kind: listing.isRight() ? 'directory' : 'file' }, spaceId))
+    }
   }
 
   return (
@@ -87,7 +91,7 @@ export function SpacesOverview() {
             <article
               key={space.id}
               className={`space-column${space.id === activeId ? ' is-active' : ''}${dropTarget === space.id ? ' is-drop-target' : ''}`}
-              style={{ animationDelay: `${index * 45}ms` }}
+              style={{ animationDelay: `${index * 45}ms`, ...spaceStyle(space) }}
               onDragOver={(event) => {
                 if (!isInternalDrag(event) && !dragged) return
                 event.preventDefault()
@@ -132,31 +136,53 @@ export function SpacesOverview() {
               </header>
 
               {picking === space.id && (
-                <div className="space-column__icons">
-                  {SPACE_ICONS.map((icon) => (
+                <div className="space-column__picker">
+                  <div className="space-column__icons">
+                    {SPACE_ICONS.map((icon) => (
+                      <button
+                        type="button"
+                        key={icon}
+                        className="space-column__icon"
+                        aria-current={icon === space.icon}
+                        aria-label={icon}
+                        onClick={() => updateSpace(space.id, { icon })}
+                      >
+                        <Icon name={icon} size={15} />
+                      </button>
+                    ))}
+                  </div>
+                  <div className="space-column__colors">
                     <button
                       type="button"
-                      key={icon}
-                      className="space-column__icon"
-                      aria-current={icon === space.icon}
-                      aria-label={icon}
-                      onClick={() => {
-                        updateSpace(space.id, { icon })
-                        setPicking(null)
-                      }}
+                      className="space-column__color"
+                      aria-current={!space.color}
+                      aria-label={translateText('spaceColorDefault')}
+                      title={translateText('spaceColorDefault')}
+                      onClick={() => updateSpace(space.id, { color: null })}
                     >
-                      <Icon name={icon} size={15} />
+                      <Icon name="cancel" size={12} />
                     </button>
-                  ))}
+                    {SPACE_COLORS.map((color) => (
+                      <button
+                        type="button"
+                        key={color}
+                        className="space-column__color"
+                        style={{ background: color }}
+                        aria-current={color === space.color}
+                        aria-label={`${translateText('spaceColor')} ${color}`}
+                        onClick={() => updateSpace(space.id, { color })}
+                      />
+                    ))}
+                  </div>
                 </div>
               )}
 
               <div className="space-column__items">
                 {space.pins.map((item) => (
                   <div className="space-column__item" key={item.path}>
-                    <button type="button" className="nav-item" title={item.path} onClick={() => void openPin(space, item.path)}>
-                      <span className="nav-icon">
-                        <Icon name="folder" size={15} />
+                    <button type="button" className="nav-item" title={item.path} onClick={() => choosePin(space, item)}>
+                      <span className="nav-icon nav-icon--folder">
+                        <FileIcon entry={{ name: item.name, kind: item.kind ?? 'directory' }} size="small" />
                       </span>
                       <span className="nav-item__label">{item.name}</span>
                     </button>
@@ -195,7 +221,7 @@ export function SpacesOverview() {
                   disabled={spaces.length < 2}
                   aria-label={translateText('removeSpace')}
                   title={translateText('removeSpace')}
-                  onClick={() => removeSpace(space.id)}
+                  onClick={() => (space.pins.length ? setRemoving(space) : removeSpace(space.id))}
                 >
                   <Icon name="trash" size={13} />
                 </button>
@@ -222,6 +248,23 @@ export function SpacesOverview() {
             setRenaming(null)
           }}
           onClose={() => setRenaming(null)}
+        />
+      )}
+
+      {removing && (
+        <ConfirmDialog
+          title={translateText('removeSpace')}
+          message={translateText('removeSpaceMessage')
+            .replace('{name}', spaceLabel(removing, spaces.indexOf(removing), translateText('space')))
+            .replace('{count}', String(removing.pins.length))}
+          confirmLabel={translateText('removeSpace')}
+          cancelLabel={translateText('cancel')}
+          danger
+          onConfirm={() => {
+            removeSpace(removing.id)
+            setRemoving(null)
+          }}
+          onClose={() => setRemoving(null)}
         />
       )}
     </section>

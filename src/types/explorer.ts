@@ -1,7 +1,9 @@
+export type EntryKind = 'directory' | 'file'
+
 export type FileEntry = {
   name: string
   path: string
-  kind: 'directory' | 'file'
+  kind: EntryKind
   size: number
   modified: number | null
   accessed: number | null

@@ -1,16 +1,20 @@
+import { _try } from 'funcio'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { IconName } from '../components/base/Icon'
 import { DEFAULT_SPACE_ICON, SPACES_STORAGE_KEY } from '../constants/spaces'
 import { STORAGE } from '../constants/storage'
+import { lastSegment } from '../lib/format'
 import { newId } from '../lib/id'
+import type { EntryKind } from '../types/explorer'
 
-export type SpacePin = { path: string; name: string }
+export type SpacePin = { path: string; name: string; kind?: EntryKind }
 
 export type Space = {
   id: string
   name: string
   icon: IconName
+  color: string | null
   pins: SpacePin[]
   path: string | null
 }
@@ -24,25 +28,33 @@ type SpaceState = {
   cycle: (step: number) => void
   addSpace: () => string
   removeSpace: (id: string) => void
-  updateSpace: (id: string, patch: Partial<Pick<Space, 'name' | 'icon'>>) => void
+  updateSpace: (id: string, patch: Partial<Pick<Space, 'name' | 'icon' | 'color'>>) => void
   moveSpace: (id: string, targetId: string) => void
   pin: (item: SpacePin, spaceId?: string) => void
   unpin: (path: string, spaceId?: string) => void
+  movePin: (from: string, to: string) => void
   rememberPath: (path: string) => void
 }
 
+function isSpacePin(item: unknown): item is SpacePin {
+  return Boolean(item) && typeof item === 'object' && 'path' in (item as object) && 'name' in (item as object)
+}
+
 function legacyPins(): SpacePin[] {
-  try {
-    const stored: unknown = JSON.parse(localStorage.getItem(STORAGE.quickAccess) || '[]')
-    if (!Array.isArray(stored)) return []
-    return stored.filter((item): item is SpacePin => Boolean(item) && typeof item === 'object' && 'path' in item && 'name' in item)
-  } catch {
-    return []
-  }
+  return _try
+    .sync<unknown>(() => JSON.parse(localStorage.getItem(STORAGE.quickAccess) || '[]'))
+    .map((stored) => (Array.isArray(stored) ? stored.filter(isSpacePin) : []))
+    .getOrElse<SpacePin[]>([])
 }
 
 export function createSpace(pins: SpacePin[] = []): Space {
-  return { id: newId(), name: '', icon: DEFAULT_SPACE_ICON, pins, path: null }
+  return { id: newId(), name: '', icon: DEFAULT_SPACE_ICON, color: null, pins, path: null }
+}
+
+function relocated(pin: SpacePin, from: string, to: string): SpacePin {
+  if (pin.path === from) return { ...pin, path: to, name: lastSegment(to, pin.name) }
+  if (!pin.path.startsWith(`${from}/`) && !pin.path.startsWith(`${from}\\`)) return pin
+  return { ...pin, path: `${to}${pin.path.slice(from.length)}` }
 }
 
 export function initialSpaces(): Pick<SpaceState, 'spaces' | 'activeId'> {
@@ -100,6 +112,11 @@ export const useSpaceStore = create<SpaceState>()(
         set((state) => ({
           spaces: withSpace(state.spaces, spaceId ?? state.activeId, (space) => ({ ...space, pins: space.pins.filter((pin) => pin.path !== path) }))
         })),
+      movePin: (from, to) =>
+        set((state) => {
+          if (!from || !to || from === to) return state
+          return { spaces: state.spaces.map((space) => ({ ...space, pins: space.pins.map((pin) => relocated(pin, from, to)) })) }
+        }),
       rememberPath: (path) => {
         if (!path || get().spaces.find((space) => space.id === get().activeId)?.path === path) return
         set((state) => ({ spaces: withSpace(state.spaces, state.activeId, (space) => ({ ...space, path })) }))

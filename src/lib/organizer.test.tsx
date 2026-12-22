@@ -82,7 +82,7 @@ describe('tag sections', () => {
     })
     act(() => result.current.saveTagSection({ name: 'Work', tagIds: [tagId] }))
     act(() => result.current.assignTag('/old.pdf', tagId))
-    act(() => result.current.moveTag('/old.pdf', '/new.pdf'))
+    act(() => result.current.relocateEntry('/old.pdf', '/new.pdf'))
     expect(pathsForSection(result.current.tagSections[0], result.current.taggedPaths)).toEqual(['/new.pdf'])
     act(() => result.current.unassignTag('/new.pdf', tagId))
     expect(pathsForSection(result.current.tagSections[0], result.current.taggedPaths)).toEqual([])

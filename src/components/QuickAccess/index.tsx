@@ -1,7 +1,10 @@
+import { _Array } from 'funcio'
 import { useEffect, useState } from 'react'
 import { Icon } from '../base/Icon'
 import { FileIcon } from '../FileIcon'
 import '../FileIcon/styles.css'
+import { useOpenPin } from '../../hooks/useOpenPin'
+import type { SpacePin } from '../../stores/spaceStore'
 import { useFileWorkspace } from '../../lib/files'
 import { createTranslator } from '../../lib/i18n'
 import { useOrganizer } from '../../lib/organizer'
@@ -18,7 +21,8 @@ const locations = [
 ] as const
 
 export function QuickAccess() {
-  const { locations: systemLocations, navigateTo } = useFileWorkspace()
+  const { locations: systemLocations } = useFileWorkspace()
+  const openPin = useOpenPin()
   const { quickAccess, hiddenQuickAccess, removeQuickAccess } = useOrganizer()
   const { language, iconSize } = usePreferences()
   const [expanded, setExpanded] = useState(() => readStorage(STORAGE.quickAccessExpanded) !== 'false')
@@ -27,10 +31,10 @@ export function QuickAccess() {
     writeStorage(STORAGE.quickAccessExpanded, String(expanded))
   }, [expanded])
   if (!systemLocations) return null
-  const defaultItems = locations
-    .map(([location, label]) => ({ path: systemLocations[location], name: translateText(label) }))
+  const defaultItems: SpacePin[] = locations
+    .map(([location, label]) => ({ path: systemLocations[location], name: translateText(label), kind: 'directory' as const }))
     .filter((item) => !hiddenQuickAccess.includes(item.path))
-  const items = [...defaultItems, ...quickAccess.filter((item) => !defaultItems.some((entry) => entry.path === item.path))]
+  const items = _Array.uniqBy<SpacePin, string>((pin) => pin.path, [...defaultItems, ...quickAccess])
   return (
     <section className="quick-access">
       <button type="button" className="quick-access__heading" onClick={() => setExpanded((current) => !current)} aria-expanded={expanded}>
@@ -41,9 +45,9 @@ export function QuickAccess() {
         <div className="quick-access__grid">
           {items.map((item) => (
             <div className="quick-access__item" key={item.path}>
-              <button type="button" className="quick-access__open" onClick={() => navigateTo(item.path)}>
+              <button type="button" className="quick-access__open" title={item.path} onClick={() => void openPin(item)}>
                 <span className="quick-access__icon">
-                  <FileIcon entry={{ name: item.name, kind: 'directory' }} size={iconSize} />
+                  <FileIcon entry={{ name: item.name, kind: item.kind ?? 'directory' }} size={iconSize} />
                 </span>
                 <span>{item.name}</span>
               </button>

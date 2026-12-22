@@ -40,3 +40,7 @@
   background: var(--active);
   color: var(--text);
 }
+.space-bar__button--tinted[aria-current='true'] {
+  background: color-mix(in srgb, var(--space) 26%, transparent);
+  color: var(--space);
+}

@@ -57,6 +57,12 @@
   text-transform: uppercase;
 }
 
+.shortcuts-dialog__note {
+  margin: -4px 0 8px;
+  color: var(--subtle);
+  font-size: 11.5px;
+}
+
 .shortcuts-dialog__group dl {
   display: grid;
   gap: 1px;

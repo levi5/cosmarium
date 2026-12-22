@@ -7,7 +7,7 @@ import { useFileTransfers } from './useFileTransfers'
 
 const workspace = vi.hoisted(() => ({ currentPath: '/docs', refresh: vi.fn(), removeEntries: vi.fn() }))
 vi.mock('../lib/files', () => ({ useFileWorkspace: () => workspace }))
-vi.mock('../lib/organizer', () => ({ useOrganizer: () => ({ moveTag: vi.fn() }) }))
+vi.mock('../lib/organizer', () => ({ useOrganizer: () => ({ relocateEntry: vi.fn() }) }))
 vi.mock('../services/tauri/filesystem', () => ({ filesystem: { scanTransfer: vi.fn() } }))
 vi.mock('../services/transfers', () => ({ transferEntries: vi.fn() }))
 

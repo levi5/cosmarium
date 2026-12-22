@@ -2,6 +2,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { type ReactNode, useEffect, useState } from 'react'
 import { useLocationTitle } from '../../hooks/useLocationTitle'
 import { useNativeFileDrop } from '../../hooks/useNativeFileDrop'
+import { useSpaceDigits } from '../../hooks/useSpaceDigits'
 import { useSpaceNavigation } from '../../hooks/useSpaceNavigation'
 import { useWindowTitle } from '../../hooks/useWindowTitle'
 import { createTranslator } from '../../lib/i18n'
@@ -17,6 +18,7 @@ import './styles.css'
 export function AppShell({ children }: { children: ReactNode }) {
   useNativeFileDrop()
   useSpaceNavigation()
+  useSpaceDigits()
   const { language } = usePreferences()
   const translateText = createTranslator(language)
   const [maximized, setMaximized] = useState(false)

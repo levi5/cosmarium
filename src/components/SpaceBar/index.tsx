@@ -1,6 +1,6 @@
 import { createTranslator } from '../../lib/i18n'
 import { usePreferences } from '../../lib/preferences'
-import { spaceLabel } from '../../lib/spaces'
+import { spaceLabel, spaceStyle } from '../../lib/spaces'
 import { useSpaceStore } from '../../stores/spaceStore'
 import { Icon } from '../base/Icon'
 import './styles.css'
@@ -32,7 +32,8 @@ export function SpaceBar() {
             <button
               type="button"
               key={space.id}
-              className="space-bar__button"
+              className={`space-bar__button${space.color ? ' space-bar__button--tinted' : ''}`}
+              style={spaceStyle(space)}
               aria-current={space.id === activeId}
               aria-label={label}
               title={label}

@@ -1,6 +1,9 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { PreferencesProvider } from '../../lib/preferences'
+import { filesystem } from '../../services/tauri/filesystem'
+import { computedCssValue } from '../../test/css'
 import { initialSpaces, useSpaceStore } from '../../stores/spaceStore'
 import { SpacesOverview } from '.'
 
@@ -9,6 +12,7 @@ const dnd = vi.hoisted(() => ({ payload: { paths: ['/home/user/projects'], copy:
 vi.mock('../../lib/files', () => ({ useFileWorkspace: () => workspace }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../../lib/dnd', () => ({ getDragPayload: () => dnd.payload, isInternalDrag: () => true }))
+vi.mock('../../services/tauri/filesystem', () => ({ filesystem: { listDirectory: vi.fn(), openWithDefault: vi.fn() } }))
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -24,13 +28,32 @@ const renderOverview = () =>
     </PreferencesProvider>
   )
 
-it('pins the dropped paths into the column that received them', () => {
+it('pins a dropped folder into the column that received it', async () => {
+  vi.mocked(filesystem.listDirectory).mockResolvedValue([])
   const second = useSpaceStore.getState().addSpace()
   renderOverview()
 
   fireEvent.drop(screen.getByRole('button', { name: 'Espaço 2' }).closest('article') as HTMLElement)
-  expect(useSpaceStore.getState().spaces.find((space) => space.id === second)?.pins).toEqual([{ path: '/home/user/projects', name: 'projects' }])
+  await waitFor(() =>
+    expect(useSpaceStore.getState().spaces.find((space) => space.id === second)?.pins).toEqual([
+      { path: '/home/user/projects', name: 'projects', kind: 'directory' }
+    ])
+  )
   expect(useSpaceStore.getState().spaces[0].pins).toEqual([])
+})
+
+it('pins a dropped file as a file so it opens with its application', async () => {
+  vi.mocked(filesystem.listDirectory).mockRejectedValue('Not a directory')
+  dnd.payload = { paths: ['/home/user/report.pdf'], copy: false }
+  renderOverview()
+
+  fireEvent.drop(screen.getByRole('button', { name: 'Espaço 1' }).closest('article') as HTMLElement)
+  await waitFor(() => expect(useSpaceStore.getState().spaces[0].pins).toEqual([{ path: '/home/user/report.pdf', name: 'report.pdf', kind: 'file' }]))
+
+  fireEvent.click(screen.getByRole('button', { name: /report.pdf/ }))
+  expect(filesystem.openWithDefault).toHaveBeenCalledWith('/home/user/report.pdf')
+  expect(workspace.navigateTo).not.toHaveBeenCalled()
+  dnd.payload = { paths: ['/home/user/projects'], copy: false }
 })
 
 it('activates a space and closes the overview when its column is chosen', () => {
@@ -52,4 +75,40 @@ it('renames a space without renaming the others', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
 
   expect(useSpaceStore.getState().spaces.map((space) => space.name)).toEqual(['', 'Trabalho'])
+})
+
+it.each([
+  ['dark', 'solid'],
+  ['dark', 'mica'],
+  ['dark', 'acrylic'],
+  ['light', 'solid'],
+  ['light', 'mica'],
+  ['light', 'acrylic']
+])('covers the content behind it with the %s theme and %s material', (theme, material) => {
+  const styles = document.createElement('style')
+  styles.textContent = [
+    'src/global/tokens.css',
+    'src/global/material.css',
+    'src/global/material-light.css',
+    'src/global/material-surfaces.css',
+    'src/components/SpacesOverview/styles.css'
+  ]
+    .map((path) => readFileSync(path, 'utf8'))
+    .join('\n')
+  document.head.append(styles)
+  try {
+    const { container } = renderOverview()
+    document.documentElement.dataset.theme = theme
+    document.documentElement.dataset.material = material
+    const overview = container.querySelector<HTMLElement>('.spaces-overview')
+    if (!overview) throw new Error('Missing spaces overview')
+    const expected = computedCssValue('background-color', material === 'solid' ? 'var(--surface)' : 'var(--mat-veil-hex)')
+    expect(expected).not.toBe('rgba(0, 0, 0, 0)')
+    expect(expected).not.toMatch(/rgba\(.+, 0\.\d+\)$/)
+    expect(getComputedStyle(overview).backgroundColor).toBe(expected)
+  } finally {
+    styles.remove()
+    delete document.documentElement.dataset.theme
+    delete document.documentElement.dataset.material
+  }
 })

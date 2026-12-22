@@ -11,7 +11,6 @@ export function useFolderSizes(entries: FileEntry[], enabled: boolean): FolderSi
   const [sizes, setSizes] = useState<FolderSizes>({})
   const cache = useRef<FolderSizes>({})
   const versions = useRef<Record<string, { modified: number | null; expires: number }>>({})
-  // Listing refreshes replace entry objects, even when the folders have not changed.
   const folderKey = JSON.stringify(
     entries
       .filter((entry) => entry.kind === 'directory')

@@ -90,7 +90,7 @@ export function PaneMenus(p: Props) {
           onCopyPath={run(() => {
             if (p.menu) void copyText(p.menu.entry.path).catch(p.onError)
           })}
-          onQuickAccess={run(() => p.menu && addQuickAccess({ path: p.menu.entry.path, name: p.menu.entry.name }))}
+          onQuickAccess={run(() => p.menu && addQuickAccess({ path: p.menu.entry.path, name: p.menu.entry.name, kind: p.menu.entry.kind }))}
           onTag={run(() => p.menu && p.inspection.setTagTarget(p.menu.entry))}
           onProperties={run(() => p.menu && p.inspection.setPropertiesTarget(p.menu.entry))}
           detailsPane={p.detailsPane}

@@ -56,6 +56,36 @@ describe('spaces', () => {
     expect(state().spaces.find((space) => space.id === second)?.path).toBe('/home/user/music')
   })
 
+  it('follows pinned items when they are renamed or moved, including their children', () => {
+    state().pin({ path: '/home/user/old', name: 'old', kind: 'directory' })
+    state().pin({ path: '/home/user/old/report.pdf', name: 'report.pdf', kind: 'file' })
+    const other = state().addSpace()
+    state().pin({ path: '/home/user/old', name: 'old', kind: 'directory' }, other)
+
+    state().movePin('/home/user/old', '/home/user/new')
+
+    expect(state().spaces[0].pins).toEqual([
+      { path: '/home/user/new', name: 'new', kind: 'directory' },
+      { path: '/home/user/new/report.pdf', name: 'report.pdf', kind: 'file' }
+    ])
+    expect(state().spaces[1].pins[0].path).toBe('/home/user/new')
+  })
+
+  it('leaves unrelated pins alone when a sibling with a shared prefix moves', () => {
+    state().pin({ path: '/home/user/photos-2026', name: 'photos-2026', kind: 'directory' })
+    state().movePin('/home/user/photos', '/home/user/pictures')
+    expect(state().spaces[0].pins[0].path).toBe('/home/user/photos-2026')
+  })
+
+  it('keeps a space without colour until one is chosen', () => {
+    const id = state().activeId
+    expect(activeSpace(state()).color).toBeNull()
+    state().updateSpace(id, { color: '#5ac8a8' })
+    expect(activeSpace(state()).color).toBe('#5ac8a8')
+    state().updateSpace(id, { color: null })
+    expect(activeSpace(state()).color).toBeNull()
+  })
+
   it('removes spaces unless it is the last one and reassigns the active space', () => {
     const first = state().activeId
     const second = state().addSpace()

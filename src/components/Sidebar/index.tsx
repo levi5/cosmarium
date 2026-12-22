@@ -5,6 +5,7 @@ import { Icon } from '../base/Icon'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { FileIcon } from '../FileIcon'
 import '../FileIcon/styles.css'
+import { useOpenPin } from '../../hooks/useOpenPin'
 import { getDragPayload, isInternalDrag, markDropTarget } from '../../lib/dnd'
 import { useFileWorkspace } from '../../lib/files'
 import { errorMessage } from '../../lib/format'
@@ -42,6 +43,7 @@ export function Sidebar() {
   const [emptyTrashOpen, setEmptyTrashOpen] = useState(false)
   const [notice, setNotice] = useState<{ title: string; message: string } | null>(null)
   const requestDrop = usePendingDropStore((state) => state.request)
+  const openPin = useOpenPin()
 
   const loadTrashCount = useCallback(() => {
     filesystem
@@ -154,9 +156,19 @@ export function Sidebar() {
             'pinned',
             'pinned',
             pinnedItems.map((item) => (
-              <button type="button" className={classFor(item.path)} key={item.path} onClick={() => openPath(item.path)} {...dropProps(item.path)}>
+              <button
+                type="button"
+                className={classFor(item.path)}
+                key={item.path}
+                title={item.path}
+                onClick={() => {
+                  navigate('/')
+                  void openPin(item)
+                }}
+                {...dropProps(item.kind === 'file' ? undefined : item.path)}
+              >
                 <span className="nav-icon nav-icon--folder">
-                  <FileIcon entry={{ name: item.name, kind: 'directory' }} size="small" />
+                  <FileIcon entry={{ name: item.name, kind: item.kind ?? 'directory' }} size="small" />
                 </span>
                 <span className="nav-item__label">{item.name}</span>
               </button>

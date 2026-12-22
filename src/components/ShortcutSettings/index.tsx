@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getShortcut, SHORTCUT_GROUP_LABELS, type ShortcutId, shortcutsByGroup } from '../../constants/shortcuts'
+import { getShortcut, SHORTCUT_GROUP_LABELS, SHORTCUT_GROUP_NOTES, type ShortcutId, shortcutsByGroup } from '../../constants/shortcuts'
 import { createTranslator } from '../../lib/i18n'
 import type { Language } from '../../lib/preferences'
 import { comboFromEvent, formatCombo } from '../../lib/shortcuts'
@@ -69,6 +69,7 @@ export function ShortcutSettings({ language }: Props) {
       {shortcutsByGroup().map(({ group, items }) => (
         <section className="shortcut-group" key={group}>
           <h3 className="shortcut-group__title">{translateText(SHORTCUT_GROUP_LABELS[group])}</h3>
+          {SHORTCUT_GROUP_NOTES[group] && <p className="shortcut-group__note">{translateText(SHORTCUT_GROUP_NOTES[group])}</p>}
           <ul className="shortcut-list">
             {items.map((def) => {
               const combo = bindingOf(def.id, overrides)

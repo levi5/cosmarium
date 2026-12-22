@@ -81,6 +81,12 @@
   background-attachment: fixed;
 }
 
+:root:is([data-material='mica'], [data-material='acrylic']) .spaces-overview {
+  background-color: var(--mat-veil-hex);
+  background-image: linear-gradient(var(--mat-tint), var(--mat-tint)), var(--mat-background);
+  background-attachment: fixed;
+}
+
 :root:is([data-material='mica'], [data-material='acrylic']) .drive-overview__card {
   background: var(--mat-tint);
 }
@@ -167,6 +173,7 @@
       .status-bar,
       .details-pane,
       .notification-surface,
+      .spaces-overview,
       .context-menu,
       .file-context-menu,
       .background-context-menu,

@@ -1,4 +1,4 @@
-import { SHORTCUT_GROUP_LABELS, shortcutsByGroup } from '../../constants/shortcuts'
+import { SHORTCUT_GROUP_LABELS, SHORTCUT_GROUP_NOTES, shortcutsByGroup } from '../../constants/shortcuts'
 import { createTranslator } from '../../lib/i18n'
 import type { Language } from '../../lib/preferences'
 import { formatCombo } from '../../lib/shortcuts'
@@ -26,6 +26,7 @@ export function ShortcutsDialog({ language, onClose }: Props) {
           {shortcutsByGroup().map(({ group, items }) => (
             <section className="shortcuts-dialog__group" key={group}>
               <h3>{translateText(SHORTCUT_GROUP_LABELS[group])}</h3>
+              {SHORTCUT_GROUP_NOTES[group] && <p className="shortcuts-dialog__note">{translateText(SHORTCUT_GROUP_NOTES[group])}</p>}
               <dl>
                 {items.map((def) => {
                   const combo = bindingOf(def.id, overrides)

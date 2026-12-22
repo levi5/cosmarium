@@ -53,6 +53,10 @@ export const SHORTCUT_GROUP_LABELS: Record<ShortcutGroupId, TranslationKey> = {
   general: 'shortcutGroupGeneral'
 }
 
+export const SHORTCUT_GROUP_NOTES: Partial<Record<ShortcutGroupId, TranslationKey>> = {
+  spaces: 'jumpToSpaceHint'
+}
+
 export const SHORTCUTS: ShortcutDef[] = [
   { id: 'goBack', group: 'navigation', label: 'goBack', defaultCombo: 'alt+arrowleft' },
   { id: 'goForward', group: 'navigation', label: 'goForward', defaultCombo: 'alt+arrowright' },
