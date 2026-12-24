@@ -105,7 +105,9 @@ it.each([
     const expected = computedCssValue('background-color', material === 'solid' ? 'var(--surface)' : 'var(--mat-veil)')
     expect(expected).not.toBe('rgba(0, 0, 0, 0)')
     expect(getComputedStyle(overview).backgroundColor).toBe(expected)
-    expect(getComputedStyle(overview).backdropFilter).toBe(material === 'solid' ? 'none' : computedCssValue('backdrop-filter', 'blur(var(--mat-blur)) saturate(var(--mat-sat))'))
+    expect(getComputedStyle(overview).backdropFilter).toBe(
+      material === 'solid' ? 'none' : computedCssValue('backdrop-filter', 'blur(var(--mat-blur)) saturate(var(--mat-sat))')
+    )
   } finally {
     styles.remove()
     delete document.documentElement.dataset.theme
