@@ -3,10 +3,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { Icon } from '../base/Icon'
 import { ConfirmDialog } from '../ConfirmDialog'
-import { FileIcon } from '../FileIcon'
-import '../FileIcon/styles.css'
 import { useOpenPin } from '../../hooks/useOpenPin'
 import { getDragPayload, isInternalDrag, markDropTarget } from '../../lib/dnd'
+import { entryIconName } from '../../lib/entryIcon'
 import { useFileWorkspace } from '../../lib/files'
 import { errorMessage } from '../../lib/format'
 import { createTranslator, type TranslationKey } from '../../lib/i18n'
@@ -167,8 +166,8 @@ export function Sidebar() {
                 }}
                 {...dropProps(item.kind === 'file' ? undefined : item.path)}
               >
-                <span className="nav-icon nav-icon--folder">
-                  <FileIcon entry={{ name: item.name, kind: item.kind ?? 'directory' }} size="small" />
+                <span className="nav-icon">
+                  <Icon name={entryIconName(item.name, item.kind ?? 'directory')} size={16} />
                 </span>
                 <span className="nav-item__label">{item.name}</span>
               </button>
