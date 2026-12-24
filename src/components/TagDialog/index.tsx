@@ -8,7 +8,7 @@ import { Icon } from '../base/Icon'
 import './styles.css'
 import { Dialog } from '../base/Dialog'
 
-type Labels = { create: string; name: string; cancel: string; save: string; deleteTag: string; unassignTag: string; deleteTagConfirm: string }
+type Labels = { create: string; edit: string; name: string; cancel: string; save: string; deleteTag: string; unassignTag: string; deleteTagConfirm: string }
 type Props = {
   tags: Tag[]
   labels: Labels
@@ -16,26 +16,45 @@ type Props = {
   onUnassign: (tagId: string) => void
   onDeleteTag: (tagId: string) => void
   onCreate: (tag: Omit<Tag, 'id'>) => void
+  onUpdate: (tagId: string, tag: Omit<Tag, 'id'>) => void
   onClose: () => void
 }
 
-export function TagDialog({ tags, labels, onAssign, onUnassign, onDeleteTag, onCreate, onClose }: Props) {
+export function TagDialog({ tags, labels, onAssign, onUnassign, onDeleteTag, onCreate, onUpdate, onClose }: Props) {
   const { language } = usePreferences()
   const translateText = createTranslator(language)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [color, setColor] = useState<string>(TAG_COLORS[0])
   const [emoji, setEmoji] = useState<string>(TAG_EMOJIS[0])
   const isCustomColor = !(TAG_COLORS as readonly string[]).includes(color)
+  const reset = () => {
+    setEditingId(null)
+    setName('')
+    setColor(TAG_COLORS[0])
+    setEmoji(TAG_EMOJIS[0])
+  }
+  const edit = (tag: Tag) => {
+    setEditingId(tag.id)
+    setName(tag.name)
+    setColor(tag.color)
+    setEmoji(tag.emoji)
+  }
   const save = (event: FormEvent) => {
     event.preventDefault()
     if (!name.trim()) return
+    if (editingId) {
+      onUpdate(editingId, { name: name.trim(), color, emoji })
+      reset()
+      return
+    }
     onCreate({ name: name.trim(), color, emoji })
   }
   return (
     <Dialog backdropClass="tag-backdrop" dismissLabel={labels.cancel} onClose={onClose}>
       <form className="tag-dialog" onSubmit={save} onMouseDown={(event) => event.stopPropagation()}>
         <div className="tag-dialog__top">
-          <strong>{labels.create}</strong>
+          <strong>{editingId ? labels.edit : labels.create}</strong>
           <button type="button" onClick={onClose} aria-label={labels.cancel}>
             <Icon name="close" size={14} />
           </button>
@@ -43,10 +62,24 @@ export function TagDialog({ tags, labels, onAssign, onUnassign, onDeleteTag, onC
         {tags.length > 0 && (
           <div className="tag-dialog__existing">
             {tags.map((tag) => (
-              <span className="tag-chip" key={tag.id} style={{ '--tag-color': tag.color } as React.CSSProperties}>
+              <span
+                className={`tag-chip${editingId === tag.id ? ' is-editing' : ''}`}
+                key={tag.id}
+                style={{ '--tag-color': editingId === tag.id ? color : tag.color } as React.CSSProperties}
+              >
                 <button type="button" className="tag-chip__assign" onClick={() => onAssign(tag.id)}>
-                  <span>{tag.emoji}</span>
-                  {tag.name}
+                  <span>{editingId === tag.id ? emoji : tag.emoji}</span>
+                  {editingId === tag.id ? name || tag.name : tag.name}
+                </button>
+                <button
+                  type="button"
+                  className="tag-chip__edit"
+                  onClick={() => (editingId === tag.id ? reset() : edit(tag))}
+                  aria-pressed={editingId === tag.id}
+                  aria-label={`${labels.edit}: ${tag.name}`}
+                  title={`${labels.edit}: ${tag.name}`}
+                >
+                  <Icon name="rename" size={11} />
                 </button>
                 <button
                   type="button"
@@ -102,7 +135,7 @@ export function TagDialog({ tags, labels, onAssign, onUnassign, onDeleteTag, onC
           </div>
         </div>
         <div className="tag-dialog__actions">
-          <Button type="button" variant="ghost" onClick={onClose}>
+          <Button type="button" variant="ghost" onClick={() => (editingId ? reset() : onClose())}>
             {labels.cancel}
           </Button>
           <Button type="submit" variant="primary">

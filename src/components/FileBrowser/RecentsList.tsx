@@ -4,8 +4,10 @@ import { useRowNavigation } from '../../hooks/useRowNavigation'
 import { endHtmlDrag, setDragPayload, startNativeDrag } from '../../lib/dnd'
 import { formatDate } from '../../lib/format'
 import { recencyOf } from '../../lib/search'
+import { isEditableTarget } from '../../lib/shortcuts'
 import type { FileEntry } from '../../types/explorer'
 import { FileIcon } from '../FileIcon'
+import { InlineRename, type InlineRenameState } from './InlineRename'
 
 export type RecentsRowModel = {
   entry: FileEntry
@@ -19,6 +21,7 @@ type Props = {
   iconSize: FileIconSize
   language: string
   activePath: string | null
+  rename?: InlineRenameState
   onSelect: (event: React.MouseEvent<HTMLElement>, entry: FileEntry) => void
   onSelectPaths: (paths: string[]) => void
   onFocusEntry: (entry: FileEntry) => void
@@ -36,6 +39,7 @@ export function RecentsList({
   iconSize,
   language,
   activePath,
+  rename,
   onSelect,
   onSelectPaths,
   onFocusEntry,
@@ -46,6 +50,8 @@ export function RecentsList({
   const scrollRef = useRef<HTMLDivElement>(null)
   const isGrid = view === 'grid'
   const paths = rows.map((row) => row.entry.path)
+  const names = rows.map((row) => row.entry.name)
+  const isEditing = (entry: FileEntry) => rename?.path === entry.path
   const { tabIndexFor, onRowFocus, handleKeyDown } = useRowNavigation({
     paths,
     activePath,
@@ -58,9 +64,13 @@ export function RecentsList({
       if (row) onFocusEntry(row.entry)
     }
   })
+  const onListKeyDown = (event: React.KeyboardEvent) => {
+    if (isEditableTarget(event.target)) return
+    handleKeyDown(event)
+  }
 
   const rowEvents = (entry: FileEntry, index: number) => ({
-    draggable: true,
+    draggable: !isEditing(entry),
     'data-native-drop-path': entry.kind === 'directory' ? entry.path : undefined,
     onDragStart: (event: React.DragEvent) => {
       const selected = rows.filter((row) => row.isSelected).map((row) => row.entry.path)
@@ -72,6 +82,7 @@ export function RecentsList({
     onClick: (event: React.MouseEvent<HTMLElement>) => onSelect(event, entry),
     onDoubleClick: () => onOpen(entry),
     onKeyDown: (event: React.KeyboardEvent) => {
+      if (isEditing(entry)) return
       if (event.key === 'Enter') {
         event.preventDefault()
         onOpen(entry)
@@ -84,6 +95,15 @@ export function RecentsList({
     onContextMenu: (event: React.MouseEvent<HTMLElement>) => onContextMenu(event, entry)
   })
 
+  const nameCell = (entry: FileEntry, clamp: boolean) =>
+    isEditing(entry) && rename ? (
+      <InlineRename key={rename.path} state={rename} originalName={entry.name} kind={entry.kind} siblings={names} wrap={isGrid} />
+    ) : (
+      <span className="file-title" title={entry.name}>
+        {clamp ? <span className="file-title__text">{entry.name}</span> : entry.name}
+      </span>
+    )
+
   if (isGrid) {
     return (
       <div
@@ -92,7 +112,7 @@ export function RecentsList({
         style={{ '--grid-icon-size': `${ICON_PX[iconSize]}px` } as React.CSSProperties}
         role="listbox"
         aria-multiselectable
-        onKeyDown={handleKeyDown}
+        onKeyDown={onListKeyDown}
       >
         {rows.map((row, index) => (
           <div
@@ -101,14 +121,12 @@ export function RecentsList({
             data-row-index={index}
             aria-selected={row.isSelected}
             key={row.entry.path}
-            className={`file-row ${row.isSelected ? 'is-selected' : ''} ${row.isActive ? 'is-active' : ''}`}
+            className={`file-row ${row.isSelected && !isEditing(row.entry) ? 'is-selected' : ''} ${row.isActive && !isEditing(row.entry) ? 'is-active' : ''} ${isEditing(row.entry) ? 'is-renaming' : ''}`}
             {...rowEvents(row.entry, index)}
           >
             <div className="file-name">
               <FileIcon entry={row.entry} size={iconSize} />
-              <span className="file-title" title={row.entry.name}>
-                <span className="file-title__text">{row.entry.name}</span>
-              </span>
+              {nameCell(row.entry, true)}
             </div>
           </div>
         ))}
@@ -122,7 +140,7 @@ export function RecentsList({
       className="recents-list"
       role="listbox"
       aria-multiselectable
-      onKeyDown={handleKeyDown}
+      onKeyDown={onListKeyDown}
       onContextMenu={(event) => {
         if (event.target === event.currentTarget) onBackgroundMenu(event)
       }}
@@ -134,14 +152,12 @@ export function RecentsList({
           data-row-index={index}
           aria-selected={row.isSelected}
           key={row.entry.path}
-          className={`recents-row ${row.isSelected ? 'is-selected' : ''} ${row.isActive ? 'is-active' : ''}`}
+          className={`recents-row ${row.isSelected && !isEditing(row.entry) ? 'is-selected' : ''} ${row.isActive && !isEditing(row.entry) ? 'is-active' : ''} ${isEditing(row.entry) ? 'is-renaming' : ''}`}
           {...rowEvents(row.entry, index)}
         >
           <span className="recents-row__name">
             <FileIcon entry={row.entry} size={iconSize} />
-            <span className="file-title" title={row.entry.name}>
-              {row.entry.name}
-            </span>
+            {nameCell(row.entry, false)}
           </span>
           <span className="recents-row__date">{formatDate(recencyOf(row.entry), language)}</span>
           <span className="recents-row__path" title={row.entry.path}>

@@ -45,24 +45,37 @@ vi.mock('../../services/tauri/filesystem', () => ({
     readTextPreview: vi.fn()
   }
 }))
-vi.mock('../FileBrowser/FileTable', () => ({
-  FileTable: (p: ComponentProps<typeof FileTable>) => (
-    <div data-testid="files" data-view={p.view}>
-      {p.rows.map((row) => (
-        <button
-          type="button"
-          key={row.entry.path}
-          aria-pressed={row.isSelected}
-          onClick={(event) => p.onSelect(event, row.entry)}
-          onContextMenu={(event) => p.onContextMenu(event, row.entry)}
-        >
-          {row.entry.name}
-          {row.tags.map((tag) => ` [${tag.name}]`).join('')}
-        </button>
-      ))}
-    </div>
-  )
-}))
+vi.mock('../FileBrowser/FileTable', async () => {
+  const { InlineRename } = await import('../FileBrowser/InlineRename')
+  return {
+    FileTable: (p: ComponentProps<typeof FileTable>) => (
+      <div data-testid="files" data-view={p.view}>
+        {p.rows.map((row) =>
+          p.rename?.path === row.entry.path ? (
+            <InlineRename
+              key={row.entry.path}
+              state={p.rename}
+              originalName={row.entry.name}
+              kind={row.entry.kind}
+              siblings={p.rows.map((item) => item.entry.name)}
+            />
+          ) : (
+            <button
+              type="button"
+              key={row.entry.path}
+              aria-pressed={row.isSelected}
+              onClick={(event) => p.onSelect(event, row.entry)}
+              onContextMenu={(event) => p.onContextMenu(event, row.entry)}
+            >
+              {row.entry.name}
+              {row.tags.map((tag) => ` [${tag.name}]`).join('')}
+            </button>
+          )
+        )}
+      </div>
+    )
+  }
+})
 
 const file: FileEntry = { name: 'note.txt', path: '/secondary/note.txt', kind: 'file', size: 12, modified: null, accessed: null, hidden: false }
 
@@ -100,8 +113,11 @@ it('renames a secondary entry without changing primary entries', async () => {
   await setup()
   fireEvent.contextMenu(screen.getByRole('button', { name: 'note.txt' }))
   fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Renomear' }))
-  fireEvent.change(within(screen.getByRole('dialog')).getByRole('textbox'), { target: { value: 'renamed.txt' } })
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Renomear' }))
+  const input = screen.getByRole('textbox', { name: 'Nome' })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect((input as HTMLInputElement).selectionEnd).toBe('note'.length)
+  fireEvent.change(input, { target: { value: 'renamed.txt' } })
+  fireEvent.keyDown(input, { key: 'Enter' })
   await screen.findByRole('button', { name: 'renamed.txt' })
   expect(filesystem.renameEntry).toHaveBeenCalledWith(file.path, 'renamed.txt')
   expect(filesystem.recordRename).toHaveBeenCalledWith(file.path, '/secondary/renamed.txt')
@@ -245,15 +261,16 @@ it('prunes selection and focus after a refresh removes an entry', async () => {
   expect(onTransfer).not.toHaveBeenCalled()
 })
 
-it('shows rejected rename errors without closing the prompt', async () => {
+it('shows rejected rename errors without closing the inline editor', async () => {
   vi.mocked(filesystem.renameEntry).mockRejectedValue('Permission denied')
   const { region } = await setup()
   fireEvent.click(screen.getByRole('button', { name: 'note.txt' }))
   fireEvent.keyDown(region, { key: 'F2' })
-  fireEvent.change(within(screen.getByRole('dialog')).getByRole('textbox'), { target: { value: 'renamed.txt' } })
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Renomear' }))
+  const input = screen.getByRole('textbox', { name: 'Nome' })
+  fireEvent.change(input, { target: { value: 'renamed.txt' } })
+  fireEvent.keyDown(input, { key: 'Enter' })
   await screen.findByText('Permission denied')
-  expect(screen.getByRole('dialog')).toBeTruthy()
+  expect(screen.getByRole('textbox', { name: 'Nome' })).toBeTruthy()
   expect(primary.replaceEntry).not.toHaveBeenCalled()
 })
 
@@ -337,12 +354,13 @@ it('honors customized rename, copy, and delete bindings instead of fixed keys', 
   fireEvent.keyDown(region, { key: 'Delete' })
   fireEvent.keyDown(region, { key: 'c', ctrlKey: true })
   expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('textbox', { name: 'Nome' })).toBeNull()
   expect(useClipboardStore.getState().paths).toEqual([])
   fireEvent.keyDown(region, { key: 'c', ctrlKey: true, shiftKey: true })
   expect(useClipboardStore.getState().paths).toEqual([file.path])
   fireEvent.keyDown(region, { key: 'r', ctrlKey: true })
-  expect(within(screen.getByRole('dialog')).getByRole('textbox').getAttribute('aria-label')).toBe('Renomear')
-  fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Cancelar' })[0])
+  fireEvent.keyDown(screen.getByRole('textbox', { name: 'Nome' }), { key: 'Escape' })
+  expect(screen.queryByRole('textbox', { name: 'Nome' })).toBeNull()
   fireEvent.keyDown(region, { key: 'd', ctrlKey: true, shiftKey: true })
   expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Mover para a lixeira' })).toBeTruthy()
   expect(filesystem.trashEntries).not.toHaveBeenCalled()
@@ -356,21 +374,23 @@ it('preserves text editing when file shortcuts are pressed in an input', async (
   fireEvent.keyDown(input, { key: 'Delete' })
   fireEvent.keyDown(input, { key: 'c', ctrlKey: true })
   expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('textbox', { name: 'Nome' })).toBeNull()
   expect(useClipboardStore.getState().paths).toEqual([])
 })
 
-it('reports undo failure without reopening a rename prompt for the old path', async () => {
+it('reports undo failure without reopening the inline editor for the old path', async () => {
   vi.mocked(filesystem.renameEntry).mockResolvedValue({ ...file, name: 'renamed.txt', path: '/secondary/renamed.txt' })
   vi.mocked(filesystem.recordRename).mockRejectedValueOnce('Undo storage unavailable')
   const { region } = await setup()
   fireEvent.click(screen.getByRole('button', { name: 'note.txt' }))
   fireEvent.keyDown(region, { key: 'F2' })
-  fireEvent.change(within(screen.getByRole('dialog')).getByRole('textbox'), { target: { value: 'renamed.txt' } })
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Renomear' }))
+  const input = screen.getByRole('textbox', { name: 'Nome' })
+  fireEvent.change(input, { target: { value: 'renamed.txt' } })
+  fireEvent.keyDown(input, { key: 'Enter' })
   await screen.findByText(/O item foi renomeado, mas não foi possível registrar/)
   expect(screen.getByRole('button', { name: 'renamed.txt' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'note.txt' })).toBeNull()
-  expect(within(screen.getByRole('dialog')).queryByRole('textbox')).toBeNull()
+  expect(screen.queryByRole('textbox', { name: 'Nome' })).toBeNull()
   expect(filesystem.renameEntry).toHaveBeenCalledTimes(1)
 })
 

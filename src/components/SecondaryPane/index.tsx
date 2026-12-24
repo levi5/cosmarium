@@ -21,6 +21,7 @@ import { Icon } from '../base/Icon'
 import { IconButton } from '../base/IconButton'
 import { DetailsPane } from '../DetailsPane'
 import { EntryDialogs } from '../EntryDialogs'
+import { inlineRenameState } from '../EntryDialogs/inlineRename'
 import { InspectionDialogs } from '../EntryDialogs/InspectionDialogs'
 import { useEntryActions } from '../EntryDialogs/useEntryActions'
 import { useInspection } from '../EntryDialogs/useInspection'
@@ -270,6 +271,7 @@ export function SecondaryPane({
                 currentPath={path}
                 selectedPaths={selected}
                 activePath={active}
+                rename={inlineRenameState(actions, language)}
                 view={view}
                 iconSize={iconSize}
                 language={language}

@@ -7,6 +7,7 @@ import { useSpaceNavigation } from '../../hooks/useSpaceNavigation'
 import { useWindowTitle } from '../../hooks/useWindowTitle'
 import { createTranslator } from '../../lib/i18n'
 import { usePreferences } from '../../lib/preferences'
+import { useSpaceStore } from '../../stores/spaceStore'
 import { Header } from '../Header'
 import { Sidebar } from '../Sidebar'
 import { SpacesOverview } from '../SpacesOverview'
@@ -21,6 +22,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useSpaceDigits()
   const { language } = usePreferences()
   const translateText = createTranslator(language)
+  const spacesOpen = useSpaceStore((state) => state.overviewOpen)
   const [maximized, setMaximized] = useState(false)
   const windowTitle = useLocationTitle()
   useWindowTitle(windowTitle)
@@ -56,13 +58,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className={`app-shell${maximized ? ' is-maximized' : ''}`}>
       <Header />
-      <div className="app-shell__body">
+      <div className={`app-shell__body${spacesOpen ? ' is-spaces-open' : ''}`}>
         <Sidebar />
+        <SpacesOverview />
         <main className="app-content">
           <div className="app-content__scroll">{children}</div>
           <StatusBar />
         </main>
-        <SpacesOverview />
       </div>
       <TransferProgress
         language={language}

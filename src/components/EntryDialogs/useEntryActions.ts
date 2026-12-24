@@ -32,6 +32,7 @@ export function useEntryActions(workspace?: ActionWorkspace, select?: (paths: st
   const [folderDialog, setFolderDialog] = useState<FormState>(closedForm)
   const [fileDialog, setFileDialog] = useState<FormState>(closedForm)
   const [renameTarget, setRenameTarget] = useState<FileEntry | null>(null)
+  const [renameDraft, setRenameDraft] = useState('')
   const [renameError, setRenameError] = useState<string | null>(null)
   const [deleteTargets, setDeleteTargets] = useState<FileEntry[] | null>(null)
   const [permanentDeleteTargets, setPermanentDeleteTargets] = useState<FileEntry[] | null>(null)
@@ -40,7 +41,17 @@ export function useEntryActions(workspace?: ActionWorkspace, select?: (paths: st
   const { busy, run } = useTask()
   const doRename = (entry: FileEntry) => {
     setRenameError(null)
+    setRenameDraft(entry.name)
     setRenameTarget(entry)
+  }
+  const cancelRename = () => {
+    setRenameTarget(null)
+    setRenameDraft('')
+    setRenameError(null)
+  }
+  const editRename = (value: string) => {
+    setRenameDraft(value)
+    if (renameError) setRenameError(null)
   }
   const handleRename = (name: string) =>
     run(async () => {
@@ -52,7 +63,8 @@ export function useEntryActions(workspace?: ActionWorkspace, select?: (paths: st
           relocateEntry(previousPath, entry.path)
           replaceEntry(previousPath, entry)
           setRenameTarget(null)
-          setSelected([])
+          setRenameDraft('')
+          setSelected([entry.path])
           setRenameError(null)
           const undo = await _try.async(() => filesystem.recordRename(previousPath, entry.path))
           undo.match({
@@ -122,6 +134,9 @@ export function useEntryActions(workspace?: ActionWorkspace, select?: (paths: st
     setFileDialog,
     renameTarget,
     setRenameTarget,
+    renameDraft,
+    editRename,
+    cancelRename,
     renameError,
     deleteTargets,
     setDeleteTargets,

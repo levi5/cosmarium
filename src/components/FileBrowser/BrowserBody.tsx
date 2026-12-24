@@ -1,6 +1,7 @@
 import { fileRows } from '../../lib/fileRows'
 import { Button } from '../base/Button'
 import { DetailsPane } from '../DetailsPane'
+import { inlineRenameState } from '../EntryDialogs/inlineRename'
 import { SecondaryPane } from '../SecondaryPane'
 import { PaneToolbar } from '../SecondaryPane/PaneToolbar'
 import { FileTable } from './FileTable'
@@ -46,6 +47,7 @@ export function BrowserBody({ browser: b, compact }: { browser: FileBrowserContr
     iconSize: p.iconSize,
     language: p.language,
     activePath: b.activeEntry?.path ?? null,
+    rename: inlineRenameState(b.actions, p.language),
     onSelect: b.select,
     onSelectPaths: b.setSelected,
     onFocusEntry: b.setActiveEntry,
