@@ -84,7 +84,7 @@ it.each([
   ['light', 'solid'],
   ['light', 'mica'],
   ['light', 'acrylic']
-])('covers the content behind it with the %s theme and %s material', (theme, material) => {
+])('paints the panel with the chrome material for the %s theme and %s material', (theme, material) => {
   const styles = document.createElement('style')
   styles.textContent = [
     'src/global/tokens.css',
@@ -102,10 +102,10 @@ it.each([
     document.documentElement.dataset.material = material
     const overview = container.querySelector<HTMLElement>('.spaces-overview')
     if (!overview) throw new Error('Missing spaces overview')
-    const expected = computedCssValue('background-color', material === 'solid' ? 'var(--surface)' : 'var(--mat-veil-hex)')
+    const expected = computedCssValue('background-color', material === 'solid' ? 'var(--surface)' : 'var(--mat-veil)')
     expect(expected).not.toBe('rgba(0, 0, 0, 0)')
-    expect(expected).not.toMatch(/rgba\(.+, 0\.\d+\)$/)
     expect(getComputedStyle(overview).backgroundColor).toBe(expected)
+    expect(getComputedStyle(overview).backdropFilter).toBe(material === 'solid' ? 'none' : computedCssValue('backdrop-filter', 'blur(var(--mat-blur)) saturate(var(--mat-sat))'))
   } finally {
     styles.remove()
     delete document.documentElement.dataset.theme

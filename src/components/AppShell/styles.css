@@ -13,6 +13,9 @@
   height: calc(100vh - var(--chrome-h, 90px));
   display: flex;
 }
+.app-shell__body.is-spaces-open > .sidebar {
+  display: none;
+}
 .app-content {
   min-width: 0;
   flex: 1;

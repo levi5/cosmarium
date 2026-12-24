@@ -2,8 +2,10 @@ import { _try } from 'funcio'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { SPACE_COLORS, SPACE_ICONS } from '../../constants/spaces'
+import { useDragScroll } from '../../hooks/useDragScroll'
 import { useOpenPin } from '../../hooks/useOpenPin'
 import { getDragPayload, isInternalDrag } from '../../lib/dnd'
+import { entryIconName } from '../../lib/entryIcon'
 import { lastSegment } from '../../lib/format'
 import { createTranslator } from '../../lib/i18n'
 import { usePreferences } from '../../lib/preferences'
@@ -12,14 +14,13 @@ import { filesystem } from '../../services/tauri/filesystem'
 import { type Space, type SpacePin, useSpaceStore } from '../../stores/spaceStore'
 import { Icon } from '../base/Icon'
 import { ConfirmDialog } from '../ConfirmDialog'
-import { FileIcon } from '../FileIcon'
-import '../FileIcon/styles.css'
 import { PromptDialog } from '../PromptDialog'
 import './styles.css'
 
 export function SpacesOverview() {
   const { language } = usePreferences()
   const openPin = useOpenPin()
+  const pan = useDragScroll<HTMLDivElement>()
   const navigate = useNavigate()
   const spaces = useSpaceStore((state) => state.spaces)
   const activeId = useSpaceStore((state) => state.activeId)
@@ -74,7 +75,7 @@ export function SpacesOverview() {
   }
 
   return (
-    <section className="spaces-overview">
+    <section className="spaces-overview" style={{ '--spaces-count': spaces.length } as React.CSSProperties}>
       <button type="button" className="spaces-overview__dismiss" aria-label={translateText('close')} tabIndex={-1} onClick={() => setOverviewOpen(false)} />
       <header className="spaces-overview__head">
         <h2>{translateText('spaces')}</h2>
@@ -84,7 +85,7 @@ export function SpacesOverview() {
         </button>
       </header>
 
-      <div className="spaces-overview__columns">
+      <div ref={pan.ref} className={`spaces-overview__columns${pan.pannable ? ' is-pannable' : ''}${pan.panning ? ' is-panning' : ''}`} {...pan.handlers}>
         {spaces.map((space, index) => {
           const label = spaceLabel(space, index, translateText('space'))
           return (
@@ -181,8 +182,8 @@ export function SpacesOverview() {
                 {space.pins.map((item) => (
                   <div className="space-column__item" key={item.path}>
                     <button type="button" className="nav-item" title={item.path} onClick={() => choosePin(space, item)}>
-                      <span className="nav-icon nav-icon--folder">
-                        <FileIcon entry={{ name: item.name, kind: item.kind ?? 'directory' }} size="small" />
+                      <span className="nav-icon">
+                        <Icon name={entryIconName(item.name, item.kind ?? 'directory')} size={16} />
                       </span>
                       <span className="nav-item__label">{item.name}</span>
                     </button>
