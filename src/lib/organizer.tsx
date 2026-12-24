@@ -21,6 +21,7 @@ type Organizer = {
   hiddenQuickAccess: string[]
   taggedPaths: Record<string, string[]>
   createTag: (tag: Omit<Tag, 'id'>) => Tag
+  updateTag: (tagId: string, patch: Partial<Omit<Tag, 'id'>>) => void
   assignTag: (path: string, tagId: string) => void
   unassignTag: (path: string, tagId: string) => void
   relocateEntry: (from: string, to: string) => void
@@ -78,6 +79,7 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
     setTags((current) => [...current, next])
     return next
   }
+  const updateTag: Organizer['updateTag'] = (tagId, patch) => setTags((current) => current.map((tag) => (tag.id === tagId ? { ...tag, ...patch } : tag)))
   const saveTagSection: Organizer['saveTagSection'] = (section) => {
     const name = section.name.trim()
     if (!name) return
@@ -137,6 +139,7 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
         hiddenQuickAccess,
         taggedPaths,
         createTag,
+        updateTag,
         assignTag,
         unassignTag,
         relocateEntry,

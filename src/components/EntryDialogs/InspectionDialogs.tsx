@@ -11,7 +11,7 @@ import type { Inspection } from './useInspection'
 
 export function InspectionDialogs({ inspection: i, language }: { inspection: Inspection; language: Language }) {
   const t = createTranslator(language)
-  const { tags, createTag, assignTag, unassignTag, removeTag } = useOrganizer()
+  const { tags, createTag, updateTag, assignTag, unassignTag, removeTag } = useOrganizer()
   const previewKind = i.preview ? previewType(i.preview) : null
   const tagTarget = i.tagTarget
   const deleteTagId = i.deleteTagId
@@ -46,6 +46,7 @@ export function InspectionDialogs({ inspection: i, language }: { inspection: Ins
           tags={tags}
           labels={{
             create: t('createTag'),
+            edit: t('editTag'),
             name: t('tagName'),
             cancel: t('cancel'),
             save: t('save'),
@@ -62,6 +63,7 @@ export function InspectionDialogs({ inspection: i, language }: { inspection: Ins
             if (tagTarget) unassignTag(tagTarget.path, tagId)
           }}
           onDeleteTag={i.setDeleteTagId}
+          onUpdate={(tagId, tag) => updateTag(tagId, tag)}
           onCreate={(tag) => {
             const created = createTag(tag)
             if (tagTarget) assignTag(tagTarget.path, created.id)

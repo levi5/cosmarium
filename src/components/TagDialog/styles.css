@@ -107,6 +107,26 @@
   color: var(--danger);
   background: var(--press-strong);
 }
+.tag-dialog__existing .tag-chip__edit {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+.tag-dialog__existing .tag-chip__edit:hover,
+.tag-dialog__existing .tag-chip.is-editing .tag-chip__edit {
+  color: var(--text);
+  background: color-mix(in srgb, var(--tag-color) 22%, transparent);
+}
+.tag-dialog__existing .tag-chip.is-editing {
+  outline: 2px solid color-mix(in srgb, var(--tag-color) 70%, transparent);
+  outline-offset: 1px;
+}
 .tag-dialog__existing .tag-chip__delete {
   display: grid;
   place-items: center;
