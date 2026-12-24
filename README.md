@@ -77,7 +77,7 @@ web/            GitHub Pages site built with React and Vite
 ## Features
 
 - Browse, sort, search and preview files
-- Create, rename, copy, move and delete entries
+- Create, rename, copy, move and delete entries. Renaming happens in place in the listing: `F2` opens an editor on the row with the base name preselected, `Enter` or clicking away commits, `Escape` cancels, and empty, duplicate or invalid names are refused without leaving the editor.
 - Multi-select with copy, cut and paste
 - Recycle bin with restore and empty
 - Undo for destructive operations
@@ -137,7 +137,7 @@ pnpm test
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-Tests cover search filters, rename previews, modal focus, binary previews, transfer state and notification controls, parallel transfers, ZIP safety, duplicate detection, copy/move undo, cancellation and pause/resume, spaces and their pins, and the refusal to eject anything that is not a removable drive. Native terminal launch, real device ejection and platform-specific integration still require desktop smoke testing.
+Tests cover search filters, inline and batch rename previews, modal focus, binary previews, transfer state and notification controls, parallel transfers, ZIP safety, duplicate detection, copy/move undo, cancellation and pause/resume, spaces and their pins, and the refusal to eject anything that is not a removable drive. Native terminal launch, real device ejection and platform-specific integration still require desktop smoke testing.
 
 ## Continuous integration
 

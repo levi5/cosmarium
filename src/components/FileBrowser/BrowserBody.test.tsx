@@ -26,6 +26,7 @@ it.each([false, true])('opens the background menu in an empty folder (split: %s)
     detailsPane: false,
     targetsFor: () => [],
     transfers: { doDrop: vi.fn() },
+    actions: { renameTarget: null },
     openBackgroundMenu
   } as unknown as FileBrowserController
 
@@ -51,7 +52,8 @@ it('preserves the second pane while the primary pane refreshes', () => {
     split: true,
     detailsPane: false,
     targetsFor: () => [],
-    transfers: { doDrop: vi.fn() }
+    transfers: { doDrop: vi.fn() },
+    actions: { renameTarget: null }
   } as unknown as FileBrowserController
   const { rerender } = render(<BrowserBody browser={browser} compact={false} />)
   fireEvent.change(screen.getByLabelText('Independent path'), { target: { value: '/chosen/folder' } })

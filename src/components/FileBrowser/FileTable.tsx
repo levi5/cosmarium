@@ -5,9 +5,11 @@ import { useVirtualList } from '../../hooks/useVirtualList'
 import { endHtmlDrag, getDragPayload, isInternalDrag, markDropTarget, setDragPayload, startNativeDrag } from '../../lib/dnd'
 import { entryType, formatDate, sizeLabel } from '../../lib/format'
 import type { Tag } from '../../lib/organizer'
+import { isEditableTarget } from '../../lib/shortcuts'
 import type { FileEntry } from '../../types/explorer'
 import { Icon } from '../base/Icon'
 import { FileIcon } from '../FileIcon'
+import { InlineRename, type InlineRenameState } from './InlineRename'
 
 export type FileRowModel = {
   entry: FileEntry
@@ -29,6 +31,7 @@ type Props = {
   currentPath: string
   selectedPaths: string[]
   activePath: string | null
+  rename?: InlineRenameState
   onDrop: (paths: string[], dest: string, cut: boolean) => void
   onSelect: (event: React.MouseEvent<HTMLElement>, entry: FileEntry) => void
   onSelectPaths: (paths: string[]) => void
@@ -71,6 +74,7 @@ export function FileTable({
   currentPath,
   selectedPaths,
   activePath,
+  rename,
   onDrop,
   onSelect,
   onSelectPaths,
@@ -114,6 +118,7 @@ export function FileTable({
           .join(' ')
       : undefined
   const paths = useMemo(() => rows.map((row) => row.entry.path), [rows])
+  const names = useMemo(() => rows.map((row) => row.entry.name), [rows])
   const { tabIndexFor, onRowFocus, handleKeyDown } = useRowNavigation({
     paths,
     activePath,
@@ -144,7 +149,10 @@ export function FileTable({
       aria-multiselectable
       aria-label="Files"
       onScroll={onScroll}
-      onKeyDown={handleKeyDown}
+      onKeyDown={(event) => {
+        if (isEditableTarget(event.target)) return
+        handleKeyDown(event)
+      }}
       onContextMenu={(event) => {
         if (event.target === event.currentTarget) onBackgroundMenu(event)
       }}
@@ -175,6 +183,7 @@ export function FileTable({
       )}
       {visible.map((row, index) => {
         const rowIndex = range.start + index
+        const editing = rename?.path === row.entry.path
         return (
           <div
             role="option"
@@ -185,12 +194,13 @@ export function FileTable({
             aria-posinset={rowIndex + 1}
             key={row.entry.path}
             data-native-drop-path={row.entry.kind === 'directory' ? row.entry.path : undefined}
-            draggable
-            className={`file-row ${row.isSelected ? 'is-selected' : ''} ${row.isActive ? 'is-active' : ''} ${dragOver === row.entry.path ? 'is-drop-target' : ''}`}
+            draggable={!editing}
+            className={`file-row ${row.isSelected && !editing ? 'is-selected' : ''} ${row.isActive && !editing ? 'is-active' : ''} ${dragOver === row.entry.path ? 'is-drop-target' : ''} ${editing ? 'is-renaming' : ''}`}
             style={{ animationDelay: `${Math.min(index, ROW_ANIMATION_MAX_INDEX) * ROW_ANIMATION_STEP_MS}ms` }}
             onClick={(event) => onSelect(event, row.entry)}
             onDoubleClick={() => onOpen(row.entry)}
             onKeyDown={(event) => {
+              if (editing) return
               if (event.key === 'Enter') {
                 event.preventDefault()
                 onOpen(row.entry)
@@ -235,10 +245,15 @@ export function FileTable({
           >
             <div className="file-name">
               <FileIcon entry={row.entry} size={iconSize} />
-              <span className="file-title" title={row.entry.name}>
-                <span className="file-title__text">{row.entry.name}</span>
-              </span>
+              {editing && rename ? (
+                <InlineRename key={rename.path} state={rename} originalName={row.entry.name} kind={row.entry.kind} siblings={names} wrap={isGrid} />
+              ) : (
+                <span className="file-title" title={row.entry.name}>
+                  <span className="file-title__text">{row.entry.name}</span>
+                </span>
+              )}
               {!isGrid &&
+                !editing &&
                 !isCompact &&
                 row.tags.map((tag) => (
                   <span key={tag.id} className="file-tag" style={{ '--tag-color': tag.color } as React.CSSProperties}>

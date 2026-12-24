@@ -27,19 +27,6 @@ export function EntryDialogs({ actions: a, language }: { actions: EntryActions; 
           )
         )
       })}
-      {a.renameTarget && (
-        <PromptDialog
-          title={t('renameTitle')}
-          placeholder={t('nameField')}
-          initialValue={a.renameTarget.name}
-          confirmLabel={t('rename')}
-          cancelLabel={t('cancel')}
-          externalError={a.renameError}
-          busy={a.deleting}
-          onSubmit={(name) => void a.handleRename(name)}
-          onClose={() => a.setRenameTarget(null)}
-        />
-      )}
       {a.deleteTargets && (
         <ConfirmDialog
           title={t('moveToTrash')}
