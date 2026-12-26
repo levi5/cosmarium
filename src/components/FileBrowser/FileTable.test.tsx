@@ -1,8 +1,15 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { FileEntry } from '../../types/explorer'
 import { type FileRowModel, FileTable } from './FileTable'
 
-vi.mock('../FileIcon', () => ({ FileIcon: () => null }))
+const painted = vi.hoisted(() => vi.fn<(path: string) => void>())
+vi.mock('../FileIcon', () => ({
+  FileIcon: ({ entry }: { entry: FileEntry }) => {
+    painted(entry.path)
+    return null
+  }
+}))
 
 let resize: ResizeObserverCallback
 beforeEach(() => {
@@ -104,4 +111,58 @@ it('virtualizes grid rows, remeasures columns and navigates to the last item', (
   rerender(<FileTable {...props} rows={rows.slice(0, 3)} view="grid" />)
   expect(container.querySelectorAll('[role="option"]')).toHaveLength(3)
   expect(container.querySelector('[role="option"]')?.getAttribute('data-row-index')).toBe('0')
+})
+
+function transfer() {
+  const data = new Map<string, string>()
+  return {
+    get types() {
+      return [...data.keys()]
+    },
+    setData: (key: string, value: string) => void data.set(key, value),
+    getData: (key: string) => data.get(key) ?? '',
+    clearData: () => data.clear(),
+    setDragImage: () => {},
+    effectAllowed: 'none',
+    dropEffect: 'none'
+  }
+}
+
+const folderRows: FileRowModel[] = [
+  {
+    entry: { path: '/large/notes.txt', name: 'notes.txt', kind: 'file', size: 10, modified: null, accessed: null, hidden: false },
+    tags: [],
+    isSelected: false,
+    isActive: false
+  },
+  {
+    entry: { path: '/large/archive', name: 'archive', kind: 'directory', size: 0, modified: null, accessed: null, hidden: false },
+    tags: [],
+    isSelected: false,
+    isActive: false
+  }
+]
+
+it('moves a dragged entry into the folder row it is dropped on', () => {
+  const onDrop = vi.fn()
+  const { container } = render(<FileTable {...props} rows={folderRows} view="list" onDrop={onDrop} />)
+  const [file, folder] = Array.from(container.querySelectorAll('[role="option"]'))
+  const dataTransfer = transfer()
+
+  fireEvent.dragStart(file, { dataTransfer })
+  fireEvent.dragOver(folder, { dataTransfer })
+  expect(folder.className).toContain('is-drop-target')
+
+  fireEvent.drop(folder, { dataTransfer })
+  expect(onDrop).toHaveBeenCalledWith(['/large/notes.txt'], '/large/archive', true)
+  expect(folder.className).not.toContain('is-drop-target')
+  fireEvent.dragEnd(file)
+})
+
+it('leaves untouched rows alone when the selection changes', () => {
+  const { rerender } = render(<FileTable {...props} rows={folderRows} view="list" />)
+  painted.mockClear()
+  const selected = [{ ...folderRows[0], isSelected: true }, folderRows[1]]
+  rerender(<FileTable {...props} rows={selected} view="list" selectedPaths={['/large/notes.txt']} />)
+  expect(painted.mock.calls.map(([path]) => path)).toEqual(['/large/notes.txt'])
 })

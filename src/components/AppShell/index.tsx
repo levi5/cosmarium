@@ -6,6 +6,7 @@ import { useSpaceDigits } from '../../hooks/useSpaceDigits'
 import { useSpaceNavigation } from '../../hooks/useSpaceNavigation'
 import { useWindowTitle } from '../../hooks/useWindowTitle'
 import { createTranslator } from '../../lib/i18n'
+import { useOrganizer } from '../../lib/organizer'
 import { usePreferences } from '../../lib/preferences'
 import { useSpaceStore } from '../../stores/spaceStore'
 import { Header } from '../Header'
@@ -17,7 +18,8 @@ import { UndoToast } from '../UndoToast'
 import './styles.css'
 
 export function AppShell({ children }: { children: ReactNode }) {
-  useNativeFileDrop()
+  const { addToSection } = useOrganizer()
+  useNativeFileDrop(addToSection)
   useSpaceNavigation()
   useSpaceDigits()
   const { language } = usePreferences()

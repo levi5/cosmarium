@@ -89,6 +89,7 @@ export function BrowserMenus({ browser: b }: { browser: FileBrowserController })
           view={b.view}
           detailsPane={b.detailsPane}
           canShowDetailsPane={Boolean(b.detailsEntry)}
+          canCreate={!b.compact}
           labels={{
             newFolder: t('newFolder'),
             newFile: t('newFile'),
@@ -105,8 +106,8 @@ export function BrowserMenus({ browser: b }: { browser: FileBrowserController })
             showDetailsPane: t('showDetailsPane'),
             emptyTrash: t('emptyTrash')
           }}
-          onNewFolder={backgroundAction(() => actions.setFolderDialog({ open: true, error: null }))}
-          onNewFile={backgroundAction(() => actions.setFileDialog({ open: true, error: null }))}
+          onNewFolder={backgroundAction(() => b.newEntry('folder'))}
+          onNewFile={backgroundAction(() => b.newEntry('file'))}
           onPaste={backgroundAction(() => void transfers.doPaste(currentPath))}
           onRefresh={backgroundAction(() => void refresh())}
           onCopyCurrentPath={backgroundAction(() => void copyText(currentPath))}

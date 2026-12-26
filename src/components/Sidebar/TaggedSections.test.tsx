@@ -1,13 +1,108 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import type { DragEvent } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { STORAGE } from '../../constants/storage'
+import { clearDragPayload, setDragPayload } from '../../lib/dnd'
 import { OrganizerProvider } from '../../lib/organizer'
 import { PreferencesProvider } from '../../lib/preferences'
 import { TaggedSections } from './TaggedSections'
 
 afterEach(() => {
   cleanup()
+  clearDragPayload()
   localStorage.clear()
+})
+
+function startDrag(paths: string[]) {
+  const data = new Map<string, string>()
+  const dataTransfer = {
+    types: ['application/x-cosmarium'],
+    effectAllowed: '',
+    dropEffect: '',
+    getData: (type: string) => data.get(type) ?? '',
+    setData: (type: string, value: string) => data.set(type, value)
+  }
+  setDragPayload({ ctrlKey: false, metaKey: false, dataTransfer } as unknown as DragEvent, paths)
+  return dataTransfer
+}
+
+function sectionHeading(name: string) {
+  return screen.getByRole('button', { name })
+}
+
+function renderSections(onOpen = vi.fn()) {
+  render(
+    <PreferencesProvider>
+      <OrganizerProvider>
+        <TaggedSections onOpen={onOpen} />
+      </OrganizerProvider>
+    </PreferencesProvider>
+  )
+  return onOpen
+}
+
+it('creates a section inline without tags and keeps it until tags are chosen', () => {
+  renderSections()
+  fireEvent.click(screen.getByRole('button', { name: 'Adicionar seção' }))
+  const input = screen.getByRole('textbox', { name: 'Nome da seção' })
+  fireEvent.change(input, { target: { value: '  Projetos  ' } })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Projetos (0)' })).toBeTruthy()
+  expect(screen.getByText('Arraste arquivos ou pastas para cá, ou escolha etiquetas no ícone de ajustes.')).toBeTruthy()
+  expect(JSON.parse(localStorage.getItem(STORAGE.tagSections) || '[]')[0].tagIds).toEqual([])
+})
+
+it('collects files and folders dropped on a section and lets them be removed one by one', () => {
+  localStorage.setItem(STORAGE.tagSections, JSON.stringify([{ id: 'docs', name: 'Projetos', tagIds: [], paths: [] }]))
+  const onOpen = renderSections()
+  const dataTransfer = startDrag(['/projects/app', '/projects/notes.txt'])
+  fireEvent.drop(sectionHeading('Projetos (0)'), { dataTransfer })
+  expect(screen.getByRole('button', { name: 'Projetos (2)' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'notes.txt' }))
+  expect(onOpen).toHaveBeenCalledWith('/projects/notes.txt')
+  fireEvent.click(screen.getByRole('button', { name: 'Remover da seção: app' }))
+  expect(screen.getByRole('button', { name: 'Projetos (1)' })).toBeTruthy()
+  expect(JSON.parse(localStorage.getItem(STORAGE.tagSections) || '[]')[0].paths).toEqual(['/projects/notes.txt'])
+})
+
+it('does not offer removing an item a tag brings into the section', () => {
+  localStorage.setItem(STORAGE.tags, JSON.stringify([{ id: 'work', name: 'Trabalho', color: '#ffffff', emoji: '📁' }]))
+  localStorage.setItem(STORAGE.taggedPaths, JSON.stringify({ '/report.pdf': ['work'] }))
+  localStorage.setItem(STORAGE.tagSections, JSON.stringify([{ id: 'docs', name: 'Projetos', tagIds: ['work'], paths: [] }]))
+  renderSections()
+  expect(screen.getByRole('button', { name: 'report.pdf' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Remover da seção/ })).toBeNull()
+})
+
+it('narrows a section by wildcard and refuses to save a broken regex', () => {
+  localStorage.setItem(STORAGE.tagSections, JSON.stringify([{ id: 'docs', name: 'Projetos', tagIds: [], paths: ['/docs/report.pdf', '/docs/notes.txt'] }]))
+  renderSections()
+  fireEvent.click(screen.getByRole('button', { name: 'Editar seção: Projetos' }))
+  fireEvent.change(screen.getByRole('combobox', { name: 'Tipo de filtro' }), { target: { value: 'regex' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Filtro da seção' }), { target: { value: '[' } })
+  expect(screen.getByRole('alert').textContent).toBe('Expressão inválida.')
+  expect((screen.getByRole('button', { name: 'Salvar' }) as HTMLButtonElement).disabled).toBe(true)
+  fireEvent.change(screen.getByRole('combobox', { name: 'Tipo de filtro' }), { target: { value: 'glob' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Filtro da seção' }), { target: { value: '*.pdf' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect(screen.getByRole('button', { name: 'Projetos (1)' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'report.pdf' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'notes.txt' })).toBeNull()
+  expect(JSON.parse(localStorage.getItem(STORAGE.tagSections) || '[]')[0].filter).toEqual({ mode: 'glob', value: '*.pdf' })
+})
+
+it('discards the inline draft on Escape and ignores a blank name', () => {
+  renderSections()
+  fireEvent.click(screen.getByRole('button', { name: 'Adicionar seção' }))
+  const input = screen.getByRole('textbox', { name: 'Nome da seção' })
+  fireEvent.change(input, { target: { value: 'Temporária' } })
+  fireEvent.keyDown(input, { key: 'Escape' })
+  expect(screen.queryByRole('button', { name: /Temporária/ })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Adicionar seção' }))
+  fireEvent.blur(screen.getByRole('textbox', { name: 'Nome da seção' }))
+  expect(JSON.parse(localStorage.getItem(STORAGE.tagSections) || '[]')).toEqual([])
+  expect(screen.getByRole('button', { name: 'Adicionar seção' })).toBeTruthy()
 })
 
 it('creates a section from selected tags, opens its items and edits or removes only the section', () => {
@@ -19,17 +114,12 @@ it('creates a section from selected tags, opens its items and edits or removes o
     ])
   )
   localStorage.setItem(STORAGE.taggedPaths, JSON.stringify({ '/report.pdf': ['work'], '/photo.jpg': ['personal'] }))
-  const onOpen = vi.fn()
-  render(
-    <PreferencesProvider>
-      <OrganizerProvider>
-        <TaggedSections onOpen={onOpen} />
-      </OrganizerProvider>
-    </PreferencesProvider>
-  )
+  const onOpen = renderSections()
   fireEvent.click(screen.getByRole('button', { name: 'Adicionar seção' }))
-  expect((screen.getByRole('button', { name: 'Salvar' }) as HTMLButtonElement).disabled).toBe(true)
-  fireEvent.change(screen.getByRole('textbox', { name: 'Nome da seção' }), { target: { value: 'Projetos' } })
+  const draft = screen.getByRole('textbox', { name: 'Nome da seção' })
+  fireEvent.change(draft, { target: { value: 'Projetos' } })
+  fireEvent.keyDown(draft, { key: 'Enter' })
+  fireEvent.click(screen.getByRole('button', { name: 'Editar seção: Projetos' }))
   fireEvent.click(screen.getByRole('checkbox', { name: /Trabalho/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
   expect(screen.queryByRole('dialog')).toBeNull()

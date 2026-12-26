@@ -28,6 +28,9 @@
   --danger: #ed7373;
   --danger-fill: #c42b1c;
   --on-danger: #fff;
+  --confirm: #4fa65f;
+  --confirm-line: #7fcf8c;
+  --on-confirm: #ffffff;
   --warning: #e0a33a;
   --overlay: #08090c88;
   --card-bg: var(--surface-3);
@@ -72,6 +75,9 @@
   --status-divider: #ccd1da;
   --track: #dfe2e8;
   --danger: #c0392b;
+  --confirm: #2f7d41;
+  --confirm-line: #1f5c2e;
+  --on-confirm: #ffffff;
   --warning: #8a5800;
   --overlay: #20242d55;
   --media-bg: #1a1a1d;

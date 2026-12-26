@@ -21,8 +21,8 @@ import { Icon } from '../base/Icon'
 import { IconButton } from '../base/IconButton'
 import { DetailsPane } from '../DetailsPane'
 import { EntryDialogs } from '../EntryDialogs'
-import { inlineRenameState } from '../EntryDialogs/inlineRename'
 import { InspectionDialogs } from '../EntryDialogs/InspectionDialogs'
+import { inlineRenameState } from '../EntryDialogs/inlineRename'
 import { useEntryActions } from '../EntryDialogs/useEntryActions'
 import { useInspection } from '../EntryDialogs/useInspection'
 import { FileTable } from '../FileBrowser/FileTable'
@@ -186,8 +186,8 @@ export function SecondaryPane({
               },
               delete: () => actions.setDeleteTargets(targets()),
               deletePermanently: () => actions.setPermanentDeleteTargets(targets()),
-              newFolder: () => actions.setFolderDialog({ open: true, error: null }),
-              newFile: () => actions.setFileDialog({ open: true, error: null }),
+              newFolder: () => void actions.startCreate('folder'),
+              newFile: () => void actions.startCreate('file'),
               refresh: () => void refresh(),
               goUp: () =>
                 void filesystem

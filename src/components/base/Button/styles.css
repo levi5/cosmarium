@@ -14,11 +14,26 @@
 .button--primary {
   color: var(--on-accent);
   background: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent-fg) 60%, transparent);
   box-shadow: 0 6px 18px var(--accent-soft);
 }
 .button--primary:not(:disabled):hover {
   filter: brightness(1.08);
   transform: translateY(-1px);
+}
+.button--confirm {
+  color: var(--on-confirm);
+  background: var(--confirm);
+  border: 1px solid var(--confirm-line);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--confirm) 24%, transparent);
+}
+.button--confirm:not(:disabled):hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.button--confirm:disabled:hover {
+  filter: none;
+  transform: none;
 }
 .button--secondary {
   color: var(--text);

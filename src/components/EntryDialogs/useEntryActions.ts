@@ -4,6 +4,7 @@ import { useFileWorkspace } from '../../lib/files'
 import { errorMessage, joinPath } from '../../lib/format'
 import { createTranslator } from '../../lib/i18n'
 import { newOperationId } from '../../lib/id'
+import { uniqueName } from '../../lib/newEntryName'
 import { useOrganizer } from '../../lib/organizer'
 import { usePreferences } from '../../lib/preferences'
 import { filesystem } from '../../services/tauri/filesystem'
@@ -12,8 +13,7 @@ import { useSelectionStore } from '../../stores/selectionStore'
 import type { FileEntry } from '../../types/explorer'
 import { useTask } from '../FileTools/useTask'
 
-export type FormState = { open: boolean; error: string | null }
-export const closedForm: FormState = { open: false, error: null }
+const NEW_FILE_EXTENSION = '.txt'
 
 type ActionWorkspace = Pick<
   ReturnType<typeof useFileWorkspace>,
@@ -29,8 +29,6 @@ export function useEntryActions(workspace?: ActionWorkspace, select?: (paths: st
   const selectPrimary = useSelectionStore((state) => state.setSelected)
   const setSelected = select ?? selectPrimary
   const clearClipboard = useClipboardStore((state) => state.clear)
-  const [folderDialog, setFolderDialog] = useState<FormState>(closedForm)
-  const [fileDialog, setFileDialog] = useState<FormState>(closedForm)
   const [renameTarget, setRenameTarget] = useState<FileEntry | null>(null)
   const [renameDraft, setRenameDraft] = useState('')
   const [renameError, setRenameError] = useState<string | null>(null)
@@ -114,24 +112,37 @@ export function useEntryActions(workspace?: ActionWorkspace, select?: (paths: st
       })
       await refresh()
     })
-  const create = (kind: 'folder' | 'file', name: string) =>
-    run(async () => {
-      const setDialog = kind === 'folder' ? setFolderDialog : setFileDialog
+  const startCreate = async (kind: 'folder' | 'file') => {
+    const created: { entry: FileEntry | null } = { entry: null }
+    await run(async () => {
+      const name =
+        kind === 'folder'
+          ? uniqueName(
+              t('newFolder'),
+              entries.map((entry) => entry.name)
+            )
+          : uniqueName(
+              t('newFile'),
+              entries.map((entry) => entry.name),
+              NEW_FILE_EXTENSION
+            )
       const result = await _try.async(async () => {
-        if (kind === 'folder') await createFolder(name)
-        else await createFile(name)
+        const entry = kind === 'folder' ? await createFolder(name) : await createFile(name)
         await filesystem.recordCreated([joinPath(currentPath, name)])
+        return entry
       })
       result.match({
-        right: () => setDialog(closedForm),
-        left: (reason) => setDialog({ open: true, error: errorMessage(reason) })
+        right: (entry) => {
+          created.entry = entry ?? null
+        },
+        left: (reason) => setNotice({ title: t(kind === 'folder' ? 'newFolder' : 'newFile'), message: errorMessage(reason) })
       })
     })
+    if (!created.entry) return
+    setSelected([created.entry.path])
+    doRename(created.entry)
+  }
   return {
-    folderDialog,
-    setFolderDialog,
-    fileDialog,
-    setFileDialog,
     renameTarget,
     setRenameTarget,
     renameDraft,
@@ -151,9 +162,9 @@ export function useEntryActions(workspace?: ActionWorkspace, select?: (paths: st
     handleRename,
     handleDelete,
     handleEmptyTrash,
-    create,
+    startCreate,
     entryCount: entries.length,
-    hasDialog: Boolean(busy || folderDialog.open || fileDialog.open || renameTarget || deleteTargets || permanentDeleteTargets || emptyTrashOpen || notice)
+    hasDialog: Boolean(busy || renameTarget || deleteTargets || permanentDeleteTargets || emptyTrashOpen || notice)
   }
 }
 

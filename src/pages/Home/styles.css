@@ -32,6 +32,32 @@
   min-height: 31px;
   padding: 0;
 }
+.home-new-folder-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.home-new-folder-field input {
+  width: 200px;
+  height: 31px;
+  padding: 0 9px;
+  color: var(--text);
+  background: var(--surface-3);
+  border: 1px solid var(--accent-line);
+  border-radius: 6px;
+  font-size: 13px;
+  outline: none;
+}
+.home-new-folder-error {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 4px;
+  color: var(--danger);
+  font-size: 11px;
+  white-space: nowrap;
+}
 .home-panel {
   overflow: hidden;
   background: var(--surface-3);

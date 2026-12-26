@@ -195,15 +195,24 @@ it('selects a range with shift+click in the secondary pane', async () => {
   expect(screen.getByRole('button', { name: 'third.txt' }).getAttribute('aria-pressed')).toBe('true')
 })
 
-it('creates files in the secondary folder from its background menu', async () => {
-  vi.mocked(filesystem.createFile).mockResolvedValue({ ...file, name: 'new.txt', path: '/secondary/new.txt' })
+it('creates files inline in the secondary folder from its background menu', async () => {
+  const created = { ...file, name: 'Novo arquivo.txt', path: '/secondary/Novo arquivo.txt' }
+  vi.mocked(filesystem.createFile).mockResolvedValue(created)
+  vi.mocked(filesystem.renameEntry).mockResolvedValue({ ...file, name: 'new.txt', path: '/secondary/new.txt' })
   const { region } = await setup()
   fireEvent.contextMenu(region)
   fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Novo arquivo' }))
-  fireEvent.change(within(screen.getByRole('dialog')).getByRole('textbox'), { target: { value: 'new.txt' } })
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Criar' }))
+  await waitFor(() => expect(filesystem.createFile).toHaveBeenCalledWith('/secondary', 'Novo arquivo.txt'))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  const input = await screen.findByRole('textbox', { name: 'Nome' })
+  expect((input as HTMLTextAreaElement).value).toBe('Novo arquivo.txt')
+  expect((input as HTMLTextAreaElement).selectionEnd).toBe('Novo arquivo'.length)
+  expect(document.activeElement).toBe(input)
+  expect((input as HTMLTextAreaElement).disabled).toBe(false)
+  fireEvent.change(input, { target: { value: 'new.txt' } })
+  fireEvent.keyDown(input, { key: 'Enter' })
   await screen.findByRole('button', { name: 'new.txt' })
-  expect(filesystem.createFile).toHaveBeenCalledWith('/secondary', 'new.txt')
+  expect(filesystem.renameEntry).toHaveBeenCalledWith('/secondary/Novo arquivo.txt', 'new.txt')
   expect(primary.createFile).not.toHaveBeenCalled()
 })
 

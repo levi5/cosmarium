@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { fileRows } from '../../lib/fileRows'
 import { Button } from '../base/Button'
 import { DetailsPane } from '../DetailsPane'
@@ -39,14 +40,27 @@ function emptyLabel(b: FileBrowserController, compact: boolean) {
 
 export function BrowserBody({ browser: b, compact }: { browser: FileBrowserController; compact: boolean }) {
   const { t, preferences: p, workspace: w } = b
-  const rows = fileRows(b.visibleEntries, b.selected, b.activeEntry?.path ?? null, b.tagsOf)
+  const activePath = b.activeEntry?.path ?? null
+  const rows = useMemo(() => fileRows(b.visibleEntries, b.selected, activePath, b.tagsOf), [b.visibleEntries, b.selected, activePath, b.tagsOf])
+  const labels = useMemo(
+    () => ({
+      name: t('name'),
+      modified: t('modified'),
+      accessed: t('accessedField'),
+      type: t('type'),
+      size: t('size'),
+      file: t('file'),
+      fileType: t('fileType')
+    }),
+    [t]
+  )
   const status = browserStatus(b)
   const shared = {
     rows,
     view: b.view,
     iconSize: p.iconSize,
     language: p.language,
-    activePath: b.activeEntry?.path ?? null,
+    activePath,
     rename: inlineRenameState(b.actions, p.language),
     onSelect: b.select,
     onSelectPaths: b.setSelected,
@@ -75,15 +89,7 @@ export function BrowserBody({ browser: b, compact }: { browser: FileBrowserContr
                 currentPath={w.currentPath}
                 selectedPaths={b.selected}
                 onDrop={(paths, dest, cut) => void b.transfers.doDrop(paths, dest, cut)}
-                labels={{
-                  name: t('name'),
-                  modified: t('modified'),
-                  accessed: t('accessedField'),
-                  type: t('type'),
-                  size: t('size'),
-                  file: t('file'),
-                  fileType: t('fileType')
-                }}
+                labels={labels}
                 folderLabel={t('folder')}
                 showSize={p.showSize}
                 folderSizes={b.folderSizes}

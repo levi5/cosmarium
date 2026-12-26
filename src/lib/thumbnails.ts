@@ -11,7 +11,7 @@ type ThumbnailJob = { controller: AbortController; promise: Promise<string>; con
 const inFlight = new Map<string, ThumbnailJob>()
 
 export function thumbnailKey(entry: FileEntry) {
-  return JSON.stringify([entry.path, entry.name, entry.size, entry.modified])
+  return `${entry.path}\u0000${entry.name}\u0000${entry.size}\u0000${entry.modified}`
 }
 
 export function supportsThumbnail(entry: Pick<FileEntry, 'name' | 'kind'>) {

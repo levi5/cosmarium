@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { baseNameEnd, nameIssue } from '../../lib/inlineRename'
 
 export type InlineRenameLabels = { field: string; invalid: string; duplicate: string }
@@ -27,6 +27,7 @@ const MAX_WRAPPED_HEIGHT = 86
 export function InlineRename({ state, originalName, kind, siblings, wrap = false }: Props) {
   const { value, busy, error, labels, onChange, onSubmit, onCancel } = state
   const fieldRef = useRef<HTMLTextAreaElement>(null)
+  const [typed, setTyped] = useState(false)
   const errorId = useId()
   const issue = nameIssue(value, originalName, siblings)
   const message = error ?? (issue === 'invalid' ? labels.invalid : issue === 'duplicate' ? labels.duplicate : null)
@@ -62,7 +63,8 @@ export function InlineRename({ state, originalName, kind, siblings, wrap = false
     <span className={`file-rename ${wrap ? 'file-rename--wrap' : ''}`}>
       <textarea
         ref={fieldRef}
-        className="file-rename__input"
+        className="file-rename__input awaiting-name"
+        data-typed={typed ? 'true' : 'false'}
         aria-label={labels.field}
         aria-invalid={message ? true : undefined}
         aria-describedby={message ? errorId : undefined}
@@ -74,7 +76,10 @@ export function InlineRename({ state, originalName, kind, siblings, wrap = false
         maxLength={128}
         spellCheck={false}
         autoComplete="off"
-        onChange={(event) => onChange(event.target.value.replace(/[\r\n]+/g, ' '))}
+        onChange={(event) => {
+          setTyped(true)
+          onChange(event.target.value.replace(/[\r\n]+/g, ' '))
+        }}
         onClick={(event) => event.stopPropagation()}
         onDoubleClick={(event) => event.stopPropagation()}
         onMouseDown={(event) => event.stopPropagation()}

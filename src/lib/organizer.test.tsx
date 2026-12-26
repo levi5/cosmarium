@@ -2,7 +2,7 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { STORAGE } from '../constants/storage'
 import { initialSpaces, useSpaceStore } from '../stores/spaceStore'
-import { OrganizerProvider, pathsForSection, useOrganizer } from './organizer'
+import { manualPathsForSection, OrganizerProvider, pathsForSection, useOrganizer } from './organizer'
 
 describe('quick access pins', () => {
   beforeEach(() => {
@@ -39,7 +39,7 @@ describe('tag sections', () => {
   it('matches any selected tag without duplicating paths', () => {
     expect(
       pathsForSection(
-        { id: 'section', name: 'Work', tagIds: ['a', 'b'] },
+        { id: 'section', name: 'Work', tagIds: ['a', 'b'], paths: [] },
         {
           '/z.pdf': ['a', 'b'],
           '/a.txt': ['b'],
@@ -88,5 +88,49 @@ describe('tag sections', () => {
     expect(pathsForSection(result.current.tagSections[0], result.current.taggedPaths)).toEqual([])
     act(() => result.current.removeTag(tagId))
     expect(result.current.tagSections[0].tagIds).toEqual([])
+  })
+
+  it('keeps files and folders added by hand alongside the tagged ones', () => {
+    const first = renderHook(() => useOrganizer(), { wrapper: OrganizerProvider })
+    let tagId = ''
+    act(() => {
+      tagId = first.result.current.createTag({ name: 'Work', color: '#ffffff', emoji: '📁' }).id
+    })
+    act(() => {
+      first.result.current.assignTag('/tagged.pdf', tagId)
+      first.result.current.saveTagSection({ name: 'Work', tagIds: [tagId] })
+    })
+    const sectionId = first.result.current.tagSections[0].id
+    act(() => first.result.current.addToSection(sectionId, ['/manual/folder', '/manual/folder', '/notes.txt']))
+    expect(pathsForSection(first.result.current.tagSections[0], first.result.current.taggedPaths)).toEqual(['/manual/folder', '/notes.txt', '/tagged.pdf'])
+    expect([...manualPathsForSection(first.result.current.tagSections[0], first.result.current.taggedPaths)]).toEqual(['/manual/folder', '/notes.txt'])
+
+    act(() => first.result.current.relocateEntry('/notes.txt', '/renamed.txt'))
+    expect(first.result.current.tagSections[0].paths).toEqual(['/manual/folder', '/renamed.txt'])
+    first.unmount()
+
+    const { result } = renderHook(() => useOrganizer(), { wrapper: OrganizerProvider })
+    expect(result.current.tagSections[0].paths).toEqual(['/manual/folder', '/renamed.txt'])
+    act(() => result.current.removeFromSection(result.current.tagSections[0].id, '/manual/folder'))
+    expect(result.current.tagSections[0].paths).toEqual(['/renamed.txt'])
+    expect(pathsForSection(result.current.tagSections[0], result.current.taggedPaths)).toEqual(['/renamed.txt', '/tagged.pdf'])
+  })
+
+  it('narrows a section with its filter and reports a broken expression as no match', () => {
+    const section = { id: 'section', name: 'Docs', tagIds: [], paths: ['/docs/report.pdf', '/docs/nota-12.txt', '/docs/readme.md'] }
+    const taggedPaths = {}
+    expect(pathsForSection({ ...section, filter: { mode: 'text', value: 'NOTA' } }, taggedPaths)).toEqual(['/docs/nota-12.txt'])
+    expect(pathsForSection({ ...section, filter: { mode: 'glob', value: '*.pdf' } }, taggedPaths)).toEqual(['/docs/report.pdf'])
+    expect(pathsForSection({ ...section, filter: { mode: 'regex', value: '^nota-\\d+' } }, taggedPaths)).toEqual(['/docs/nota-12.txt'])
+    expect(pathsForSection({ ...section, filter: { mode: 'regex', value: '[' } }, taggedPaths)).toEqual([])
+    expect(pathsForSection({ ...section, filter: { mode: 'regex', value: '  ' } }, taggedPaths)).toEqual(section.paths.slice().sort())
+  })
+
+  it('reads sections stored before manual paths existed', () => {
+    localStorage.setItem(STORAGE.tagSections, JSON.stringify([{ id: 'legacy', name: 'Old', tagIds: [] }]))
+    const { result } = renderHook(() => useOrganizer(), { wrapper: OrganizerProvider })
+    expect(result.current.tagSections[0].paths).toEqual([])
+    act(() => result.current.addToSection('legacy', ['/kept.txt']))
+    expect(pathsForSection(result.current.tagSections[0], result.current.taggedPaths)).toEqual(['/kept.txt'])
   })
 })

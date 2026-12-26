@@ -11,6 +11,12 @@ export function useFileSearch(query: string, root: string, showHidden: boolean, 
   const [error, setError] = useState<string | null>(null)
   const [revision, setRevision] = useState(0)
   const refresh = useCallback(() => setRevision((value) => value + 1), [])
+  const listing = useMemo(() => {
+    if (!directoryEntries) return 0
+    let hash = directoryEntries.length
+    for (const entry of directoryEntries) hash = (hash * 31 + entry.name.length + (entry.modified ?? 0)) % 2_147_483_647
+    return hash
+  }, [directoryEntries])
   // biome-ignore lint/correctness/useExhaustiveDependencies: listing changes and explicit refresh must rerun searches even when the rules are unchanged
   useEffect(() => {
     if (!query.trim() || !root || !enabled) {
@@ -47,6 +53,6 @@ export function useFileSearch(query: string, root: string, showHidden: boolean, 
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [query, root, enabled, parsedQuery, directoryEntries, revision])
+  }, [query, root, enabled, parsedQuery, listing, revision])
   return { parsedQuery, searchResults, searching, searchError: error, hasQuery: Boolean(query.trim()), refresh }
 }

@@ -121,8 +121,8 @@ export function PaneMenus(p: Props) {
             showHidden: t('showHidden'),
             showDetailsPane: t('showDetailsPane')
           }}
-          onNewFolder={run(() => p.actions.setFolderDialog({ open: true, error: null }))}
-          onNewFile={run(() => p.actions.setFileDialog({ open: true, error: null }))}
+          onNewFolder={run(() => void p.actions.startCreate('folder'))}
+          onNewFile={run(() => void p.actions.startCreate('file'))}
           onPaste={run(() => p.onPaste(p.path))}
           onRefresh={run(p.onRefresh)}
           onCopyCurrentPath={run(() => {
