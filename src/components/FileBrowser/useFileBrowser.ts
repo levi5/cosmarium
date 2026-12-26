@@ -173,6 +173,11 @@ export function useFileBrowser(compact: boolean) {
     setMenu(null)
     setBackgroundMenu({ anchorX: event.clientX, anchorY: event.clientY })
   }
+  const newEntry = (kind: 'folder' | 'file') => {
+    if (compact) return
+    setQuery('')
+    void actions.startCreate(kind)
+  }
   const requestDelete = (entry?: FileEntry, permanent = false) => {
     const targets = targetsFor(entry)
     if (targets.length) {
@@ -223,8 +228,8 @@ export function useFileBrowser(compact: boolean) {
         const entry = targetsFor()[0]
         if (entry) inspection.setPropertiesTarget(entry)
       },
-      newFolder: () => actions.setFolderDialog({ open: true, error: null }),
-      newFile: () => actions.setFileDialog({ open: true, error: null })
+      newFolder: () => newEntry('folder'),
+      newFile: () => newEntry('file')
     }
   })
   return {
@@ -256,6 +261,7 @@ export function useFileBrowser(compact: boolean) {
     setActiveEntry,
     inspection,
     actions,
+    newEntry,
     transfers,
     recents,
     setRecentsToken,

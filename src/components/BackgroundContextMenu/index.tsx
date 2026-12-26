@@ -30,6 +30,7 @@ type Props = {
   view: ViewMode
   detailsPane: boolean
   canShowDetailsPane: boolean
+  canCreate?: boolean
   labels: Labels
   onNewFolder: () => void
   onNewFile: () => void
@@ -56,6 +57,7 @@ export function BackgroundContextMenu({
   view,
   detailsPane,
   canShowDetailsPane,
+  canCreate = true,
   labels,
   onNewFolder,
   onNewFile,
@@ -91,14 +93,18 @@ export function BackgroundContextMenu({
         style={{ left: position.left, top: position.top }}
         onContextMenu={(event) => event.preventDefault()}
       >
-        <button type="button" onClick={run(onNewFolder)}>
-          <Icon name="plus" size={14} />
-          {labels.newFolder}
-        </button>
-        <button type="button" onClick={run(onNewFile)}>
-          <Icon name="file" size={14} />
-          {labels.newFile}
-        </button>
+        {canCreate && (
+          <>
+            <button type="button" onClick={run(onNewFolder)}>
+              <Icon name="plus" size={14} />
+              {labels.newFolder}
+            </button>
+            <button type="button" onClick={run(onNewFile)}>
+              <Icon name="file" size={14} />
+              {labels.newFile}
+            </button>
+          </>
+        )}
         <button type="button" onClick={run(onPaste)} disabled={!canPaste}>
           <Icon name="paste" size={14} />
           {labels.paste}

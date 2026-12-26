@@ -146,7 +146,7 @@ export function BrowserToolbar({ browser: b, compact }: { browser: FileBrowserCo
       onSort={b.setSortKey}
       onSortDirection={b.setSortDirection}
       onQuery={b.setQuery}
-      onNewFolder={() => a.setFolderDialog({ open: true, error: null })}
+      onNewFolder={() => b.newEntry('folder')}
       onCut={() => b.copy('cut')}
       onCopy={() => b.copy('copy')}
       onPaste={() => void b.transfers.doPaste(w.currentPath)}

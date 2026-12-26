@@ -1,43 +1,104 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '../../components/base/Button'
 import { Icon } from '../../components/base/Icon'
 import { DriveOverview } from '../../components/DriveOverview'
 import { FileBrowser } from '../../components/FileBrowser'
-import { PromptDialog } from '../../components/PromptDialog'
 import { QuickAccess } from '../../components/QuickAccess'
 import { useLocationTitle } from '../../hooks/useLocationTitle'
 import { useFileWorkspace } from '../../lib/files'
+import { errorMessage } from '../../lib/format'
 import { createTranslator } from '../../lib/i18n'
+import { nameIssue } from '../../lib/inlineRename'
 import { usePreferences } from '../../lib/preferences'
 import './styles.css'
 
 export function Home() {
   const { language, showRecent } = usePreferences()
-  const { createFolder, currentPath, locations } = useFileWorkspace()
+  const { createFolder, currentPath, entries, locations } = useFileWorkspace()
   const translateText = createTranslator(language)
   const atHome = currentPath === locations?.home
   const title = useLocationTitle()
-  const [folderDialog, setFolderDialog] = useState<{ open: boolean; error: string | null }>({ open: false, error: null })
-  const handleCreateFolder = async (name: string) => {
+  const [draft, setDraft] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const draftRef = useRef<HTMLInputElement>(null)
+  const drafting = draft !== null
+  const issue =
+    draft === null
+      ? null
+      : nameIssue(
+          draft,
+          '',
+          entries.map((entry) => entry.name)
+        )
+  const message = error ?? (issue === 'invalid' ? translateText('nameInvalidChars') : issue === 'duplicate' ? translateText('nameAlreadyExists') : null)
+
+  useEffect(() => {
+    if (drafting) draftRef.current?.focus()
+  }, [drafting])
+
+  const cancel = () => {
+    setDraft(null)
+    setError(null)
+  }
+  const commit = async () => {
+    const name = draft?.trim()
+    if (!name || issue) return
     try {
       await createFolder(name)
-      setFolderDialog({ open: false, error: null })
+      cancel()
     } catch (reason) {
-      setFolderDialog({ open: true, error: typeof reason === 'string' ? reason : reason instanceof Error ? reason.message : String(reason) })
+      setError(errorMessage(reason))
     }
   }
+
   return (
     <section className="home-page">
       <div className="home-actions">
         <h1 title={title}>{title}</h1>
-        <Button
-          variant="ghost"
-          className="home-new-folder"
-          aria-label={translateText('newFolder')}
-          onClick={() => setFolderDialog({ open: true, error: null })}
-        >
-          <Icon name="more" size={14} />
-        </Button>
+        {draft === null ? (
+          <Button variant="ghost" className="home-new-folder" aria-label={translateText('newFolder')} onClick={() => setDraft('')}>
+            <Icon name="more" size={14} />
+          </Button>
+        ) : (
+          <span className="home-new-folder-field">
+            <input
+              ref={draftRef}
+              className="awaiting-name"
+              data-typed={draft ? 'true' : 'false'}
+              aria-label={translateText('newFolderPrompt')}
+              aria-invalid={message ? true : undefined}
+              placeholder={translateText('newFolderPrompt')}
+              maxLength={128}
+              spellCheck={false}
+              autoComplete="off"
+              value={draft}
+              onChange={(event) => {
+                setDraft(event.target.value)
+                setError(null)
+              }}
+              onBlur={() => {
+                if (!message) void commit()
+                else cancel()
+              }}
+              onKeyDown={(event) => {
+                event.stopPropagation()
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  void commit()
+                }
+                if (event.key === 'Escape') {
+                  event.preventDefault()
+                  cancel()
+                }
+              }}
+            />
+            {message && (
+              <small className="home-new-folder-error" role="alert">
+                {message}
+              </small>
+            )}
+          </span>
+        )}
       </div>
       {atHome ? (
         <>
@@ -51,17 +112,6 @@ export function Home() {
         </>
       ) : (
         <FileBrowser />
-      )}
-      {folderDialog.open && (
-        <PromptDialog
-          title={translateText('newFolder')}
-          placeholder={translateText('newFolderPrompt')}
-          confirmLabel={translateText('create')}
-          cancelLabel={translateText('cancel')}
-          externalError={folderDialog.error}
-          onSubmit={(name) => void handleCreateFolder(name)}
-          onClose={() => setFolderDialog({ open: false, error: null })}
-        />
       )}
     </section>
   )

@@ -1,16 +1,22 @@
 import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { nativeDropPayload, reportDragFailure } from '../lib/dnd'
 import { usePendingDropStore } from '../stores/pendingDropStore'
 
 export function nativeDropTarget(x: number, y: number): HTMLElement | null {
   if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return null
-  return document.elementFromPoint(x / window.devicePixelRatio, y / window.devicePixelRatio)?.closest<HTMLElement>('[data-native-drop-path]') ?? null
+  return (
+    document
+      .elementFromPoint(x / window.devicePixelRatio, y / window.devicePixelRatio)
+      ?.closest<HTMLElement>('[data-native-drop-path], [data-native-drop-section]') ?? null
+  )
 }
 
-export function useNativeFileDrop() {
+export function useNativeFileDrop(onSectionDrop?: (sectionId: string, paths: string[]) => void) {
   const request = usePendingDropStore((state) => state.request)
+  const collect = useRef(onSectionDrop)
+  collect.current = onSectionDrop
   useEffect(() => {
     if (!('__TAURI_INTERNALS__' in window)) return
     let alive = true
@@ -26,6 +32,17 @@ export function useNativeFileDrop() {
         clear()
         if (payload.type === 'leave') return
         const target = nativeDropTarget(payload.position.x, payload.position.y)
+        const sectionId = target?.dataset.nativeDropSection
+        if (sectionId) {
+          if (payload.type === 'drop') {
+            const drag = nativeDropPayload(payload.paths)
+            if (drag.paths.length) collect.current?.(sectionId, drag.paths)
+          } else {
+            highlighted = target ?? null
+            highlighted?.classList.add('is-native-drop-target')
+          }
+          return
+        }
         const dest = target?.dataset.nativeDropPath
         if (!dest) return
         if (payload.type === 'drop') {

@@ -25,6 +25,35 @@ function controller(kind: FileEntry['kind'], detailsPane = false, compact = fals
   } as unknown as FileBrowserController
 }
 
+function backgroundController(compact = false) {
+  return {
+    ...controller('file', false, compact),
+    menu: null,
+    backgroundMenu: { anchorX: 0, anchorY: 0 },
+    newEntry: vi.fn(),
+    setBackgroundMenu: vi.fn(),
+    organizer: {},
+    setView: vi.fn()
+  } as unknown as FileBrowserController
+}
+
+it.each([
+  ['New folder', 'folder'],
+  ['New file', 'file']
+])('starts inline creation from the background menu with %s', (label, kind) => {
+  const browser = backgroundController()
+  render(<BrowserMenus browser={browser} />)
+  fireEvent.click(screen.getByRole('menuitem', { name: label }))
+  expect(browser.newEntry).toHaveBeenCalledWith(kind)
+  expect(browser.setBackgroundMenu).toHaveBeenCalledWith(null)
+})
+
+it('hides creation from the background menu in compact recents, where there is no row to edit', () => {
+  render(<BrowserMenus browser={backgroundController(true)} />)
+  expect(screen.queryByRole('menuitem', { name: 'New folder' })).toBeNull()
+  expect(screen.queryByRole('menuitem', { name: 'New file' })).toBeNull()
+})
+
 it.each(['file', 'directory'] as const)('offers details directly in the selected %s menu', (kind) => {
   const browser = controller(kind)
   render(<BrowserMenus browser={browser} />)

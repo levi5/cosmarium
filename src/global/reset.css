@@ -65,6 +65,24 @@ svg {
   vertical-align: middle;
 }
 
+@keyframes awaiting-name {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+}
+.awaiting-name {
+  caret-color: var(--accent-fg);
+  animation: awaiting-name 1.5s ease-in-out infinite;
+}
+.awaiting-name:disabled,
+.awaiting-name[data-typed='true'] {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

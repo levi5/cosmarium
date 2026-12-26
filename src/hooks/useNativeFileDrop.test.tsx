@@ -79,6 +79,22 @@ it('blocks native drops while a dialog is open and ignores non-folder UI', () =>
   expect(nativeDropTarget(0, 0)).toBeNull()
 })
 
+it('collects native drops on a sidebar section instead of moving the files', async () => {
+  document.body.innerHTML = '<button data-native-drop-section="docs"></button>'
+  Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: vi.fn().mockReturnValue(document.querySelector('button')) })
+  const collect = vi.fn()
+  await act(async () => {
+    renderHook(() => useNativeFileDrop(collect))
+  })
+  emit({ type: 'over', position: new PhysicalPosition(0, 0) })
+  expect(document.querySelector('.is-native-drop-target')?.getAttribute('data-native-drop-section')).toBe('docs')
+  await act(async () => emit({ type: 'drop', paths: ['/Desktop/file.txt'], position: new PhysicalPosition(0, 0) }))
+  expect(collect).toHaveBeenCalledWith('docs', ['/Desktop/file.txt'])
+  expect(usePendingDropStore.getState().drop).toBeNull()
+  expect(native.invoke).not.toHaveBeenCalled()
+  expect(document.querySelector('.is-native-drop-target')).toBeNull()
+})
+
 it('removes native listeners on unmount', async () => {
   let unmount!: () => void
   await act(async () => {

@@ -1,22 +1,35 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { STORAGE, writeStorage } from '../constants/storage'
 import { activeSpace, type SpacePin, useSpaceStore } from '../stores/spaceStore'
+import { compileFilter, type SectionFilter } from './sectionFilter'
 
 export type Tag = { id: string; name: string; color: string; emoji: string }
 export type QuickAccessItem = SpacePin
-export type TagSection = { id: string; name: string; tagIds: string[] }
+export type TagSection = { id: string; name: string; tagIds: string[]; paths: string[]; filter?: SectionFilter }
+
+function normalizeSection(section: TagSection): TagSection {
+  return { ...section, tagIds: section.tagIds ?? [], paths: section.paths ?? [] }
+}
 
 export function pathsForSection(section: TagSection, taggedPaths: Record<string, string[]>): string[] {
-  return Object.keys(taggedPaths)
-    .filter((path) => taggedPaths[path].some((id) => section.tagIds.includes(id)))
-    .sort((a, b) => a.localeCompare(b))
+  const matches = compileFilter(section.filter)
+  if (!matches) return []
+  const tagged = Object.keys(taggedPaths).filter((path) => taggedPaths[path].some((id) => section.tagIds.includes(id)))
+  return [...new Set([...tagged, ...(section.paths ?? [])])].filter(matches).sort((a, b) => a.localeCompare(b))
+}
+
+export function manualPathsForSection(section: TagSection, taggedPaths: Record<string, string[]>): Set<string> {
+  const tagged = new Set(Object.keys(taggedPaths).filter((path) => taggedPaths[path].some((id) => section.tagIds.includes(id))))
+  return new Set((section.paths ?? []).filter((path) => !tagged.has(path)))
 }
 
 type Organizer = {
   tags: Tag[]
   tagSections: TagSection[]
-  saveTagSection: (section: Omit<TagSection, 'id'> & { id?: string }) => void
+  saveTagSection: (section: Omit<TagSection, 'id' | 'paths'> & { id?: string; paths?: string[] }) => void
   removeTagSection: (id: string) => void
+  addToSection: (sectionId: string, paths: string[]) => void
+  removeFromSection: (sectionId: string, path: string) => void
   quickAccess: QuickAccessItem[]
   hiddenQuickAccess: string[]
   taggedPaths: Record<string, string[]>
@@ -51,7 +64,7 @@ function newTagId(name: string): string {
 
 export function OrganizerProvider({ children }: { children: React.ReactNode }) {
   const [tags, setTags] = useState<Tag[]>(() => read('cosmarium-tags', []))
-  const [tagSections, setTagSections] = useState<TagSection[]>(() => read(STORAGE.tagSections, []))
+  const [tagSections, setTagSections] = useState<TagSection[]>(() => read<TagSection[]>(STORAGE.tagSections, []).map(normalizeSection))
   const spaces = useSpaceStore((state) => state.spaces)
   const activeSpaceId = useSpaceStore((state) => state.activeId)
   const pin = useSpaceStore((state) => state.pin)
@@ -83,10 +96,26 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
   const saveTagSection: Organizer['saveTagSection'] = (section) => {
     const name = section.name.trim()
     if (!name) return
-    const next = { ...section, name, id: section.id || newTagId(name), tagIds: [...new Set(section.tagIds)].filter((id) => tags.some((tag) => tag.id === id)) }
+    const filter = section.filter?.value.trim() ? { ...section.filter, value: section.filter.value.trim() } : undefined
+    const next: TagSection = {
+      ...section,
+      name,
+      filter,
+      id: section.id || newTagId(name),
+      tagIds: [...new Set(section.tagIds)].filter((id) => tags.some((tag) => tag.id === id)),
+      paths: [...new Set(section.paths ?? [])]
+    }
     setTagSections((current) => (current.some((item) => item.id === next.id) ? current.map((item) => (item.id === next.id ? next : item)) : [...current, next]))
   }
   const removeTagSection = (id: string) => setTagSections((current) => current.filter((section) => section.id !== id))
+  const addToSection: Organizer['addToSection'] = (sectionId, paths) =>
+    setTagSections((current) =>
+      current.map((section) => (section.id === sectionId ? { ...section, paths: [...new Set([...(section.paths ?? []), ...paths])] } : section))
+    )
+  const removeFromSection: Organizer['removeFromSection'] = (sectionId, path) =>
+    setTagSections((current) =>
+      current.map((section) => (section.id === sectionId ? { ...section, paths: (section.paths ?? []).filter((item) => item !== path) } : section))
+    )
   const assignTag = (path: string, tagId: string) => setTaggedPaths((current) => ({ ...current, [path]: [...new Set([...(current[path] || []), tagId])] }))
   const unassignTag = (path: string, tagId: string) =>
     setTaggedPaths((current) => {
@@ -99,6 +128,12 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
     })
   const relocateEntry = (from: string, to: string) => {
     movePin(from, to)
+    if (from !== to)
+      setTagSections((current) =>
+        current.map((section) =>
+          (section.paths ?? []).includes(from) ? { ...section, paths: [...new Set((section.paths ?? []).map((path) => (path === from ? to : path)))] } : section
+        )
+      )
     setTaggedPaths((current) => {
       const moved = current[from]
       if (!moved || moved.length === 0 || from === to) return current
@@ -135,6 +170,8 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
         tagSections,
         saveTagSection,
         removeTagSection,
+        addToSection,
+        removeFromSection,
         quickAccess,
         hiddenQuickAccess,
         taggedPaths,

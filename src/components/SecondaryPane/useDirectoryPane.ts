@@ -37,7 +37,11 @@ export function useDirectoryPane(initialPath: string) {
   }, [refresh])
   const watchError = useDirectoryWatch(path, () => loadDirectory(true))
   const insertEntry = (entry: FileEntry) => setEntries((current) => [...current.filter((item) => item.path !== entry.path), entry])
-  const createFolder = async (name: string) => insertEntry(await filesystem.createDirectory(path, name))
+  const createFolder = async (name: string) => {
+    const entry = await filesystem.createDirectory(path, name)
+    insertEntry(entry)
+    return entry
+  }
   const createFile = async (name: string) => {
     const entry = await filesystem.createFile(path, name)
     insertEntry(entry)

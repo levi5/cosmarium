@@ -24,7 +24,7 @@ type FileWorkspace = {
   goUp: () => Promise<void>
   refresh: () => Promise<void>
   refreshVolumes: () => Promise<void>
-  createFolder: (name: string) => Promise<void>
+  createFolder: (name: string) => Promise<FileEntry | undefined>
   createFile: (name: string) => Promise<FileEntry>
   insertEntry: (entry: FileEntry) => void
   removeEntries: (paths: string[]) => void
@@ -153,6 +153,7 @@ export function FileWorkspaceProvider({ children }: { children: React.ReactNode 
       if (!currentPath || !name.trim()) return
       const entry = await filesystem.createDirectory(currentPath, name.trim())
       insertEntry(entry)
+      return entry
     },
     [currentPath, insertEntry]
   )
