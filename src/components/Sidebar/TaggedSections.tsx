@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { getDragPayload, isInternalDrag, markDropTarget } from '../../lib/dnd'
 import { createTranslator, type TranslationKey } from '../../lib/i18n'
 import { manualPathsForSection, pathsForSection, type TagSection, useOrganizer } from '../../lib/organizer'
@@ -28,7 +28,7 @@ function sectionEmptyKey(section: TagSection): TranslationKey {
 
 export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
   const { language } = usePreferences()
-  const t = createTranslator(language)
+  const t = useMemo(() => createTranslator(language), [language])
   const { tags, tagSections, taggedPaths, saveTagSection, removeTagSection, addToSection, removeFromSection } = useOrganizer()
   const [editing, setEditing] = useState<Partial<TagSection> | null>(null)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
@@ -39,6 +39,10 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
   const closed = useRef(false)
 
   const drafting = draft !== null
+  const resolved = useMemo(
+    () => tagSections.map((section) => ({ section, paths: pathsForSection(section, taggedPaths), manual: manualPathsForSection(section, taggedPaths) })),
+    [tagSections, taggedPaths]
+  )
   useEffect(() => {
     if (drafting) draftRef.current?.focus()
   }, [drafting])
@@ -92,9 +96,7 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
           />
         </div>
       )}
-      {tagSections.map((section) => {
-        const paths = pathsForSection(section, taggedPaths)
-        const manual = manualPathsForSection(section, taggedPaths)
+      {resolved.map(({ section, paths, manual }) => {
         return (
           <div className="nav-section" key={section.id}>
             <div className={`nav-section-header ${dropSection === section.id ? 'is-drop-target' : ''}`}>

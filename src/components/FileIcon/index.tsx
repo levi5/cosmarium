@@ -11,7 +11,7 @@ import { FolderFilled } from '@fluentui/react-icons/svg/folder'
 import { LockClosedFilled } from '@fluentui/react-icons/svg/lock-closed'
 import { MusicNote2Filled } from '@fluentui/react-icons/svg/music-note'
 import { VideoClipFilled } from '@fluentui/react-icons/svg/video-clip'
-import { type ElementType, useState } from 'react'
+import { type ElementType, memo, useState } from 'react'
 import { ARCHIVE_EXTENSIONS, AUDIO_EXTENSIONS, fileExtension, hasExtension, IMAGE_EXTENSIONS, VIDEO_EXTENSIONS } from '../../constants/files'
 import { type FileIconSize, ICON_PX } from '../../constants/view'
 import { useThumbnail } from '../../hooks/useThumbnail'
@@ -64,7 +64,7 @@ function glyphFor(name: string): Glyph {
 
 type FileIconEntry = FileEntry | { name: string; kind: 'directory' | 'file'; protected?: boolean }
 
-export function FileIcon({ entry, size = 'small' }: { entry: FileIconEntry; size?: FileIconSize }) {
+function FileIconView({ entry, size = 'small' }: { entry: FileIconEntry; size?: FileIconSize }) {
   const [failedKey, setFailedKey] = useState<string | null>(null)
   const { language } = usePreferences()
   const protection = entry.protected ? (
@@ -123,3 +123,5 @@ export function FileIcon({ entry, size = 'small' }: { entry: FileIconEntry; size
     </span>
   )
 }
+
+export const FileIcon = memo(FileIconView)

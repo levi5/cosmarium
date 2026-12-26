@@ -27,6 +27,8 @@ import { useFileSearch } from '../SavedSearches/useFileSearch'
 type Anchor = { anchorX: number; anchorY: number }
 type MenuState = Anchor & { entry: FileEntry }
 const NO_ROOTS: string[] = []
+const NO_TAGS: Tag[] = []
+const NO_SIZES: Record<string, number> = {}
 
 export function useFileBrowser(compact: boolean) {
   const preferences = usePreferences()
@@ -35,7 +37,8 @@ export function useFileBrowser(compact: boolean) {
   const { entries, currentPath, navigateTo, locations } = workspace
   const organizer = useOrganizer()
   const { tags, taggedPaths } = organizer
-  const { selected, setSelected } = useSelectionStore()
+  const selected = useSelectionStore((state) => state.selected)
+  const setSelected = useSelectionStore((state) => state.setSelected)
   const recordRecent = useRecentStore((state) => state.record)
   const clipboard = useClipboardStore()
   const t = useMemo(() => createTranslator(language), [language])
@@ -108,16 +111,23 @@ export function useFileBrowser(compact: boolean) {
   const recents = useRecentEntries({ enabled: compact, roots: recentRoots, limit: 40, includeHidden: showHidden, reloadToken: recentsToken })
   const folderSizes = useFolderSizes(compact ? recents.entries : entries, showSize)
   const searchRef = useRef<HTMLInputElement>(null)
-  const tagsOf = useCallback(
-    (path: string): Tag[] => (taggedPaths[path] || []).map((id) => tags.find((tag) => tag.id === id)).filter((tag): tag is Tag => Boolean(tag)),
-    [taggedPaths, tags]
-  )
+  const tagsByPath = useMemo(() => {
+    const byId = new Map(tags.map((tag) => [tag.id, tag]))
+    const index = new Map<string, Tag[]>()
+    for (const [path, ids] of Object.entries(taggedPaths)) {
+      const list = ids.map((id) => byId.get(id)).filter((tag): tag is Tag => Boolean(tag))
+      if (list.length > 0) index.set(path, list)
+    }
+    return index
+  }, [taggedPaths, tags])
+  const tagsOf = useCallback((path: string): Tag[] => tagsByPath.get(path) ?? NO_TAGS, [tagsByPath])
+  const sizeIndex = sortKey === 'size' ? folderSizes : NO_SIZES
   const visibleEntries = useMemo(
     () =>
       compact
         ? sortByRecency(recents.entries)
-        : sortEntries(filterEntries(search.searchResults ?? entries, search.parsedQuery), sortKey, sortDirection, folderSizes),
-    [compact, recents.entries, search.searchResults, entries, search.parsedQuery, sortKey, sortDirection, folderSizes]
+        : sortEntries(filterEntries(search.searchResults ?? entries, search.parsedQuery), sortKey, sortDirection, sizeIndex),
+    [compact, recents.entries, search.searchResults, entries, search.parsedQuery, sortKey, sortDirection, sizeIndex]
   )
   const selectedSet = useMemo(() => new Set(selected), [selected])
   const targetsFor = (entry?: FileEntry): FileEntry[] => {

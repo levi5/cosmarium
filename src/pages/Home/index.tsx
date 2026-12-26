@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../../components/base/Button'
 import { Icon } from '../../components/base/Icon'
 import { DriveOverview } from '../../components/DriveOverview'
@@ -15,21 +15,15 @@ import './styles.css'
 export function Home() {
   const { language, showRecent } = usePreferences()
   const { createFolder, currentPath, entries, locations } = useFileWorkspace()
-  const translateText = createTranslator(language)
+  const translateText = useMemo(() => createTranslator(language), [language])
   const atHome = currentPath === locations?.home
   const title = useLocationTitle()
   const [draft, setDraft] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const draftRef = useRef<HTMLInputElement>(null)
   const drafting = draft !== null
-  const issue =
-    draft === null
-      ? null
-      : nameIssue(
-          draft,
-          '',
-          entries.map((entry) => entry.name)
-        )
+  const names = useMemo(() => entries.map((entry) => entry.name), [entries])
+  const issue = draft === null ? null : nameIssue(draft, '', names)
   const message = error ?? (issue === 'invalid' ? translateText('nameInvalidChars') : issue === 'duplicate' ? translateText('nameAlreadyExists') : null)
 
   useEffect(() => {

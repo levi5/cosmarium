@@ -218,6 +218,10 @@
   animation: row-in 0.2s ease-out forwards;
   transition: background 0.14s;
 }
+.file-table--windowed .file-row {
+  opacity: 1;
+  animation: none;
+}
 .file-row:hover {
   background: var(--hover);
 }

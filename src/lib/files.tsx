@@ -34,7 +34,13 @@ type FileWorkspace = {
 const FileWorkspaceContext = createContext<FileWorkspace | null>(null)
 
 export function FileWorkspaceProvider({ children }: { children: React.ReactNode }) {
-  const { tabs, activeTabId, initialize, startAt, navigate, goBack, goForward } = useExplorerStore()
+  const tabs = useExplorerStore((state) => state.tabs)
+  const activeTabId = useExplorerStore((state) => state.activeTabId)
+  const initialize = useExplorerStore((state) => state.initialize)
+  const startAt = useExplorerStore((state) => state.startAt)
+  const navigate = useExplorerStore((state) => state.navigate)
+  const goBack = useExplorerStore((state) => state.goBack)
+  const goForward = useExplorerStore((state) => state.goForward)
   const activeTab = tabs.find((tab) => tab.id === activeTabId)
   const currentPath = activeTab?.path || ''
 

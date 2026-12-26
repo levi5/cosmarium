@@ -1,15 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { type FileIconSize, ICON_PX, ROW_ANIMATION_MAX_INDEX, ROW_ANIMATION_STEP_MS, type ViewMode } from '../../constants/view'
 import { useRowNavigation } from '../../hooks/useRowNavigation'
 import { useVirtualList } from '../../hooks/useVirtualList'
 import { endHtmlDrag, getDragPayload, isInternalDrag, markDropTarget, setDragPayload, startNativeDrag } from '../../lib/dnd'
-import { entryType, formatDate, sizeLabel } from '../../lib/format'
 import type { Tag } from '../../lib/organizer'
 import { isEditableTarget } from '../../lib/shortcuts'
 import type { FileEntry } from '../../types/explorer'
-import { Icon } from '../base/Icon'
-import { FileIcon } from '../FileIcon'
-import { InlineRename, type InlineRenameState } from './InlineRename'
+import { FileRow, type RowHandlers } from './FileRow'
+import type { InlineRenameState } from './InlineRename'
 
 export type FileRowModel = {
   entry: FileEntry
@@ -49,17 +47,7 @@ const GRID_ROW_HEIGHT = 96
 const GRID_GAP = 12
 const VIRTUALIZE_THRESHOLD = 200
 const COMPACT_PADDING = 12
-
-function TagDots({ tags }: { tags: Tag[] }) {
-  if (tags.length === 0) return null
-  return (
-    <span className="file-tagdots">
-      {tags.map((tag) => (
-        <i key={tag.id} title={`${tag.emoji} ${tag.name}`} style={{ background: tag.color }} />
-      ))}
-    </span>
-  )
-}
+const NO_SIBLINGS: string[] = []
 
 export function FileTable({
   rows,
@@ -91,8 +79,7 @@ export function FileTable({
   const rowHeight = isCompact ? compactRowHeight : ROW_HEIGHT
   const headerHeight = isCompact ? COMPACT_HEADER_HEIGHT : HEADER_HEIGHT
   const [dragOver, setDragOver] = useState<string | null>(null)
-  const [draggingPath, setDraggingPath] = useState<string | null>(null)
-  const canDropInto = draggingPath !== currentPath
+  const draggingPath = useRef<string | null>(null)
   const gridRowHeight = Math.max(GRID_ROW_HEIGHT, ICON_PX[iconSize] + 74) + GRID_GAP
   const useWindowing = virtualize && rows.length > VIRTUALIZE_THRESHOLD
   const {
@@ -133,6 +120,53 @@ export function FileTable({
     }
   })
 
+  const latest = useRef({ currentPath, selectedPaths, onSelect, onOpen, onContextMenu, onUnassign, onDrop, onRowFocus, onFocusEntry })
+  latest.current = { currentPath, selectedPaths, onSelect, onOpen, onContextMenu, onUnassign, onDrop, onRowFocus, onFocusEntry }
+  const handlers = useMemo<RowHandlers>(
+    () => ({
+      onSelect: (event, entry) => latest.current.onSelect(event, entry),
+      onOpen: (entry) => latest.current.onOpen(entry),
+      onContextMenu: (event, entry) => latest.current.onContextMenu(event, entry),
+      onUnassign: (entry, tagId) => latest.current.onUnassign(entry, tagId),
+      onFocus: (rowIndex, entry) => {
+        latest.current.onRowFocus(rowIndex)
+        latest.current.onFocusEntry(entry)
+      },
+      onDragStart: (event, entry) => {
+        const selected = latest.current.selectedPaths
+        const dragged = selected.includes(entry.path) ? selected : [entry.path]
+        setDragPayload(event, dragged)
+        draggingPath.current = entry.path
+        startNativeDrag(event, dragged)
+      },
+      onDragEnd: () => {
+        draggingPath.current = null
+        endHtmlDrag()
+      },
+      onDragOver: (event, entry) => {
+        if (entry.kind !== 'directory' || draggingPath.current === latest.current.currentPath || !isInternalDrag(event)) return
+        if (draggingPath.current === entry.path) return
+        event.preventDefault()
+        event.stopPropagation()
+        markDropTarget(event, true)
+        setDragOver((current) => (current === entry.path ? current : entry.path))
+      },
+      onDragLeave: (entry) => setDragOver((current) => (current === entry.path ? null : current)),
+      onDrop: (event, entry) => {
+        if (entry.kind !== 'directory' || draggingPath.current === latest.current.currentPath) return
+        const payload = getDragPayload(event)
+        if (!payload) return
+        if (payload.paths.includes(entry.path)) return
+        event.preventDefault()
+        event.stopPropagation()
+        setDragOver(null)
+        latest.current.onDrop(payload.paths, entry.path, !payload.copy)
+      }
+    }),
+    []
+  )
+  const rowLabels = useMemo(() => ({ file: labels.file, fileType: labels.fileType }), [labels.file, labels.fileType])
+
   return (
     <div
       ref={scrollRef}
@@ -157,7 +191,7 @@ export function FileTable({
         if (event.target === event.currentTarget) onBackgroundMenu(event)
       }}
       onDragOver={(event) => {
-        if (!canDropInto || !isInternalDrag(event)) return
+        if (draggingPath.current === currentPath || !isInternalDrag(event)) return
         event.preventDefault()
         markDropTarget(event, true)
       }}
@@ -185,100 +219,30 @@ export function FileTable({
         const rowIndex = range.start + index
         const editing = rename?.path === row.entry.path
         return (
-          <div
-            role="option"
-            tabIndex={tabIndexFor(rowIndex)}
-            data-row-index={rowIndex}
-            aria-selected={row.isSelected}
-            aria-setsize={rows.length}
-            aria-posinset={rowIndex + 1}
+          <FileRow
             key={row.entry.path}
-            data-native-drop-path={row.entry.kind === 'directory' ? row.entry.path : undefined}
-            draggable={!editing}
-            className={`file-row ${row.isSelected && !editing ? 'is-selected' : ''} ${row.isActive && !editing ? 'is-active' : ''} ${dragOver === row.entry.path ? 'is-drop-target' : ''} ${editing ? 'is-renaming' : ''}`}
-            style={{ animationDelay: `${Math.min(index, ROW_ANIMATION_MAX_INDEX) * ROW_ANIMATION_STEP_MS}ms` }}
-            onClick={(event) => onSelect(event, row.entry)}
-            onDoubleClick={() => onOpen(row.entry)}
-            onKeyDown={(event) => {
-              if (editing) return
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                onOpen(row.entry)
-              }
-            }}
-            onFocus={() => {
-              onRowFocus(rowIndex)
-              onFocusEntry(row.entry)
-            }}
-            onContextMenu={(event) => onContextMenu(event, row.entry)}
-            onDragStart={(event) => {
-              const dragged = selectedPaths.includes(row.entry.path) ? selectedPaths : [row.entry.path]
-              setDragPayload(event, dragged)
-              setDraggingPath(row.entry.path)
-              startNativeDrag(event, dragged)
-            }}
-            onDragEnd={() => {
-              setDraggingPath(null)
-              endHtmlDrag()
-            }}
-            onDragOver={(event) => {
-              if (row.entry.kind !== 'directory' || !canDropInto || !isInternalDrag(event)) return
-              if (draggingPath === row.entry.path) return
-              event.preventDefault()
-              event.stopPropagation()
-              markDropTarget(event, true)
-              if (dragOver !== row.entry.path) setDragOver(row.entry.path)
-            }}
-            onDragLeave={() => {
-              if (dragOver === row.entry.path) setDragOver(null)
-            }}
-            onDrop={(event) => {
-              if (row.entry.kind !== 'directory' || !canDropInto) return
-              const payload = getDragPayload(event)
-              if (!payload) return
-              if (payload.paths.includes(row.entry.path)) return
-              event.preventDefault()
-              event.stopPropagation()
-              setDragOver(null)
-              onDrop(payload.paths, row.entry.path, !payload.copy)
-            }}
-          >
-            <div className="file-name">
-              <FileIcon entry={row.entry} size={iconSize} />
-              {editing && rename ? (
-                <InlineRename key={rename.path} state={rename} originalName={row.entry.name} kind={row.entry.kind} siblings={names} wrap={isGrid} />
-              ) : (
-                <span className="file-title" title={row.entry.name}>
-                  <span className="file-title__text">{row.entry.name}</span>
-                </span>
-              )}
-              {!isGrid &&
-                !editing &&
-                !isCompact &&
-                row.tags.map((tag) => (
-                  <span key={tag.id} className="file-tag" style={{ '--tag-color': tag.color } as React.CSSProperties}>
-                    {tag.emoji} {tag.name}
-                    <button
-                      type="button"
-                      className="file-tag__remove"
-                      aria-label={tag.name}
-                      title={tag.name}
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        onUnassign(row.entry, tag.id)
-                      }}
-                    >
-                      <Icon name="close" size={10} />
-                    </button>
-                  </span>
-                ))}
-            </div>
-            {isGrid && <TagDots tags={row.tags} />}
-            {!isCompact && <span className="file-meta">{formatDate(row.entry.modified, language)}</span>}
-            {isDetails && !isCompact && <span className="file-meta file-meta--accessed">{formatDate(row.entry.accessed, language)}</span>}
-            {!isCompact && <span className="file-meta">{entryType(row.entry, folderLabel, labels.file, labels.fileType)}</span>}
-            {!isCompact && showSize && <span className="file-meta">{sizeLabel(row.entry, folderSizes, language)}</span>}
-          </div>
+            entry={row.entry}
+            tags={row.tags}
+            isSelected={row.isSelected}
+            isActive={row.isActive}
+            isDropTarget={dragOver === row.entry.path}
+            rowIndex={rowIndex}
+            tabIndex={tabIndexFor(rowIndex)}
+            setSize={rows.length}
+            animationDelay={useWindowing ? undefined : `${Math.min(index, ROW_ANIMATION_MAX_INDEX) * ROW_ANIMATION_STEP_MS}ms`}
+            isGrid={isGrid}
+            isCompact={isCompact}
+            isDetails={isDetails}
+            showSize={showSize}
+            iconSize={iconSize}
+            language={language}
+            labels={rowLabels}
+            folderLabel={folderLabel}
+            folderSize={row.entry.kind === 'directory' ? folderSizes[row.entry.path] : undefined}
+            rename={editing ? rename : undefined}
+            siblings={editing ? names : NO_SIBLINGS}
+            handlers={handlers}
+          />
         )
       })}
       {useWindowing && range.paddingBottom > 0 && (
