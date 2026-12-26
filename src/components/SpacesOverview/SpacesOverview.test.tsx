@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { PreferencesProvider } from '../../lib/preferences'
 import { filesystem } from '../../services/tauri/filesystem'
-import { computedCssValue } from '../../test/css'
 import { initialSpaces, useSpaceStore } from '../../stores/spaceStore'
+import { computedCssValue } from '../../test/css'
 import { SpacesOverview } from '.'
 
 const workspace = vi.hoisted(() => ({ navigateTo: vi.fn() }))
