@@ -5,10 +5,14 @@ import { STORAGE } from '../../constants/storage'
 import { clearDragPayload, setDragPayload } from '../../lib/dnd'
 import { OrganizerProvider } from '../../lib/organizer'
 import { PreferencesProvider } from '../../lib/preferences'
+import { usePathAliasStore } from '../../stores/pathAliasStore'
 import { initialSpaces, useSpaceStore } from '../../stores/spaceStore'
 import { TaggedSections } from './TaggedSections'
 
-beforeEach(() => useSpaceStore.setState(initialSpaces()))
+beforeEach(() => {
+  useSpaceStore.setState(initialSpaces())
+  usePathAliasStore.setState({ aliases: {} })
+})
 
 afterEach(() => {
   cleanup()
@@ -270,4 +274,56 @@ it('creates a section from selected tags, opens its items and edits or removes o
   fireEvent.click(screen.getByRole('button', { name: 'Remover seção' }))
   expect(screen.queryByRole('button', { name: /Projetos/ })).toBeNull()
   expect(JSON.parse(localStorage.getItem(STORAGE.taggedPaths) || '{}')).toEqual({ '/report.pdf': ['work'], '/photo.jpg': ['personal'] })
+})
+
+it('renames an item of a section inline with a nickname and keeps the real path', () => {
+  localStorage.setItem(STORAGE.tagSections, JSON.stringify([{ id: 'docs', name: 'Projetos', tagIds: [], paths: ['/projects/app'] }]))
+  const onOpen = renderSections()
+  fireEvent.click(screen.getByRole('button', { name: 'Apelido do item (somente visual): app' }))
+  const input = screen.getByRole('textbox', { name: 'Apelido do item (somente visual): app' })
+  fireEvent.change(input, { target: { value: '  Aplicativo  ' } })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(screen.getByRole('button', { name: 'Aplicativo' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'app' })).toBeNull()
+  expect(JSON.parse(localStorage.getItem('cosmarium.path-aliases') || '{}').state.aliases).toEqual({ '/projects/app': 'Aplicativo' })
+  fireEvent.click(screen.getByRole('button', { name: 'Aplicativo' }))
+  expect(onOpen).toHaveBeenCalledWith('/projects/app')
+})
+
+it('keeps the original name when the inline nickname is discarded or emptied', () => {
+  localStorage.setItem(STORAGE.tagSections, JSON.stringify([{ id: 'docs', name: 'Projetos', tagIds: [], paths: ['/projects/app'] }]))
+  renderSections()
+  fireEvent.click(screen.getByRole('button', { name: 'Apelido do item (somente visual): app' }))
+  const input = screen.getByRole('textbox', { name: 'Apelido do item (somente visual): app' })
+  fireEvent.change(input, { target: { value: 'Temporário' } })
+  fireEvent.keyDown(input, { key: 'Escape' })
+  expect(screen.getByRole('button', { name: 'app' })).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Apelido do item (somente visual): app' }))
+  const again = screen.getByRole('textbox', { name: 'Apelido do item (somente visual): app' })
+  fireEvent.change(again, { target: { value: 'Aplicativo' } })
+  fireEvent.blur(again)
+  expect(screen.getByRole('button', { name: 'Aplicativo' })).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Apelido do item (somente visual): Aplicativo' }))
+  const clearing = screen.getByRole('textbox', { name: 'Apelido do item (somente visual): app' })
+  fireEvent.change(clearing, { target: { value: '' } })
+  fireEvent.keyDown(clearing, { key: 'Enter' })
+  expect(screen.getByRole('button', { name: 'app' })).toBeTruthy()
+})
+
+it('finds a section item by its nickname', () => {
+  localStorage.setItem(
+    STORAGE.tagSections,
+    JSON.stringify([
+      { id: 'docs', name: 'Projetos', tagIds: [], paths: ['/projects/app'] },
+      { id: 'media', name: 'Mídia', tagIds: [], paths: ['/media/clip.mp4'] },
+      { id: 'misc', name: 'Outros', tagIds: [], paths: ['/misc/readme.md'] }
+    ])
+  )
+  usePathAliasStore.setState({ aliases: { '/projects/app': 'Aplicativo' } })
+  renderSections()
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar nas seções' }), { target: { value: 'aplicativo' } })
+  expect(screen.getByRole('button', { name: 'Aplicativo' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'clip.mp4' })).toBeNull()
 })
