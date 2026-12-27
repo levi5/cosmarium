@@ -35,7 +35,7 @@ export function Header() {
 
         <div className="site-header__actions">
           <div className="lang-switch" role="group" aria-label={t.header.language}>
-            {(['pt-BR', 'en'] as Language[]).map((option) => (
+            {(['en', 'pt-BR'] as Language[]).map((option) => (
               <button
                 key={option}
                 type="button"

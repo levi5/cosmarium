@@ -363,5 +363,5 @@ const dictionaries = { 'pt-BR': pt, en }
 export type SiteContent = typeof pt
 
 export function createTranslator(language: Language): SiteContent {
-  return dictionaries[language] ?? pt
+  return dictionaries[language] ?? en
 }

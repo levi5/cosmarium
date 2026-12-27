@@ -25,12 +25,12 @@ function initialTheme(): Theme {
 }
 
 function initialLanguage(): Language {
-  if (typeof window === 'undefined') return 'pt-BR'
+  if (typeof window === 'undefined') return 'en'
   try {
     const stored = window.localStorage.getItem(STORAGE.language)
     if (stored === 'pt-BR' || stored === 'en') return stored
   } catch {}
-  return 'pt-BR'
+  return 'en'
 }
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
