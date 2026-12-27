@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { filesystem } from '../../services/tauri/filesystem'
+import { useOpenWithStore } from '../../stores/openWithStore'
 import type { FileEntry } from '../../types/explorer'
 import { OpenWithDialog } from '.'
 
@@ -15,6 +16,7 @@ const apps = [
 ]
 beforeEach(() => {
   vi.resetAllMocks()
+  useOpenWithStore.setState({ defaults: {} })
   vi.mocked(filesystem.listApplications).mockResolvedValue(apps)
 })
 afterEach(cleanup)
@@ -99,4 +101,36 @@ it('keeps every application available in a long list', async () => {
   fireEvent.click(lastApp)
   await waitFor(() => expect(onClose).toHaveBeenCalled())
   expect(filesystem.openWithApplication).toHaveBeenCalledWith(entry.path, 'app-39.desktop')
+})
+
+it('pins the chosen application for the file type when asked to always open with it', async () => {
+  const onClose = vi.fn()
+  render(<OpenWithDialog entry={entry} language="pt-BR" onClose={onClose} />)
+  await screen.findByText('Other Editor')
+  fireEvent.click(screen.getByRole('checkbox', { name: /Sempre abrir este tipo de arquivo/ }))
+  expect(screen.getByText('A escolha vale apenas dentro do Cosmarium e não altera o padrão do sistema.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Other Editor' }))
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(useOpenWithStore.getState().defaults).toEqual({ '.txt': 'other.desktop' })
+})
+
+it('shows the pinned application and clears the pin on request', async () => {
+  useOpenWithStore.setState({ defaults: { '.txt': 'other.desktop' } })
+  render(<OpenWithDialog entry={entry} language="pt-BR" onClose={() => {}} />)
+  expect(await screen.findByText('Fixado')).toBeTruthy()
+  expect((screen.getByRole('checkbox', { name: /Sempre abrir este tipo de arquivo/ }) as HTMLInputElement).checked).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: 'Remover fixação' }))
+  expect(useOpenWithStore.getState().defaults).toEqual({})
+  expect(screen.queryByText('Fixado')).toBeNull()
+})
+
+it('drops the pin when the file is opened with the option unchecked', async () => {
+  useOpenWithStore.setState({ defaults: { '.txt': 'editor.desktop' } })
+  const onClose = vi.fn()
+  render(<OpenWithDialog entry={entry} language="pt-BR" onClose={onClose} />)
+  await screen.findByText('Other Editor')
+  fireEvent.click(screen.getByRole('checkbox', { name: /Sempre abrir este tipo de arquivo/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Other Editor' }))
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(useOpenWithStore.getState().defaults).toEqual({})
 })

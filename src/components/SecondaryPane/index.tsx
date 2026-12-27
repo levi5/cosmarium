@@ -8,6 +8,7 @@ import { dispatchShortcut } from '../../hooks/useShortcuts'
 import { fileRows } from '../../lib/fileRows'
 import { errorMessage, previewType } from '../../lib/format'
 import { createTranslator } from '../../lib/i18n'
+import { openPath } from '../../lib/openEntry'
 import { useOrganizer } from '../../lib/organizer'
 import { usePreferences } from '../../lib/preferences'
 import { sortEntries } from '../../lib/search'
@@ -126,7 +127,7 @@ export function SecondaryPane({
   }
   const open = (entry: FileEntry) => {
     if (entry.kind === 'directory') go(entry.path)
-    else void filesystem.openWithDefault(entry.path).catch((reason) => setFailure(errorMessage(reason)))
+    else void openPath(entry.path).catch((reason) => setFailure(errorMessage(reason)))
   }
   const transfer = async (sources: string[], dest: string, cut: boolean) => {
     if (busy || !sources.length) return

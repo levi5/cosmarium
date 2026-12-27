@@ -7,6 +7,7 @@ import { entryIconName } from '../../lib/entryIcon'
 import { useFileWorkspace } from '../../lib/files'
 import { errorMessage } from '../../lib/format'
 import { createTranslator, type TranslationKey } from '../../lib/i18n'
+import { openPath as openFile } from '../../lib/openEntry'
 import { useOrganizer } from '../../lib/organizer'
 import { usePreferences } from '../../lib/preferences'
 import { filesystem } from '../../services/tauri/filesystem'
@@ -181,7 +182,7 @@ export function Sidebar() {
                 const parent = await filesystem.getParent(path)
                 const entries = await filesystem.listDirectory(parent)
                 if (entries.some((entry) => entry.path === path && entry.kind === 'directory')) openPath(path)
-                else await filesystem.openWithDefault(path)
+                else await openFile(path)
               } catch (reason) {
                 setNotice({ title: translateText('tagsTitle'), message: errorMessage(reason) })
               }
