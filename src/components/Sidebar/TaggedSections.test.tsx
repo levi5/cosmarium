@@ -149,21 +149,48 @@ it('hides the inline search while there are only a couple of sections', () => {
   expect(screen.queryByRole('searchbox')).toBeNull()
 })
 
-it('grows a long section in pages instead of rendering every item at once', () => {
+it('renders only a window of a long section and follows its scroll', () => {
   const paths = Array.from({ length: 120 }, (_, index) => `/docs/file-${String(index).padStart(3, '0')}.txt`)
   localStorage.setItem(STORAGE.tagSections, JSON.stringify([{ id: 'docs', name: 'Projetos', tagIds: [], paths }]))
   renderSections()
   expect(screen.getByRole('button', { name: 'Projetos (120)' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'file-049.txt' })).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'file-050.txt' })).toBeNull()
-
-  fireEvent.click(screen.getByRole('button', { name: 'Mostrar mais 50' }))
-  expect(screen.getByRole('button', { name: 'file-099.txt' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'file-000.txt' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'file-100.txt' })).toBeNull()
 
-  fireEvent.click(screen.getByRole('button', { name: 'Mostrar mais 20' }))
+  const list = document.querySelector('.nav-section__items--windowed') as HTMLElement
+  expect(list).toBeTruthy()
+  Object.defineProperty(list, 'scrollTop', { value: 3600, writable: true, configurable: true })
+  fireEvent.scroll(list)
   expect(screen.getByRole('button', { name: 'file-119.txt' })).toBeTruthy()
-  expect(screen.queryByRole('button', { name: /Mostrar mais/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'file-000.txt' })).toBeNull()
+})
+
+it('keeps the section toggle working during a search and restores the collapsed state', () => {
+  localStorage.setItem(
+    STORAGE.tagSections,
+    JSON.stringify([
+      { id: 'docs', name: 'Projetos', tagIds: [], paths: ['/docs/notes.txt'] },
+      { id: 'media', name: 'Mídia', tagIds: [], paths: ['/media/clip.mp4'] },
+      { id: 'misc', name: 'Outros', tagIds: [], paths: ['/misc/readme.md'] }
+    ])
+  )
+  renderSections()
+  fireEvent.click(sectionHeading('Projetos (1)'))
+  expect(screen.queryByRole('button', { name: 'notes.txt' })).toBeNull()
+
+  const search = screen.getByRole('searchbox', { name: 'Buscar nas seções' })
+  fireEvent.change(search, { target: { value: 'notes' } })
+  const heading = sectionHeading('Projetos (1)')
+  expect(heading.getAttribute('aria-expanded')).toBe('true')
+  expect(screen.getByRole('button', { name: 'notes.txt' })).toBeTruthy()
+
+  fireEvent.click(heading)
+  expect(sectionHeading('Projetos (1)').getAttribute('aria-expanded')).toBe('false')
+  expect(screen.queryByRole('button', { name: 'notes.txt' })).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Limpar pesquisa' }))
+  expect(sectionHeading('Projetos (1)').getAttribute('aria-expanded')).toBe('false')
+  expect(screen.getByRole('button', { name: 'Mídia (1)' })).toBeTruthy()
 })
 
 it('keeps a new section in the active space and can widen it to every space', () => {

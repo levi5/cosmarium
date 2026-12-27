@@ -285,19 +285,13 @@
   color: var(--text);
   background: var(--hover);
 }
-.nav-section-more {
-  margin: 2px 0 4px;
-  padding: 5px 11px;
-  color: var(--accent-fg);
-  background: transparent;
-  border: 0;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 12px;
-  text-align: left;
+.nav-section__items--windowed {
+  max-height: 50vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
-.nav-section-more:hover {
-  background: var(--hover);
+.nav-section__spacer {
+  flex: 0 0 auto;
 }
 .tag-section-dialog {
   display: flex;

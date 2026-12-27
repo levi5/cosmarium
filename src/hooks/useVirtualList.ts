@@ -48,6 +48,7 @@ export function useVirtualList({ count, itemHeight, overscan = 6, enabled = true
     const element = scrollRef.current
     if (!element) return
     measure()
+    if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(measure)
     observer.observe(element)
     return () => observer.disconnect()

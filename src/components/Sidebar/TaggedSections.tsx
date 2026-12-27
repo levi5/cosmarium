@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useVirtualList } from '../../hooks/useVirtualList'
 import { getDragPayload, isInternalDrag, markDropTarget } from '../../lib/dnd'
 import { foldText } from '../../lib/format'
 import { createTranslator, type TranslationKey, type Translator } from '../../lib/i18n'
@@ -22,10 +23,10 @@ const FILTER_MODE_PLACEHOLDERS: Record<FilterMode, TranslationKey> = {
   regex: 'sectionFilterRegexHint'
 }
 
-/** Sections hold whole directory trees, so long lists grow in chunks instead of all at once. */
-const PAGE_SIZE = 50
-/** Below a handful of sections the search field only takes space away from the list. */
-const SEARCH_THRESHOLD = 3
+const ROW_HEIGHT = 30
+const VIRTUALIZE_THRESHOLD = 40
+const SEARCH_SECTIONS = 3
+const SEARCH_ITEMS = 50
 
 function sectionEmptyKey(section: TagSection): TranslationKey {
   if (section.tagIds.length === 0 && (section.paths ?? []).length === 0) return 'tagSectionPickTags'
@@ -38,7 +39,6 @@ type RowProps = {
   paths: string[]
   manual: Set<string>
   total: number
-  limit: number
   collapsed: boolean
   dropping: boolean
   t: Translator
@@ -48,7 +48,6 @@ type RowProps = {
   onRemove: (sectionId: string, path: string) => void
   onDrop: (sectionId: string, paths: string[]) => void
   onDropTarget: (id: string, leaving?: boolean) => void
-  onShowMore: (id: string) => void
 }
 
 const SectionRow = memo(function SectionRow({
@@ -56,7 +55,6 @@ const SectionRow = memo(function SectionRow({
   paths,
   manual,
   total,
-  limit,
   collapsed,
   dropping,
   t,
@@ -65,11 +63,12 @@ const SectionRow = memo(function SectionRow({
   onOpen,
   onRemove,
   onDrop,
-  onDropTarget,
-  onShowMore
+  onDropTarget
 }: RowProps) {
-  const visible = paths.length > limit ? paths.slice(0, limit) : paths
-  const remaining = paths.length - visible.length
+  const windowed = !collapsed && paths.length > VIRTUALIZE_THRESHOLD
+  const { window: range, scrollRef, onScroll } = useVirtualList({ count: paths.length, itemHeight: ROW_HEIGHT, enabled: windowed })
+  const visible = windowed ? paths.slice(range.start, range.start + range.count) : paths
+  const count = paths.length === total ? String(total) : `${paths.length}/${total}`
   return (
     <div className="nav-section">
       <div className={`nav-section-header ${dropping ? 'is-drop-target' : ''}`}>
@@ -97,7 +96,7 @@ const SectionRow = memo(function SectionRow({
           }}
         >
           <span className="nav-heading__label">
-            {section.name} ({total})
+            {section.name} ({count})
           </span>
           <Icon name="chevronDown" size={12} />
         </button>
@@ -106,8 +105,9 @@ const SectionRow = memo(function SectionRow({
         </button>
       </div>
       {!collapsed && (
-        <div className="nav-section__items">
+        <div ref={scrollRef} className={`nav-section__items ${windowed ? 'nav-section__items--windowed' : ''}`} onScroll={windowed ? onScroll : undefined}>
           {paths.length === 0 && <p className="nav-section-empty">{t(sectionEmptyKey(section))}</p>}
+          {range.paddingTop > 0 && <div className="nav-section__spacer" style={{ height: range.paddingTop }} aria-hidden="true" />}
           {visible.map((path) => (
             <div className="nav-item-row" key={path}>
               <button type="button" className="nav-item" title={path} onClick={() => onOpen(path)}>
@@ -129,11 +129,7 @@ const SectionRow = memo(function SectionRow({
               )}
             </div>
           ))}
-          {remaining > 0 && (
-            <button type="button" className="nav-section-more" onClick={() => onShowMore(section.id)}>
-              {t('sectionShowMore').replace('{count}', String(Math.min(remaining, PAGE_SIZE)))}
-            </button>
-          )}
+          {range.paddingBottom > 0 && <div className="nav-section__spacer" style={{ height: range.paddingBottom }} aria-hidden="true" />}
         </div>
       )}
     </div>
@@ -146,7 +142,6 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
   const { tags, tagSections, tagIndex, activeSpaceId, saveTagSection, removeTagSection, addToSection, removeFromSection } = useOrganizer()
   const [editing, setEditing] = useState<Partial<TagSection> | null>(null)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
-  const [limits, setLimits] = useState<Record<string, number>>({})
   const [dropSection, setDropSection] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const filterBroken = Boolean(editing?.filter?.value.trim()) && compileFilter(editing?.filter) === null
@@ -157,23 +152,53 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
   const drafting = draft !== null
   const needle = foldText(query.trim())
   const resolved = useMemo(
-    () => tagSections.map((section) => ({ section, paths: pathsForSection(section, tagIndex), manual: manualPathsForSection(section, tagIndex) })),
+    () =>
+      tagSections.map((section) => {
+        const paths = pathsForSection(section, tagIndex)
+        return {
+          section,
+          paths,
+          manual: manualPathsForSection(section, tagIndex),
+          foldedName: foldText(section.name),
+          foldedNames: paths.map((path) => foldText(entryName(path)))
+        }
+      }),
     [tagSections, tagIndex]
   )
   const matching = useMemo(() => {
     if (!needle) return resolved.map((entry) => ({ ...entry, matched: entry.paths }))
     return resolved
       .map((entry) => {
-        const nameHit = foldText(entry.section.name).includes(needle)
-        const matched = nameHit ? entry.paths : entry.paths.filter((path) => foldText(entryName(path)).includes(needle))
+        const nameHit = entry.foldedName.includes(needle)
+        const matched = nameHit ? entry.paths : entry.paths.filter((_, index) => entry.foldedNames[index].includes(needle))
         return { ...entry, matched, nameHit }
       })
       .filter((entry) => entry.nameHit || entry.matched.length > 0)
   }, [resolved, needle])
+  const items = useMemo(() => resolved.reduce((sum, entry) => sum + entry.paths.length, 0), [resolved])
+  const searchable = tagSections.length >= SEARCH_SECTIONS || items > SEARCH_ITEMS
+
+  const collapsedRef = useRef(collapsed)
+  collapsedRef.current = collapsed
+  const beforeSearch = useRef<Record<string, boolean> | null>(null)
 
   useEffect(() => {
     if (drafting) draftRef.current?.focus()
   }, [drafting])
+
+  useEffect(() => {
+    if (needle) {
+      if (!beforeSearch.current) {
+        beforeSearch.current = collapsedRef.current
+        setCollapsed({})
+      }
+      return
+    }
+    if (beforeSearch.current) {
+      setCollapsed(beforeSearch.current)
+      beforeSearch.current = null
+    }
+  }, [needle])
 
   const startDraft = () => {
     closed.current = false
@@ -188,7 +213,6 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
   }
 
   const toggleSection = useCallback((id: string) => setCollapsed((current) => ({ ...current, [id]: !current[id] })), [])
-  const showMore = useCallback((id: string) => setLimits((current) => ({ ...current, [id]: (current[id] ?? PAGE_SIZE) + PAGE_SIZE })), [])
   const dropOnSection = useCallback(
     (sectionId: string, paths: string[]) => {
       addToSection(sectionId, paths)
@@ -241,7 +265,7 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
           />
         </div>
       )}
-      {tagSections.length >= SEARCH_THRESHOLD && (
+      {searchable && (
         <div className="nav-section-search">
           <span className="nav-section-search__icon" aria-hidden="true">
             <Icon name="search" size={13} />
@@ -276,8 +300,7 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
           paths={matched}
           manual={manual}
           total={paths.length}
-          limit={limits[section.id] ?? PAGE_SIZE}
-          collapsed={needle ? false : Boolean(collapsed[section.id])}
+          collapsed={Boolean(collapsed[section.id])}
           dropping={dropSection === section.id}
           t={t}
           onToggle={toggleSection}
@@ -286,7 +309,6 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
           onRemove={removeFromSection}
           onDrop={dropOnSection}
           onDropTarget={markDrop}
-          onShowMore={showMore}
         />
       ))}
       {editing && (
