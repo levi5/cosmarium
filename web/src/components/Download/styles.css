@@ -60,6 +60,15 @@
   font-size: 11.5px;
 }
 
+.download__sponsor svg {
+  color: #e4668c;
+}
+
+.download__sponsor-note {
+  margin-top: 6px;
+  max-width: 48ch;
+}
+
 .download__side {
   display: flex;
   flex-direction: column;

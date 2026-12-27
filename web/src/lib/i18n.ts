@@ -155,6 +155,8 @@ const pt = {
       { name: 'Linux', detail: 'Pacotes do sistema' },
       { name: 'Código-fonte', detail: 'Rust + pnpm' }
     ],
+    sponsor: 'Apoiar no GitHub Sponsors',
+    sponsorNote: 'O Cosmarium é gratuito e de código aberto. Patrocínios pagam o tempo de desenvolvimento e são sempre opcionais.',
     cloneLabel: 'Compilar a partir do código-fonte',
     copy: 'Copiar comando',
     copied: 'Copiado!',
@@ -170,9 +172,10 @@ const pt = {
     issues: 'Issues',
     license: 'Licença MIT',
     source: 'Código-fonte',
+    sponsor: 'Patrocinar',
     madeBy: 'Feito por levi5',
     backToTop: 'Voltar ao topo',
-    copyright: '© 2026 Cosmarium. Código aberto sob a licença MIT.'
+    copyright: '© 2020–2026 Cosmarium. Código aberto sob a licença MIT.'
   }
 }
 
@@ -331,6 +334,8 @@ const en: typeof pt = {
       { name: 'Linux', detail: 'System packages' },
       { name: 'Source code', detail: 'Rust + pnpm' }
     ],
+    sponsor: 'Sponsor on GitHub',
+    sponsorNote: 'Cosmarium is free and open source. Sponsorships pay for development time and are always optional.',
     cloneLabel: 'Build from source',
     copy: 'Copy command',
     copied: 'Copied!',
@@ -346,9 +351,10 @@ const en: typeof pt = {
     issues: 'Issues',
     license: 'MIT License',
     source: 'Source code',
+    sponsor: 'Sponsor',
     madeBy: 'Made by levi5',
     backToTop: 'Back to top',
-    copyright: '© 2026 Cosmarium. Open source under the MIT license.'
+    copyright: '© 2020–2026 Cosmarium. Open source under the MIT license.'
   }
 }
 

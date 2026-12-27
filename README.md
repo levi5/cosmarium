@@ -1,30 +1,56 @@
+<div align="center">
+
+<img src="src-tauri/icons/128x128.png" alt="" width="96" height="96">
+
 # Cosmarium
 
+**A focused desktop file manager built with Tauri, React and TypeScript.**
+
 [![CI](https://github.com/levi5/cosmarium/actions/workflows/ci.yml/badge.svg)](https://github.com/levi5/cosmarium/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-7c6cff.svg)](LICENSE)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-5ac8a8.svg)](#-builds)
+[![Tauri 2](https://img.shields.io/badge/Tauri-2-24c8db?logo=tauri&logoColor=white)](https://tauri.app)
+[![React 18](https://img.shields.io/badge/React-18-61dafb?logo=react&logoColor=black)](https://react.dev)
+[![Rust](https://img.shields.io/badge/Rust-stable-dea584?logo=rust&logoColor=white)](https://www.rust-lang.org)
+[![Sponsor](https://img.shields.io/badge/sponsor-GitHub%20Sponsors-e4668c?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/levi5)
 
-A focused desktop file manager built with Tauri, React and TypeScript.
+[Website](https://levi5.github.io/cosmarium/) · [Releases](https://github.com/levi5/cosmarium/releases) · [Issues](https://github.com/levi5/cosmarium/issues) · [Sponsor](https://github.com/sponsors/levi5)
 
-## Stack
+<img src="web/public/screenshots/cosmarium-en-dark.png" alt="Cosmarium showing tabs, a sidebar with tag-driven sections, the file list and the details pane" width="860">
 
-- **Shell** — Tauri 2 (Rust) for the backend, native webview frontend
-- **UI** — React 18, TypeScript, Zustand for state, react-router-dom
-- **Build** — Vite 8, Biome for linting and formatting
-- **Platform** — `notify` for filesystem watching, `trash` for recycle bin, `sysinfo` for volumes
+<sub>Demo with fictional folders and names.</sub>
 
-## Requirements
+</div>
+
+---
+
+## 📑 Contents
+
+[Stack](#-stack) · [Requirements](#-requirements) · [Getting started](#-getting-started) · [Scripts](#-scripts) · [Project layout](#-project-layout) · [Features](#-features) · [Search filters](#-search-filters) · [Operation safety](#-operation-safety) · [Tests](#-tests) · [CI](#-continuous-integration) · [Builds](#-builds) · [Website](#-website) · [Sponsor](#-sponsor) · [License](#-license)
+
+## 🧱 Stack
+
+| | |
+| --- | --- |
+| 🦀 **Shell** | Tauri 2 (Rust) for the backend, native webview frontend |
+| ⚛️ **UI** | React 18, TypeScript, Zustand for state, react-router-dom |
+| ⚡ **Build** | Vite 8, Biome for linting and formatting |
+| 🖥️ **Platform** | `notify` for filesystem watching, `trash` for recycle bin, `sysinfo` for volumes |
+
+## 📋 Requirements
 
 - Node.js 24 or newer
 - pnpm 10 or newer
 - Rust stable and the [Tauri system dependencies](https://tauri.app/start/prerequisites/)
 
-## Getting started
+## 🚀 Getting started
 
 ```bash
 pnpm install
 pnpm tauri dev
 ```
 
-## Scripts
+## 🛠️ Scripts
 
 | Script | Description |
 | --- | --- |
@@ -37,7 +63,7 @@ pnpm tauri dev
 | `pnpm format` | Format with Biome |
 | `pnpm check` | Type-check, lint and format check |
 
-## Backend checks
+### 🦀 Backend checks
 
 ```bash
 cargo check --manifest-path src-tauri/Cargo.toml
@@ -45,11 +71,12 @@ cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets
 cargo fmt --manifest-path src-tauri/Cargo.toml
 ```
 
-Clippy runs with warnings denied on Ubuntu and Windows, so a helper reached by a
-single `cfg` branch needs the matching `cfg` attribute or it fails the lint as
-dead code on the other platform.
+> [!NOTE]
+> Clippy runs with warnings denied on Ubuntu and Windows, so a helper reached by a
+> single `cfg` branch needs the matching `cfg` attribute or it fails the lint as
+> dead code on the other platform.
 
-## Project layout
+## 🗂️ Project layout
 
 ```txt
 src/
@@ -74,40 +101,54 @@ src-tauri/
 web/            GitHub Pages site built with React and Vite
 ```
 
-## Features
+## ✨ Features
+
+### 🧭 Browsing
 
 - Browse, sort, search and preview files
-- Create, rename, copy, move and delete entries. Renaming happens in place in the listing: `F2` opens an editor on the row with the base name preselected, `Enter` or clicking away commits, `Escape` cancels, and empty, duplicate or invalid names are refused without leaving the editor.
-- Multi-select with copy, cut and paste
-- Recycle bin with restore and empty
-- Undo for destructive operations
-- Pinned quick access and custom shortcuts
-- Spaces that group pinned folders and files into switchable sets, each with a searchable icon from a 67-icon set and one of six colours, reorderable, with `Ctrl+1` to `Ctrl+9` to jump straight to one. Pinned files open in their application, and pins follow the entries they point to when those are renamed or moved.
 - Tabbed browsing
-- Drag and drop to move entries between folders
-- Colored tags on files and folders, each with a colour and either an icon from the shared icon set or one of the legacy symbols. Tag lists are searchable by name, accents included.
-- Sidebar sections that gather items by tag, by hand-dropped paths and by a text, wildcard or regex filter. A section belongs to the space that created it and can be widened to every space. The sections are searchable inline, by section name or item name, and long sections grow fifty items at a time.
+- Dual-pane browsing with independent navigation and transfers between panes
 - Filesystem watching for live refresh
 - Live folder size and item counts
-- Dual-pane browsing with independent navigation and transfers between panes
-- ZIP creation and extraction without silently overwriting existing files
-- Batch rename with replacement, prefixes, numbering and a preview
-- Content-based duplicate detection with SHA-256 (read-only)
-- PDF preview rendered with PDF.js and audio playback
-- Image, first-page PDF and video-frame thumbnails, generated for visible items with two concurrent jobs and a bounded in-memory cache. Video support depends on the native WebView codecs; unsupported files keep their icons. Generated thumbnails are discarded when the app closes.
-- Media previews and thumbnails are streamed over an authorized loopback HTTP endpoint, so audio and video also work on Linux where WebKitGTK cannot decode Tauri's `asset:` scheme.
-- Registered file associations for the supported media and PDF types so the app can be offered as the handler in the system "Open with" list. When launched through an association, it opens the folder of the given path.
 - Open a terminal in the current folder
-- Safe eject for removable drives such as USB sticks, flushing pending writes and unmounting before power-off; the current folder leaves the drive when it is ejected
-- Concurrent transfers with in-session pause/resume, cancellation, speed and remaining time. Each notification offers pause, resume and cancel; closing it only hides the notice and leaves the transfer running, reachable again from the status bar.
 - The window title follows the folder you are browsing
+
+### 🏷️ Organizing
+
+- Pinned quick access and custom shortcuts
+- Spaces that group pinned folders and files into switchable sets, each with a searchable icon from a 67-icon set and one of six colours, reorderable, with `Ctrl+1` to `Ctrl+9` to jump straight to one. Pinned files open in their application, and pins follow the entries they point to when those are renamed or moved.
+- Colored tags on files and folders, each with a colour and either an icon from the shared icon set or one of the legacy symbols. Tag lists are searchable by name, accents included.
+- Sidebar sections that gather items by tag, by hand-dropped paths and by a text, wildcard or regex filter. A section belongs to the space that created it and can be widened to every space. The sections are searchable inline, by section name or item name, and long sections grow fifty items at a time.
 - Saved searches and recursive filters for size, modification date and text content
 - Named virtual folders backed by search rules, without moving or duplicating files
 - Locally saved workspaces restoring tabs, active tab, search, sorting, view, hidden-file visibility and primary pane layout, including the secondary folder
+
+### 📦 Files and operations
+
+- Create, rename, copy, move and delete entries. Renaming happens in place in the listing: `F2` opens an editor on the row with the base name preselected, `Enter` or clicking away commits, `Escape` cancels, and empty, duplicate or invalid names are refused without leaving the editor.
+- Multi-select with copy, cut and paste
+- Drag and drop to move entries between folders
+- Recycle bin with restore and empty
+- Undo for destructive operations
+- ZIP creation and extraction without silently overwriting existing files
+- Batch rename with replacement, prefixes, numbering and a preview
+- Content-based duplicate detection with SHA-256 (read-only)
+- Concurrent transfers with in-session pause/resume, cancellation, speed and remaining time. Each notification offers pause, resume and cancel; closing it only hides the notice and leaves the transfer running, reachable again from the status bar.
 - Optional copy/move rehearsal showing sources, destination, estimated volume and conflicts before execution
+
+### 🎬 Media and previews
+
+- PDF preview rendered with PDF.js and audio playback
+- Image, first-page PDF and video-frame thumbnails, generated for visible items with two concurrent jobs and a bounded in-memory cache. Video support depends on the native WebView codecs; unsupported files keep their icons. Generated thumbnails are discarded when the app closes.
+- Media previews and thumbnails are streamed over an authorized loopback HTTP endpoint, so audio and video also work on Linux where WebKitGTK cannot decode Tauri's `asset:` scheme.
+
+### 🔌 System integration
+
+- Registered file associations for the supported media and PDF types so the app can be offered as the handler in the system "Open with" list. When launched through an association, it opens the folder of the given path.
+- Safe eject for removable drives such as USB sticks, flushing pending writes and unmounting before power-off; the current folder leaves the drive when it is ejected
 - Keyboard-accessible dialogs and context menus
 
-## Search filters
+## 🔍 Search filters
 
 Searches include subfolders by default, up to eight levels. Combine a file name with filters:
 
@@ -119,7 +160,7 @@ type:folder hidden:true
 
 Dates use UTC day boundaries. Content search scans UTF-8 text files up to 2 MiB. Results are limited to 5,000 entries. Saved searches retain both the query and its root folder.
 
-## Operation safety
+## 🛡️ Operation safety
 
 - Media previews start with an empty asset-protocol scope. Only supported, readable regular files requested for preview or thumbnails are authorized, by canonical path, for the current application session. Authorized media is streamed from a token-protected HTTP server bound to `127.0.0.1` with byte-range support.
 - ZIP extraction rejects path traversal and symbolic links, and is limited to 100,000 entries and 20 GiB of extracted content. Existing output folders are never replaced.
@@ -131,7 +172,7 @@ Dates use UTC day boundaries. Content search scans UTF-8 text files up to 2 MiB.
 - Ejecting only accepts a mount point that the system currently reports as a removable drive. Pending writes are flushed and the volume is unmounted before power is cut, and the helper programs are called with argument vectors instead of a shell.
 - Duplicate scans are limited to 100,000 visited entries and never delete files automatically.
 
-## Tests
+## 🧪 Tests
 
 ```bash
 pnpm test
@@ -140,17 +181,17 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 Tests cover search filters, inline and batch rename previews, modal focus, binary previews, transfer state and notification controls, parallel transfers, ZIP safety, duplicate detection, copy/move undo, cancellation and pause/resume, spaces and their pins, and the refusal to eject anything that is not a removable drive. Native terminal launch, real device ejection and platform-specific integration still require desktop smoke testing.
 
-## Continuous integration
+## 🔄 Continuous integration
 
 GitHub Actions runs on every push and pull request against `master`:
 
-- **Frontend** — type check, Biome lint and format check, a production build, and the Vitest suite
-- **Website** — type check and production build of [`web/`](web)
-- **Backend** — on Ubuntu and Windows: `cargo fmt`, `cargo clippy` with warnings denied, `cargo check` and `cargo test`
+- 🎨 **Frontend** — type check, Biome lint and format check, a production build, and the Vitest suite
+- 🌐 **Website** — type check and production build of [`web/`](web)
+- 🦀 **Backend** — on Ubuntu and Windows: `cargo fmt`, `cargo clippy` with warnings denied, `cargo check` and `cargo test`
 
 Dependabot watches npm, Cargo and GitHub Actions dependencies on a weekly schedule.
 
-## Builds
+## 📦 Builds
 
 Build bundles for the current operating system with the Tauri CLI:
 
@@ -165,9 +206,9 @@ Installers are written to `src-tauri/target/release/bundle/`:
 
 | Platform | Bundle | Path |
 | --- | --- | --- |
-| Linux | Debian package | `bundle/deb/*.deb` |
-| Linux | AppImage | `bundle/appimage/*.AppImage` |
-| Windows | NSIS installer | `bundle/nsis/*-setup.exe` |
+| 🐧 Linux | Debian package | `bundle/deb/*.deb` |
+| 🐧 Linux | AppImage | `bundle/appimage/*.AppImage` |
+| 🪟 Windows | NSIS installer | `bundle/nsis/*-setup.exe` |
 
 Tauri does not cross-compile Windows bundles from Linux, so the **Release**
 workflow builds both platforms natively. Run it from **Actions → Release → Run
@@ -176,7 +217,8 @@ workflow artifacts and, for tags, attaches them to a draft GitHub release.
 Linux builds target Ubuntu 22.04 for a wider glibc range; Windows builds are
 unsigned unless a code-signing certificate is configured.
 
-### Linux graphics compatibility
+<details>
+<summary>🖼️ Linux graphics compatibility</summary>
 
 On Linux, Cosmarium defaults `WEBKIT_DISABLE_DMABUF_RENDERER` to `1` before
 initializing Tauri. This avoids WebKitGTK startup crashes such as
@@ -185,7 +227,10 @@ EGL/GBM drivers, including some NVIDIA setups. An explicitly configured value
 is preserved. To try the DMA-BUF renderer on a compatible system, launch with
 `WEBKIT_DISABLE_DMABUF_RENDERER=0 cosmarium`.
 
-### Default file manager on Linux
+</details>
+
+<details>
+<summary>📂 Default file manager on Linux</summary>
 
 Installed Linux packages register Cosmarium as a handler for folders
 (`inode/directory`). In Cinnamon, reopen **Preferred Applications → File Manager**
@@ -198,7 +243,9 @@ You can also select an installed package as the default from a terminal:
 xdg-mime default Cosmarium.desktop inode/directory
 ```
 
-## Website
+</details>
+
+## 🌐 Website
 
 The marketing site lives in [`web/`](web) and is published to GitHub Pages at
 <https://levi5.github.io/cosmarium/> by the `Website` workflow. It reuses the
@@ -212,12 +259,29 @@ pnpm dev     # http://localhost:1422
 pnpm build   # static output in web/dist
 ```
 
-Pages must use **GitHub Actions** as the publishing source in the repository
-settings. The site is built with the `/cosmarium/` base path expected by a
-project site.
+> [!IMPORTANT]
+> Pages must use **GitHub Actions** as the publishing source in the repository
+> settings. The site is built with the `/cosmarium/` base path expected by a
+> project site.
 
-## License
+The screenshots on the site and at the top of this file are captured from the
+real app with fictional data by `pnpm screenshots`.
 
-[MIT](LICENSE) — Copyright (c) 2020 Levi Araújo.
+## 💖 Sponsor
+
+Cosmarium is free and open source, with no telemetry and no paid tier. If it saves
+you time, you can support the development through
+[GitHub Sponsors](https://github.com/sponsors/levi5):
+
+[![Sponsor levi5](https://img.shields.io/badge/GitHub%20Sponsors-support%20Cosmarium-e4668c?logo=githubsponsors&logoColor=white&style=for-the-badge)](https://github.com/sponsors/levi5)
+
+The repository's **Sponsor** button is configured in
+[`.github/FUNDING.yml`](.github/FUNDING.yml), and the same link appears on the
+[website](https://levi5.github.io/cosmarium/). Sponsorships are optional and buy
+no influence over the roadmap; bug reports and pull requests help just as much.
+
+## 📄 License
+
+[MIT](LICENSE) — Copyright (c) 2020–2026 Levi Araújo.
 
 Cosmarium began as an Electron file manager by Levi Araújo and was migrated to Tauri, React and TypeScript. If you fork this project, please keep the original copyright notice and license terms intact.

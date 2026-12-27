@@ -85,6 +85,16 @@
   color: var(--text);
 }
 
+.site-footer__sponsor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.site-footer__sponsor svg {
+  color: #e4668c;
+}
+
 .site-footer__bottom {
   display: flex;
   align-items: center;
