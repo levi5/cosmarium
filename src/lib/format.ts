@@ -46,6 +46,14 @@ export function sizeLabel(entry: FileEntry, folderSizes: Record<string, number>,
   return size === undefined ? '' : formatSize(size, language)
 }
 
+/** Lowercases and drops diacritics so "café" also matches a search for "cafe". */
+export function foldText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+}
+
 export function parentPath(path: string): string {
   const separator = path.includes('\\') ? '\\' : '/'
   return path.split(/[\\/]/).slice(0, -1).join(separator) || path

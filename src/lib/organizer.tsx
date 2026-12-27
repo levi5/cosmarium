@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import type { IconName } from '../components/base/Icon'
 import { STORAGE, type StorageKey, writeStorage } from '../constants/storage'
 import { activeSpace, type SpacePin, useSpaceStore } from '../stores/spaceStore'
 import { compileFilter, type SectionFilter } from './sectionFilter'
 
-export type Tag = { id: string; name: string; color: string; emoji: string }
+export type Tag = { id: string; name: string; color: string; emoji: string; icon?: IconName }
 export type QuickAccessItem = SpacePin
 export type TagSection = { id: string; name: string; tagIds: string[]; paths: string[]; filter?: SectionFilter }
 

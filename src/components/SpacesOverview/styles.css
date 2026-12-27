@@ -186,10 +186,9 @@
   border: 1px solid var(--line);
   border-radius: 8px;
 }
-.space-column__icons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
+.space-column__picker .icon-picker__icon {
+  width: 26px;
+  height: 26px;
 }
 .space-column__colors {
   display: flex;
@@ -214,10 +213,6 @@
 .space-column__color[aria-current='true'] {
   outline: 2px solid var(--text);
   outline-offset: 2px;
-}
-.space-column__icons .space-column__icon[aria-current='true'] {
-  background: var(--active);
-  color: var(--text);
 }
 .space-column__items {
   display: flex;

@@ -51,6 +51,23 @@
   border-color: var(--accent-line);
   background: var(--field-bg-focus);
 }
+.tag-dialog__icons {
+  min-width: 0;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+.tag-dialog__icons legend {
+  padding: 0 0 7px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.tag-chip__glyph {
+  display: inline-grid;
+  place-items: center;
+  line-height: 1;
+}
 .tag-dialog__existing {
   display: flex;
   flex-wrap: wrap;

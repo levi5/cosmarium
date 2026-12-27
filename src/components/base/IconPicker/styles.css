@@ -1,0 +1,98 @@
+.icon-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.icon-picker__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.icon-picker__search-icon {
+  position: absolute;
+  left: 10px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  pointer-events: none;
+}
+.icon-picker .icon-picker__search input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 0 28px 0 30px;
+  color: var(--text);
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  outline: 0;
+  appearance: none;
+  font-size: 12px;
+  font-family: inherit;
+}
+.icon-picker .icon-picker__search input::-webkit-search-cancel-button {
+  display: none;
+}
+.icon-picker .icon-picker__search input:focus-visible {
+  border-color: var(--accent-line);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.icon-picker__clear {
+  position: absolute;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.icon-picker__clear:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.icon-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(28px, 1fr));
+  gap: 2px;
+  max-height: 148px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.icon-picker__empty {
+  grid-column: 1 / -1;
+  padding: 6px 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.icon-picker__icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  line-height: 0;
+  cursor: pointer;
+}
+.icon-picker__icon:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.icon-picker__icon[aria-current='true'] {
+  color: var(--text);
+  background: var(--active, var(--selected));
+}
+.icon-picker__icon:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}

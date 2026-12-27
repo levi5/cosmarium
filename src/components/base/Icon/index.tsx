@@ -1,4 +1,57 @@
 import { Add16Regular } from '@fluentui/react-icons/svg/add'
+import { Airplane16Regular } from '@fluentui/react-icons/svg/airplane'
+import { AnimalDog16Regular } from '@fluentui/react-icons/svg/animal-dog'
+import { Apps16Regular } from '@fluentui/react-icons/svg/apps'
+import { Beaker16Regular } from '@fluentui/react-icons/svg/beaker'
+import { Book16Regular } from '@fluentui/react-icons/svg/book'
+import { Bookmark16Regular } from '@fluentui/react-icons/svg/bookmark'
+import { Bot16Regular } from '@fluentui/react-icons/svg/bot'
+import { Box16Regular } from '@fluentui/react-icons/svg/box'
+import { Briefcase16Regular } from '@fluentui/react-icons/svg/briefcase'
+import { Bug16Regular } from '@fluentui/react-icons/svg/bug'
+import { Building16Regular } from '@fluentui/react-icons/svg/building'
+import { Calendar16Regular } from '@fluentui/react-icons/svg/calendar'
+import { Camera16Regular } from '@fluentui/react-icons/svg/camera'
+import { Cart16Regular } from '@fluentui/react-icons/svg/cart'
+import { Chat16Regular } from '@fluentui/react-icons/svg/chat'
+import { ClipboardTask16Regular } from '@fluentui/react-icons/svg/clipboard-task'
+import { Cloud16Regular } from '@fluentui/react-icons/svg/cloud'
+import { Color16Regular } from '@fluentui/react-icons/svg/color'
+import { CompassNorthwest16Regular } from '@fluentui/react-icons/svg/compass-northwest'
+import { Cube16Regular } from '@fluentui/react-icons/svg/cube'
+import { Database16Regular } from '@fluentui/react-icons/svg/database'
+import { DrinkCoffee16Regular } from '@fluentui/react-icons/svg/drink-coffee'
+import { Earth16Regular } from '@fluentui/react-icons/svg/earth'
+import { Flag16Regular } from '@fluentui/react-icons/svg/flag'
+import { Flash16Regular } from '@fluentui/react-icons/svg/flash'
+import { Food16Regular } from '@fluentui/react-icons/svg/food'
+import { Games16Regular } from '@fluentui/react-icons/svg/games'
+import { Gift16Regular } from '@fluentui/react-icons/svg/gift'
+import { Globe16Regular } from '@fluentui/react-icons/svg/globe'
+import { Heart16Regular } from '@fluentui/react-icons/svg/heart'
+import { Key16Regular } from '@fluentui/react-icons/svg/key'
+import { Library16Regular } from '@fluentui/react-icons/svg/library'
+import { Lightbulb16Regular } from '@fluentui/react-icons/svg/lightbulb'
+import { Link16Regular } from '@fluentui/react-icons/svg/link'
+import { Mail16Regular } from '@fluentui/react-icons/svg/mail'
+import { Map16Regular } from '@fluentui/react-icons/svg/map'
+import { Money16Regular } from '@fluentui/react-icons/svg/money'
+import { Note16Regular } from '@fluentui/react-icons/svg/note'
+import { Notebook16Regular } from '@fluentui/react-icons/svg/notebook'
+import { People16Regular } from '@fluentui/react-icons/svg/people'
+import { Person16Regular } from '@fluentui/react-icons/svg/person'
+import { PuzzlePiece16Regular } from '@fluentui/react-icons/svg/puzzle-piece'
+import { Rocket16Regular } from '@fluentui/react-icons/svg/rocket'
+import { Server16Regular } from '@fluentui/react-icons/svg/server'
+import { Shield16Regular } from '@fluentui/react-icons/svg/shield'
+import { Sparkle16Regular } from '@fluentui/react-icons/svg/sparkle'
+import { TargetArrow16Regular } from '@fluentui/react-icons/svg/target-arrow'
+import { Timer16Regular } from '@fluentui/react-icons/svg/timer'
+import { Toolbox16Regular } from '@fluentui/react-icons/svg/toolbox'
+import { Trophy16Regular } from '@fluentui/react-icons/svg/trophy'
+import { Wallet16Regular } from '@fluentui/react-icons/svg/wallet'
+import { Wand16Regular } from '@fluentui/react-icons/svg/wand'
+import { Wrench16Regular } from '@fluentui/react-icons/svg/wrench'
 import { Archive16Regular } from '@fluentui/react-icons/svg/archive'
 import { ArrowDownload16Regular } from '@fluentui/react-icons/svg/arrow-download'
 import { ArrowEjectRegular } from '@fluentui/react-icons/svg/arrow-eject'
@@ -99,6 +152,59 @@ export type IconName =
   | 'pause'
   | 'play'
   | 'cancel'
+  | 'briefcase'
+  | 'heart'
+  | 'flag'
+  | 'bookmark'
+  | 'book'
+  | 'rocket'
+  | 'lightbulb'
+  | 'cloud'
+  | 'globe'
+  | 'database'
+  | 'server'
+  | 'palette'
+  | 'camera'
+  | 'mail'
+  | 'calendar'
+  | 'person'
+  | 'people'
+  | 'shield'
+  | 'key'
+  | 'wrench'
+  | 'beaker'
+  | 'money'
+  | 'wallet'
+  | 'cart'
+  | 'gift'
+  | 'food'
+  | 'airplane'
+  | 'building'
+  | 'library'
+  | 'games'
+  | 'bug'
+  | 'box'
+  | 'link'
+  | 'target'
+  | 'flash'
+  | 'dog'
+  | 'sparkle'
+  | 'trophy'
+  | 'task'
+  | 'note'
+  | 'notebook'
+  | 'cube'
+  | 'puzzle'
+  | 'wand'
+  | 'compass'
+  | 'map'
+  | 'earth'
+  | 'coffee'
+  | 'toolbox'
+  | 'apps'
+  | 'timer'
+  | 'bot'
+  | 'chat'
 
 const icons: Record<IconName, ElementType> = {
   search: Search16Regular,
@@ -149,7 +255,64 @@ const icons: Record<IconName, ElementType> = {
   eject: ArrowEjectRegular,
   pause: PauseRegular,
   play: PlayRegular,
-  cancel: DismissCircleRegular
+  cancel: DismissCircleRegular,
+  briefcase: Briefcase16Regular,
+  heart: Heart16Regular,
+  flag: Flag16Regular,
+  bookmark: Bookmark16Regular,
+  book: Book16Regular,
+  rocket: Rocket16Regular,
+  lightbulb: Lightbulb16Regular,
+  cloud: Cloud16Regular,
+  globe: Globe16Regular,
+  database: Database16Regular,
+  server: Server16Regular,
+  palette: Color16Regular,
+  camera: Camera16Regular,
+  mail: Mail16Regular,
+  calendar: Calendar16Regular,
+  person: Person16Regular,
+  people: People16Regular,
+  shield: Shield16Regular,
+  key: Key16Regular,
+  wrench: Wrench16Regular,
+  beaker: Beaker16Regular,
+  money: Money16Regular,
+  wallet: Wallet16Regular,
+  cart: Cart16Regular,
+  gift: Gift16Regular,
+  food: Food16Regular,
+  airplane: Airplane16Regular,
+  building: Building16Regular,
+  library: Library16Regular,
+  games: Games16Regular,
+  bug: Bug16Regular,
+  box: Box16Regular,
+  link: Link16Regular,
+  target: TargetArrow16Regular,
+  flash: Flash16Regular,
+  dog: AnimalDog16Regular,
+  sparkle: Sparkle16Regular,
+  trophy: Trophy16Regular,
+  task: ClipboardTask16Regular,
+  note: Note16Regular,
+  notebook: Notebook16Regular,
+  cube: Cube16Regular,
+  puzzle: PuzzlePiece16Regular,
+  wand: Wand16Regular,
+  compass: CompassNorthwest16Regular,
+  map: Map16Regular,
+  earth: Earth16Regular,
+  coffee: DrinkCoffee16Regular,
+  toolbox: Toolbox16Regular,
+  apps: Apps16Regular,
+  timer: Timer16Regular,
+  bot: Bot16Regular,
+  chat: Chat16Regular
+}
+
+export function isIconName(value: unknown): value is IconName {
+  return typeof value === 'string' && value in icons
 }
 
 export function Icon({ name, size = 14 }: { name: IconName; size?: number }) {

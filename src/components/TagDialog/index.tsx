@@ -4,9 +4,11 @@ import { createTranslator } from '../../lib/i18n'
 import type { Tag } from '../../lib/organizer'
 import { usePreferences } from '../../lib/preferences'
 import { Button } from '../base/Button'
-import { Icon } from '../base/Icon'
+import { type IconName, Icon } from '../base/Icon'
 import './styles.css'
 import { Dialog } from '../base/Dialog'
+import { IconPicker } from '../base/IconPicker'
+import { TagGlyph } from '../TagGlyph'
 
 type Labels = { create: string; edit: string; name: string; cancel: string; save: string; deleteTag: string; unassignTag: string; deleteTagConfirm: string }
 type Props = {
@@ -27,28 +29,32 @@ export function TagDialog({ tags, labels, onAssign, onUnassign, onDeleteTag, onC
   const [name, setName] = useState('')
   const [color, setColor] = useState<string>(TAG_COLORS[0])
   const [emoji, setEmoji] = useState<string>(TAG_EMOJIS[0])
+  const [icon, setIcon] = useState<IconName | null>(null)
   const isCustomColor = !(TAG_COLORS as readonly string[]).includes(color)
   const reset = () => {
     setEditingId(null)
     setName('')
     setColor(TAG_COLORS[0])
     setEmoji(TAG_EMOJIS[0])
+    setIcon(null)
   }
   const edit = (tag: Tag) => {
     setEditingId(tag.id)
     setName(tag.name)
     setColor(tag.color)
     setEmoji(tag.emoji)
+    setIcon(tag.icon ?? null)
   }
   const save = (event: FormEvent) => {
     event.preventDefault()
     if (!name.trim()) return
+    const draft = { name: name.trim(), color, emoji, icon: icon ?? undefined }
     if (editingId) {
-      onUpdate(editingId, { name: name.trim(), color, emoji })
+      onUpdate(editingId, draft)
       reset()
       return
     }
-    onCreate({ name: name.trim(), color, emoji })
+    onCreate(draft)
   }
   return (
     <Dialog backdropClass="tag-backdrop" dismissLabel={labels.cancel} onClose={onClose}>
@@ -68,7 +74,9 @@ export function TagDialog({ tags, labels, onAssign, onUnassign, onDeleteTag, onC
                 style={{ '--tag-color': editingId === tag.id ? color : tag.color } as React.CSSProperties}
               >
                 <button type="button" className="tag-chip__assign" onClick={() => onAssign(tag.id)}>
-                  <span>{editingId === tag.id ? emoji : tag.emoji}</span>
+                  <span className="tag-chip__glyph">
+                    <TagGlyph tag={editingId === tag.id ? { icon, emoji } : tag} />
+                  </span>
                   {editingId === tag.id ? name || tag.name : tag.name}
                 </button>
                 <button
@@ -107,7 +115,16 @@ export function TagDialog({ tags, labels, onAssign, onUnassign, onDeleteTag, onC
         <div className="tag-dialog__choices">
           <div>
             {TAG_EMOJIS.map((item) => (
-              <button type="button" key={item} className={emoji === item ? 'selected' : ''} onClick={() => setEmoji(item)} aria-label={item}>
+              <button
+                type="button"
+                key={item}
+                className={!icon && emoji === item ? 'selected' : ''}
+                onClick={() => {
+                  setEmoji(item)
+                  setIcon(null)
+                }}
+                aria-label={item}
+              >
                 {item}
               </button>
             ))}
@@ -134,6 +151,16 @@ export function TagDialog({ tags, labels, onAssign, onUnassign, onDeleteTag, onC
             </label>
           </div>
         </div>
+        <fieldset className="tag-dialog__icons">
+          <legend>{translateText('tagIcon')}</legend>
+          <IconPicker
+            value={icon}
+            searchLabel={translateText('searchIcon')}
+            noResultsLabel={translateText('noIconMatch')}
+            clearLabel={translateText('clearSearch')}
+            onSelect={(picked) => setIcon(picked === icon ? null : picked)}
+          />
+        </fieldset>
         <div className="tag-dialog__actions">
           <Button type="button" variant="ghost" onClick={() => (editingId ? reset() : onClose())}>
             {labels.cancel}

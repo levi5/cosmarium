@@ -18,11 +18,11 @@ const labels = {
 
 const tag: Tag = { id: 'tag-1', name: 'Fotos', color: TAG_COLORS[0], emoji: '📁' }
 
-const renderDialog = (handlers: { onCreate?: () => void; onUpdate?: (id: string, tag: Omit<Tag, 'id'>) => void } = {}) =>
+const renderDialog = (handlers: { onCreate?: () => void; onUpdate?: (id: string, tag: Omit<Tag, 'id'>) => void; tags?: Tag[] } = {}) =>
   render(
     <PreferencesProvider>
       <TagDialog
-        tags={[tag]}
+        tags={handlers.tags ?? [tag]}
         labels={labels}
         onAssign={vi.fn()}
         onUnassign={vi.fn()}
@@ -74,4 +74,22 @@ it('still creates a new tag when nothing is being edited', () => {
   fireEvent.click(screen.getByRole('button', { name: labels.save }))
 
   expect(onCreate).toHaveBeenCalledWith({ name: 'Trabalho', color: TAG_COLORS[1], emoji: expect.any(String) })
+})
+
+it('gives a tag an icon and drops it again when a symbol is picked', () => {
+  const onCreate = vi.fn()
+  const onUpdate = vi.fn()
+  renderDialog({ onCreate, onUpdate })
+
+  fireEvent.change(screen.getByPlaceholderText(labels.name), { target: { value: 'Trabalho' } })
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar ícone' }), { target: { value: 'maleta' } })
+  fireEvent.click(screen.getByRole('button', { name: 'briefcase' }))
+  fireEvent.click(screen.getByRole('button', { name: labels.save }))
+  expect(onCreate).toHaveBeenCalledWith({ name: 'Trabalho', color: TAG_COLORS[0], emoji: expect.any(String), icon: 'briefcase' })
+
+  fireEvent.click(screen.getByRole('button', { name: `${labels.edit}: ${tag.name}` }))
+  fireEvent.click(screen.getByRole('button', { name: 'briefcase' }))
+  fireEvent.click(screen.getByRole('button', { name: '✦' }))
+  fireEvent.click(screen.getByRole('button', { name: labels.save }))
+  expect(onUpdate).toHaveBeenCalledWith(tag.id, { name: tag.name, color: tag.color, emoji: '✦', icon: undefined })
 })

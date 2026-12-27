@@ -8,6 +8,7 @@ import type { FileEntry, FolderStats } from '../../types/explorer'
 import { Icon } from '../base/Icon'
 import { IconButton } from '../base/IconButton'
 import { FileIcon } from '../FileIcon'
+import { TagGlyph } from '../TagGlyph'
 import '../FileIcon/styles.css'
 import './styles.css'
 
@@ -186,7 +187,7 @@ export function DetailsPane({ entry, folderSizes, tags, language, folderLabel, f
                   <li key={tag.id} style={{ '--tag-color': tag.color } as React.CSSProperties}>
                     <i style={{ background: tag.color }} aria-hidden="true" />
                     <span>
-                      {tag.emoji} {tag.name}
+                      <TagGlyph tag={tag} /> {tag.name}
                     </span>
                     <button type="button" onClick={() => onUnassign(entry, tag.id)} aria-label={`${translateText('removeTag')}: ${tag.name}`}>
                       <Icon name="close" size={11} />

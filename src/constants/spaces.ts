@@ -1,6 +1,7 @@
 import type { IconName } from '../components/base/Icon'
+import { PICKABLE_ICONS } from './icons'
 
-export const SPACE_ICONS: IconName[] = ['folder', 'star', 'code', 'image', 'music', 'video', 'archive', 'tag', 'drive', 'home', 'clock', 'grid']
+export const SPACE_ICONS: IconName[] = PICKABLE_ICONS
 
 export const DEFAULT_SPACE_ICON: IconName = 'folder'
 
