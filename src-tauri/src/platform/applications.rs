@@ -36,6 +36,17 @@ fn compatible_apps(
     Ok((gio::AppInfo::all_for_type(&content_type), default))
 }
 
+#[cfg(target_os = "linux")]
+fn sort_applications(applications: &mut Vec<Application>) {
+    applications.sort_by(|a, b| {
+        a.name
+            .to_lowercase()
+            .cmp(&b.name.to_lowercase())
+            .then_with(|| a.id.cmp(&b.id))
+    });
+    applications.dedup_by(|a, b| a.id == b.id);
+}
+
 pub fn list_applications(path: &str) -> Result<Vec<Application>, String> {
     let path = validate_file(path)?;
     #[cfg(target_os = "linux")]
@@ -54,12 +65,7 @@ pub fn list_applications(path: &str) -> Result<Vec<Application>, String> {
                 })
             })
             .collect();
-        applications.sort_by(|a, b| {
-            b.is_default
-                .cmp(&a.is_default)
-                .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
-        });
-        applications.dedup_by(|a, b| a.id == b.id);
+        sort_applications(&mut applications);
         Ok(applications)
     }
     #[cfg(not(target_os = "linux"))]
@@ -93,6 +99,30 @@ pub fn open_with_application(path: &str, app_id: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "linux")]
+    fn app(id: &str, name: &str, is_default: bool) -> Application {
+        Application {
+            id: id.into(),
+            name: name.into(),
+            is_default,
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn orders_applications_by_name_and_drops_repeated_ids() {
+        let mut applications = vec![
+            app("zed.desktop", "Zed", false),
+            app("editor.desktop", "Text Editor", true),
+            app("editor.desktop", "Text Editor", true),
+            app("gimp.desktop", "gimp", false),
+        ];
+        sort_applications(&mut applications);
+        let names: Vec<_> = applications.iter().map(|item| item.name.as_str()).collect();
+        assert_eq!(names, ["gimp", "Text Editor", "Zed"]);
+        assert!(applications[1].is_default);
+    }
 
     #[test]
     fn rejects_missing_files_and_directories() {

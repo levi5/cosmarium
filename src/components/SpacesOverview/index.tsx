@@ -13,6 +13,7 @@ import { spaceLabel, spaceStyle } from '../../lib/spaces'
 import { filesystem } from '../../services/tauri/filesystem'
 import { type Space, type SpacePin, useSpaceStore } from '../../stores/spaceStore'
 import { Icon } from '../base/Icon'
+import { IconPicker } from '../base/IconPicker'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { PromptDialog } from '../PromptDialog'
 import './styles.css'
@@ -138,20 +139,14 @@ export function SpacesOverview() {
 
               {picking === space.id && (
                 <div className="space-column__picker">
-                  <div className="space-column__icons">
-                    {SPACE_ICONS.map((icon) => (
-                      <button
-                        type="button"
-                        key={icon}
-                        className="space-column__icon"
-                        aria-current={icon === space.icon}
-                        aria-label={icon}
-                        onClick={() => updateSpace(space.id, { icon })}
-                      >
-                        <Icon name={icon} size={15} />
-                      </button>
-                    ))}
-                  </div>
+                  <IconPicker
+                    icons={SPACE_ICONS}
+                    value={space.icon}
+                    searchLabel={translateText('searchIcon')}
+                    noResultsLabel={translateText('noIconMatch')}
+                    clearLabel={translateText('clearSearch')}
+                    onSelect={(icon) => updateSpace(space.id, { icon })}
+                  />
                   <div className="space-column__colors">
                     <button
                       type="button"

@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useVirtualList } from '../../hooks/useVirtualList'
 import { getDragPayload, isInternalDrag, markDropTarget } from '../../lib/dnd'
-import { createTranslator, type TranslationKey } from '../../lib/i18n'
+import { foldText } from '../../lib/format'
+import { createTranslator, type TranslationKey, type Translator } from '../../lib/i18n'
 import { manualPathsForSection, pathsForSection, type TagSection, useOrganizer } from '../../lib/organizer'
 import { usePreferences } from '../../lib/preferences'
 import { compileFilter, entryName, FILTER_MODES, type FilterMode } from '../../lib/sectionFilter'
 import { Button } from '../base/Button'
 import { Dialog } from '../base/Dialog'
 import { Icon } from '../base/Icon'
+import { MultiSelect } from '../base/MultiSelect'
 import '../TagDialog/styles.css'
 
 const FILTER_MODE_LABELS: Record<FilterMode, TranslationKey> = {
@@ -20,32 +23,219 @@ const FILTER_MODE_PLACEHOLDERS: Record<FilterMode, TranslationKey> = {
   regex: 'sectionFilterRegexHint'
 }
 
+const ROW_HEIGHT = 30
+const VIRTUALIZE_THRESHOLD = 40
+const NAVIGATION_KEYS = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'])
+const SEARCH_SECTIONS = 3
+const SEARCH_ITEMS = 50
+
 function sectionEmptyKey(section: TagSection): TranslationKey {
   if (section.tagIds.length === 0 && (section.paths ?? []).length === 0) return 'tagSectionPickTags'
   if (section.filter?.value.trim()) return 'tagSectionFilteredOut'
   return 'tagSectionEmpty'
 }
 
+type RowProps = {
+  section: TagSection
+  paths: string[]
+  manual: Set<string>
+  total: number
+  collapsed: boolean
+  dropping: boolean
+  t: Translator
+  onToggle: (id: string) => void
+  onEdit: (section: TagSection) => void
+  onOpen: (path: string) => void
+  onRemove: (sectionId: string, path: string) => void
+  onDrop: (sectionId: string, paths: string[]) => void
+  onDropTarget: (id: string, leaving?: boolean) => void
+}
+
+const SectionRow = memo(function SectionRow({
+  section,
+  paths,
+  manual,
+  total,
+  collapsed,
+  dropping,
+  t,
+  onToggle,
+  onEdit,
+  onOpen,
+  onRemove,
+  onDrop,
+  onDropTarget
+}: RowProps) {
+  const windowed = !collapsed && paths.length > VIRTUALIZE_THRESHOLD
+  const { window: range, scrollRef, onScroll } = useVirtualList({ count: paths.length, itemHeight: ROW_HEIGHT, enabled: windowed })
+  const visible = windowed ? paths.slice(range.start, range.start + range.count) : paths
+  const count = paths.length === total ? String(total) : `${paths.length}/${total}`
+  const pendingFocus = useRef<number | null>(null)
+
+  useEffect(() => {
+    const index = pendingFocus.current
+    if (index === null) return
+    const node = scrollRef.current?.querySelector<HTMLElement>(`[data-row-index="${index}"] .nav-item`)
+    if (!node) return
+    pendingFocus.current = null
+    node.focus()
+  })
+
+  const navigate = (event: React.KeyboardEvent) => {
+    if (!windowed || !NAVIGATION_KEYS.has(event.key)) return
+    const element = scrollRef.current
+    const row = (event.target as HTMLElement).closest<HTMLElement>('[data-row-index]')
+    if (!element || !row) return
+    const current = Number(row.dataset.rowIndex)
+    const page = Math.max(1, Math.floor(element.clientHeight / ROW_HEIGHT) - 1)
+    const moves: Record<string, number> = {
+      ArrowDown: current + 1,
+      ArrowUp: current - 1,
+      PageDown: current + page,
+      PageUp: current - page,
+      Home: 0,
+      End: paths.length - 1
+    }
+    const next = Math.max(0, Math.min(paths.length - 1, moves[event.key]))
+    if (next === current) return
+    event.preventDefault()
+    const top = next * ROW_HEIGHT
+    element.scrollTop = top < element.scrollTop ? top : Math.max(element.scrollTop, top + ROW_HEIGHT - element.clientHeight)
+    onScroll()
+    const node = element.querySelector<HTMLElement>(`[data-row-index="${next}"] .nav-item`)
+    if (node) node.focus()
+    else pendingFocus.current = next
+  }
+
+  return (
+    <div className="nav-section">
+      <div className={`nav-section-header ${dropping ? 'is-drop-target' : ''}`}>
+        <button
+          type="button"
+          className="nav-heading"
+          aria-expanded={!collapsed}
+          title={section.name}
+          data-native-drop-section={section.id}
+          onClick={() => onToggle(section.id)}
+          onDragOver={(event) => {
+            if (!isInternalDrag(event)) return
+            event.preventDefault()
+            markDropTarget(event, true)
+            onDropTarget(section.id)
+          }}
+          onDragLeave={() => onDropTarget(section.id, true)}
+          onDrop={(event) => {
+            const payload = getDragPayload(event)
+            onDropTarget(section.id, true)
+            if (!payload) return
+            event.preventDefault()
+            event.stopPropagation()
+            onDrop(section.id, payload.paths)
+          }}
+        >
+          <span className="nav-heading__label">
+            {section.name} ({count})
+          </span>
+          <Icon name="chevronDown" size={12} />
+        </button>
+        <button type="button" className="nav-section-edit" aria-label={`${t('editTagSection')}: ${section.name}`} onClick={() => onEdit(section)}>
+          <Icon name="settings" size={14} />
+        </button>
+      </div>
+      {!collapsed && (
+        <div ref={scrollRef} className={`nav-section__items ${windowed ? 'nav-section__items--windowed' : ''}`} onScroll={windowed ? onScroll : undefined}>
+          {paths.length === 0 && <p className="nav-section-empty">{t(sectionEmptyKey(section))}</p>}
+          {range.paddingTop > 0 && <div className="nav-section__spacer" style={{ height: range.paddingTop }} aria-hidden="true" />}
+          {visible.map((path, index) => (
+            <div className="nav-item-row" key={path} data-row-index={range.start + index}>
+              <button type="button" className="nav-item" title={path} onClick={() => onOpen(path)} onKeyDown={navigate}>
+                <span className="nav-icon">
+                  <Icon name={manual.has(path) ? 'pin' : 'tag'} size={16} />
+                </span>
+                <span className="nav-item__label">{entryName(path)}</span>
+              </button>
+              {manual.has(path) && (
+                <button
+                  type="button"
+                  className="nav-item-action"
+                  aria-label={`${t('removeFromSection')}: ${entryName(path)}`}
+                  title={t('removeFromSection')}
+                  onClick={() => onRemove(section.id, path)}
+                >
+                  <Icon name="close" size={12} />
+                </button>
+              )}
+            </div>
+          ))}
+          {range.paddingBottom > 0 && <div className="nav-section__spacer" style={{ height: range.paddingBottom }} aria-hidden="true" />}
+        </div>
+      )}
+    </div>
+  )
+})
+
 export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
   const { language } = usePreferences()
   const t = useMemo(() => createTranslator(language), [language])
-  const { tags, tagSections, taggedPaths, saveTagSection, removeTagSection, addToSection, removeFromSection } = useOrganizer()
+  const { tags, tagSections, tagIndex, activeSpaceId, saveTagSection, removeTagSection, addToSection, removeFromSection } = useOrganizer()
   const [editing, setEditing] = useState<Partial<TagSection> | null>(null)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [dropSection, setDropSection] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
   const filterBroken = Boolean(editing?.filter?.value.trim()) && compileFilter(editing?.filter) === null
   const [draft, setDraft] = useState<string | null>(null)
   const draftRef = useRef<HTMLInputElement>(null)
   const closed = useRef(false)
 
   const drafting = draft !== null
+  const needle = foldText(query.trim())
   const resolved = useMemo(
-    () => tagSections.map((section) => ({ section, paths: pathsForSection(section, taggedPaths), manual: manualPathsForSection(section, taggedPaths) })),
-    [tagSections, taggedPaths]
+    () => tagSections.map((section) => ({ section, paths: pathsForSection(section, tagIndex), manual: manualPathsForSection(section, tagIndex) })),
+    [tagSections, tagIndex]
   )
+  const folded = useRef(new Map<string, string>())
+  const matching = useMemo(() => {
+    if (!needle) return resolved.map((entry) => ({ ...entry, matched: entry.paths }))
+    const cache = folded.current
+    const foldName = (path: string) => {
+      const hit = cache.get(path)
+      if (hit !== undefined) return hit
+      const value = foldText(entryName(path))
+      cache.set(path, value)
+      return value
+    }
+    return resolved
+      .map((entry) => {
+        const nameHit = foldText(entry.section.name).includes(needle)
+        const matched = nameHit ? entry.paths : entry.paths.filter((path) => foldName(path).includes(needle))
+        return { ...entry, matched, nameHit }
+      })
+      .filter((entry) => entry.nameHit || entry.matched.length > 0)
+  }, [resolved, needle])
+  const items = useMemo(() => resolved.reduce((sum, entry) => sum + entry.paths.length, 0), [resolved])
+  const searchable = tagSections.length >= SEARCH_SECTIONS || items > SEARCH_ITEMS
+
+  const collapsedRef = useRef(collapsed)
+  collapsedRef.current = collapsed
+  const beforeSearch = useRef<Record<string, boolean> | null>(null)
+
   useEffect(() => {
     if (drafting) draftRef.current?.focus()
   }, [drafting])
+
+  useEffect(() => {
+    if (needle) {
+      if (!beforeSearch.current) {
+        beforeSearch.current = collapsedRef.current
+        setCollapsed({})
+      }
+      return
+    }
+    if (beforeSearch.current) {
+      setCollapsed(beforeSearch.current)
+      beforeSearch.current = null
+    }
+  }, [needle])
 
   const startDraft = () => {
     closed.current = false
@@ -58,6 +248,22 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
     if (save && name) saveTagSection({ name, tagIds: [] })
     setDraft(null)
   }
+
+  const toggleSection = useCallback((id: string) => setCollapsed((current) => ({ ...current, [id]: !current[id] })), [])
+  const dropOnSection = useCallback(
+    (sectionId: string, paths: string[]) => {
+      addToSection(sectionId, paths)
+      setCollapsed((current) => ({ ...current, [sectionId]: false }))
+    },
+    [addToSection]
+  )
+  const markDrop = useCallback(
+    (id: string, leaving?: boolean) => setDropSection((current) => (leaving ? (current === id ? null : current) : current === id ? current : id)),
+    []
+  )
+  const edit = useCallback((section: TagSection) => setEditing(section), [])
+
+  const tagOptions = useMemo(() => tags.map((tag) => ({ id: tag.id, label: tag.name, icon: tag.icon, emoji: tag.emoji, color: tag.color })), [tags])
 
   return (
     <>
@@ -96,72 +302,52 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
           />
         </div>
       )}
-      {resolved.map(({ section, paths, manual }) => {
-        return (
-          <div className="nav-section" key={section.id}>
-            <div className={`nav-section-header ${dropSection === section.id ? 'is-drop-target' : ''}`}>
-              <button
-                type="button"
-                className="nav-heading"
-                aria-expanded={!collapsed[section.id]}
-                title={section.name}
-                data-native-drop-section={section.id}
-                onClick={() => setCollapsed((current) => ({ ...current, [section.id]: !current[section.id] }))}
-                onDragOver={(event) => {
-                  if (!isInternalDrag(event)) return
-                  event.preventDefault()
-                  markDropTarget(event, true)
-                  if (dropSection !== section.id) setDropSection(section.id)
-                }}
-                onDragLeave={() => setDropSection((current) => (current === section.id ? null : current))}
-                onDrop={(event) => {
-                  const payload = getDragPayload(event)
-                  setDropSection(null)
-                  if (!payload) return
-                  event.preventDefault()
-                  event.stopPropagation()
-                  addToSection(section.id, payload.paths)
-                  setCollapsed((current) => ({ ...current, [section.id]: false }))
-                }}
-              >
-                <span className="nav-heading__label">
-                  {section.name} ({paths.length})
-                </span>
-                <Icon name="chevronDown" size={12} />
-              </button>
-              <button type="button" className="nav-section-edit" aria-label={`${t('editTagSection')}: ${section.name}`} onClick={() => setEditing(section)}>
-                <Icon name="settings" size={14} />
-              </button>
-            </div>
-            {!collapsed[section.id] && (
-              <div className="nav-section__items">
-                {paths.length === 0 && <p className="nav-section-empty">{t(sectionEmptyKey(section))}</p>}
-                {paths.map((path) => (
-                  <div className="nav-item-row" key={path}>
-                    <button type="button" className="nav-item" title={path} onClick={() => onOpen(path)}>
-                      <span className="nav-icon">
-                        <Icon name={manual.has(path) ? 'pin' : 'tag'} size={16} />
-                      </span>
-                      <span className="nav-item__label">{entryName(path)}</span>
-                    </button>
-                    {manual.has(path) && (
-                      <button
-                        type="button"
-                        className="nav-item-action"
-                        aria-label={`${t('removeFromSection')}: ${entryName(path)}`}
-                        title={t('removeFromSection')}
-                        onClick={() => removeFromSection(section.id, path)}
-                      >
-                        <Icon name="close" size={12} />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )
-      })}
+      {searchable && (
+        <div className="nav-section-search">
+          <span className="nav-section-search__icon" aria-hidden="true">
+            <Icon name="search" size={13} />
+          </span>
+          <input
+            type="search"
+            aria-label={t('searchSections')}
+            placeholder={t('searchSections')}
+            maxLength={80}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && query) {
+                event.preventDefault()
+                event.stopPropagation()
+                setQuery('')
+              }
+            }}
+          />
+          {query && (
+            <button type="button" className="nav-section-search__clear" aria-label={t('clearSearch')} title={t('clearSearch')} onClick={() => setQuery('')}>
+              <Icon name="close" size={11} />
+            </button>
+          )}
+        </div>
+      )}
+      {needle && matching.length === 0 && <p className="nav-section-empty nav-section-empty--search">{t('sectionsNoMatch')}</p>}
+      {matching.map(({ section, matched, manual, paths }) => (
+        <SectionRow
+          key={section.id}
+          section={section}
+          paths={matched}
+          manual={manual}
+          total={paths.length}
+          collapsed={Boolean(collapsed[section.id])}
+          dropping={dropSection === section.id}
+          t={t}
+          onToggle={toggleSection}
+          onEdit={edit}
+          onOpen={onOpen}
+          onRemove={removeFromSection}
+          onDrop={dropOnSection}
+          onDropTarget={markDrop}
+        />
+      ))}
       {editing && (
         <Dialog backdropClass="tag-backdrop" dismissLabel={t(editing.id ? 'editTagSection' : 'addTagSection')} onClose={() => setEditing(null)}>
           <form
@@ -169,7 +355,7 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
             onSubmit={(event) => {
               event.preventDefault()
               if (!editing.name?.trim() || filterBroken) return
-              saveTagSection({ ...editing, name: editing.name, tagIds: editing.tagIds || [] })
+              saveTagSection({ ...editing, name: editing.name, tagIds: editing.tagIds || [], spaceId: editing.spaceId })
               setEditing(null)
             }}
           >
@@ -239,6 +425,27 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
                 </p>
               )}
             </fieldset>
+            <fieldset className="tag-section-filter tag-section-scope">
+              <legend>
+                <span className="tag-section-legend__icon" aria-hidden="true">
+                  <Icon name="grid" size={13} />
+                </span>
+                {t('sectionScope')}
+              </legend>
+              <span className="tag-section-select tag-section-select--wide">
+                <select
+                  aria-label={t('sectionScope')}
+                  value={editing.spaceId ? 'space' : 'all'}
+                  onChange={(event) => setEditing({ ...editing, spaceId: event.target.value === 'all' ? undefined : activeSpaceId })}
+                >
+                  <option value="space">{t('sectionScopeSpace')}</option>
+                  <option value="all">{t('sectionScopeAll')}</option>
+                </select>
+                <span className="tag-section-select__arrow" aria-hidden="true">
+                  <Icon name="chevronDown" size={13} />
+                </span>
+              </span>
+            </fieldset>
             <fieldset className="tag-section-options">
               <legend>
                 <span className="tag-section-legend__icon" aria-hidden="true">
@@ -246,30 +453,16 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
                 </span>
                 {t('tagsTitle')}
               </legend>
-              <div className="tag-section-options__list">
-                {tags.length === 0 && <p>{t('tagSectionNoTags')}</p>}
-                {tags.map((tag) => (
-                  <label key={tag.id}>
-                    <input
-                      type="checkbox"
-                      checked={editing.tagIds?.includes(tag.id) || false}
-                      onChange={(event) =>
-                        setEditing({
-                          ...editing,
-                          tagIds: event.target.checked ? [...(editing.tagIds || []), tag.id] : editing.tagIds?.filter((id) => id !== tag.id)
-                        })
-                      }
-                    />
-                    <span className="tag-section-check" aria-hidden="true">
-                      <Icon name="check" size={12} />
-                    </span>
-                    <span className="tag-section-emoji" style={{ color: tag.color }}>
-                      {tag.emoji}
-                    </span>
-                    <span className="tag-section-name">{tag.name}</span>
-                  </label>
-                ))}
-              </div>
+              <MultiSelect
+                options={tagOptions}
+                selected={editing.tagIds || []}
+                onChange={(tagIds) => setEditing({ ...editing, tagIds })}
+                searchLabel={t('searchTags')}
+                clearLabel={t('clearSearch')}
+                removeLabel={t('unselectTag')}
+                emptyLabel={t('tagSectionNoTags')}
+                noResultsLabel={t('tagSectionNoTagMatch')}
+              />
             </fieldset>
             <div className="tag-dialog__actions tag-section-actions">
               {editing.id && (

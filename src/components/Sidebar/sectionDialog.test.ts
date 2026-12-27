@@ -6,6 +6,7 @@ const stylesheets = [
   'src/global/reset.css',
   'src/components/base/Button/styles.css',
   'src/components/TagDialog/styles.css',
+  'src/components/base/MultiSelect/styles.css',
   'src/components/Sidebar/styles.css'
 ]
 const TRANSPARENT = 'rgba(0, 0, 0, 0)'
@@ -26,7 +27,10 @@ beforeEach(() => {
           <input id="filter" />
         </div>
       </fieldset>
-      <fieldset class="tag-section-options"><legend></legend><div class="tag-section-options__list"></div></fieldset>
+      <fieldset class="tag-section-options">
+        <legend></legend>
+        <div class="multiselect"><div class="multiselect__search"><input id="tagSearch" type="search" /></div><div class="multiselect__list"></div></div>
+      </fieldset>
       <div class="tag-dialog__actions tag-section-actions">
         <button class="button button--secondary tag-section-actions__remove" id="remove"></button>
         <button class="button button--secondary" id="cancel"></button>
@@ -74,15 +78,24 @@ it('keeps the dialog buttons readable against the dialog background', () => {
 
 it('keeps the tag rows at the same text size as the fields', () => {
   document
-    .querySelector('.tag-section-options__list')
-    ?.insertAdjacentHTML('beforeend', '<label id="row"><span class="tag-section-emoji"></span><span class="tag-section-name">Trabalho</span></label>')
+    .querySelector('.multiselect__list')
+    ?.insertAdjacentHTML(
+      'beforeend',
+      '<label id="row" class="multiselect__option"><span class="multiselect__glyph"></span><span class="multiselect__label">Trabalho</span></label>'
+    )
   expect(pick('row').fontSize).toBe('13px')
-  expect(getComputedStyle(document.querySelector('.tag-section-name') as HTMLElement).fontSize).toBe('13px')
+  expect(getComputedStyle(document.querySelector('.multiselect__label') as HTMLElement).fontSize).toBe('13px')
   expect(pick('name').fontSize).toBe('13px')
 })
 
+it('keeps the tag search field inside the dialog field sizing', () => {
+  expect(pick('tagSearch').height).toBe('32px')
+  expect(pick('tagSearch').borderRadius).toBe('8px')
+  expect(pick('tagSearch').fontSize).toBe('13px')
+})
+
 it('frames the tag list as one scrollable box instead of loose rows', () => {
-  const list = getComputedStyle(document.querySelector('.tag-section-options__list') as HTMLElement)
+  const list = getComputedStyle(document.querySelector('.multiselect__list') as HTMLElement)
   expect(list.borderTopWidth).toBe('1px')
   expect(list.borderRadius).toBe('8px')
   expect(list.padding).toBe('10px')

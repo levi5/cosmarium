@@ -5,6 +5,7 @@ import type { Tag } from '../../lib/organizer'
 import type { FileEntry } from '../../types/explorer'
 import { Icon } from '../base/Icon'
 import { FileIcon } from '../FileIcon'
+import { TagGlyph, tagTextLabel } from '../TagGlyph'
 import { InlineRename, type InlineRenameState } from './InlineRename'
 
 export type RowHandlers = {
@@ -51,7 +52,7 @@ function TagDots({ tags }: { tags: Tag[] }) {
   return (
     <span className="file-tagdots">
       {tags.map((tag) => (
-        <i key={tag.id} title={`${tag.emoji} ${tag.name}`} style={{ background: tag.color }} />
+        <i key={tag.id} title={tagTextLabel(tag)} style={{ background: tag.color }} />
       ))}
     </span>
   )
@@ -129,7 +130,7 @@ function FileRowView({
           !isCompact &&
           tags.map((tag) => (
             <span key={tag.id} className="file-tag" style={{ '--tag-color': tag.color } as React.CSSProperties}>
-              {tag.emoji} {tag.name}
+              <TagGlyph tag={tag} /> {tag.name}
               <button
                 type="button"
                 className="file-tag__remove"

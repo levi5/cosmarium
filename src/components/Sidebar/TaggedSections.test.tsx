@@ -1,11 +1,14 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { DragEvent } from 'react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { STORAGE } from '../../constants/storage'
 import { clearDragPayload, setDragPayload } from '../../lib/dnd'
 import { OrganizerProvider } from '../../lib/organizer'
 import { PreferencesProvider } from '../../lib/preferences'
+import { initialSpaces, useSpaceStore } from '../../stores/spaceStore'
 import { TaggedSections } from './TaggedSections'
+
+beforeEach(() => useSpaceStore.setState(initialSpaces()))
 
 afterEach(() => {
   cleanup()
@@ -103,6 +106,137 @@ it('discards the inline draft on Escape and ignores a blank name', () => {
   fireEvent.blur(screen.getByRole('textbox', { name: 'Nome da seção' }))
   expect(JSON.parse(localStorage.getItem(STORAGE.tagSections) || '[]')).toEqual([])
   expect(screen.getByRole('button', { name: 'Adicionar seção' })).toBeTruthy()
+})
+
+it('filters sections and their items with the inline search', () => {
+  localStorage.setItem(
+    STORAGE.tagSections,
+    JSON.stringify([
+      { id: 'docs', name: 'Projetos', tagIds: [], paths: ['/docs/relatório.pdf', '/docs/notes.txt'] },
+      { id: 'media', name: 'Mídia', tagIds: [], paths: ['/media/clip.mp4'] },
+      { id: 'misc', name: 'Outros', tagIds: [], paths: ['/misc/readme.md'] }
+    ])
+  )
+  renderSections()
+  const search = screen.getByRole('searchbox', { name: 'Buscar nas seções' })
+
+  fireEvent.change(search, { target: { value: 'relatorio' } })
+  expect(screen.getByRole('button', { name: 'relatório.pdf' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'notes.txt' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /Mídia/ })).toBeNull()
+
+  fireEvent.change(search, { target: { value: 'midia' } })
+  expect(screen.getByRole('button', { name: 'clip.mp4' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Projetos/ })).toBeNull()
+
+  fireEvent.change(search, { target: { value: 'nada' } })
+  expect(screen.getByText('Nenhuma seção ou item corresponde à busca.')).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Limpar pesquisa' }))
+  expect(screen.getByRole('button', { name: 'notes.txt' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Mídia (1)' })).toBeTruthy()
+})
+
+it('hides the inline search while there are only a couple of sections', () => {
+  localStorage.setItem(
+    STORAGE.tagSections,
+    JSON.stringify([
+      { id: 'docs', name: 'Projetos', tagIds: [], paths: [] },
+      { id: 'media', name: 'Mídia', tagIds: [], paths: [] }
+    ])
+  )
+  renderSections()
+  expect(screen.queryByRole('searchbox')).toBeNull()
+})
+
+it('renders only a window of a long section and follows its scroll', () => {
+  const paths = Array.from({ length: 120 }, (_, index) => `/docs/file-${String(index).padStart(3, '0')}.txt`)
+  localStorage.setItem(STORAGE.tagSections, JSON.stringify([{ id: 'docs', name: 'Projetos', tagIds: [], paths }]))
+  renderSections()
+  expect(screen.getByRole('button', { name: 'Projetos (120)' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'file-000.txt' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'file-100.txt' })).toBeNull()
+
+  const list = document.querySelector('.nav-section__items--windowed') as HTMLElement
+  expect(list).toBeTruthy()
+  Object.defineProperty(list, 'scrollTop', { value: 3600, writable: true, configurable: true })
+  fireEvent.scroll(list)
+  expect(screen.getByRole('button', { name: 'file-119.txt' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'file-000.txt' })).toBeNull()
+})
+
+it('reaches items outside the rendered window with the keyboard', () => {
+  const paths = Array.from({ length: 120 }, (_, index) => `/docs/file-${String(index).padStart(3, '0')}.txt`)
+  localStorage.setItem(STORAGE.tagSections, JSON.stringify([{ id: 'docs', name: 'Projetos', tagIds: [], paths }]))
+  renderSections()
+  const list = document.querySelector('.nav-section__items--windowed') as HTMLElement
+  Object.defineProperty(list, 'scrollTop', { value: 0, writable: true, configurable: true })
+
+  const first = screen.getByRole('button', { name: 'file-000.txt' })
+  first.focus()
+  fireEvent.keyDown(first, { key: 'ArrowDown' })
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'file-001.txt' }))
+
+  fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'End' })
+  const last = screen.getByRole('button', { name: 'file-119.txt' })
+  expect(document.activeElement).toBe(last)
+  expect(screen.queryByRole('button', { name: 'file-000.txt' })).toBeNull()
+
+  fireEvent.keyDown(last, { key: 'Home' })
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'file-000.txt' }))
+})
+
+it('keeps the section toggle working during a search and restores the collapsed state', () => {
+  localStorage.setItem(
+    STORAGE.tagSections,
+    JSON.stringify([
+      { id: 'docs', name: 'Projetos', tagIds: [], paths: ['/docs/notes.txt'] },
+      { id: 'media', name: 'Mídia', tagIds: [], paths: ['/media/clip.mp4'] },
+      { id: 'misc', name: 'Outros', tagIds: [], paths: ['/misc/readme.md'] }
+    ])
+  )
+  renderSections()
+  fireEvent.click(sectionHeading('Projetos (1)'))
+  expect(screen.queryByRole('button', { name: 'notes.txt' })).toBeNull()
+
+  const search = screen.getByRole('searchbox', { name: 'Buscar nas seções' })
+  fireEvent.change(search, { target: { value: 'notes' } })
+  const heading = sectionHeading('Projetos (1)')
+  expect(heading.getAttribute('aria-expanded')).toBe('true')
+  expect(screen.getByRole('button', { name: 'notes.txt' })).toBeTruthy()
+
+  fireEvent.click(heading)
+  expect(sectionHeading('Projetos (1)').getAttribute('aria-expanded')).toBe('false')
+  expect(screen.queryByRole('button', { name: 'notes.txt' })).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Limpar pesquisa' }))
+  expect(sectionHeading('Projetos (1)').getAttribute('aria-expanded')).toBe('false')
+  expect(screen.getByRole('button', { name: 'Mídia (1)' })).toBeTruthy()
+})
+
+it('keeps a new section in the active space and can widen it to every space', () => {
+  useSpaceStore.setState(initialSpaces())
+  const firstSpace = useSpaceStore.getState().activeId
+  renderSections()
+  fireEvent.click(screen.getByRole('button', { name: 'Adicionar seção' }))
+  const draft = screen.getByRole('textbox', { name: 'Nome da seção' })
+  fireEvent.change(draft, { target: { value: 'Projetos' } })
+  fireEvent.keyDown(draft, { key: 'Enter' })
+  expect(JSON.parse(localStorage.getItem(STORAGE.tagSections) || '[]')[0].spaceId).toBe(firstSpace)
+
+  act(() => {
+    useSpaceStore.getState().addSpace()
+  })
+  expect(screen.queryByRole('button', { name: /Projetos/ })).toBeNull()
+
+  act(() => useSpaceStore.getState().setActive(firstSpace))
+  fireEvent.click(screen.getByRole('button', { name: 'Editar seção: Projetos' }))
+  fireEvent.change(screen.getByRole('combobox', { name: 'Onde exibir' }), { target: { value: 'all' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect(JSON.parse(localStorage.getItem(STORAGE.tagSections) || '[]')[0].spaceId).toBeUndefined()
+
+  act(() => useSpaceStore.getState().cycle(1))
+  expect(screen.getByRole('button', { name: 'Projetos (0)' })).toBeTruthy()
 })
 
 it('creates a section from selected tags, opens its items and edits or removes only the section', () => {

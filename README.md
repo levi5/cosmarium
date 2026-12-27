@@ -82,10 +82,11 @@ web/            GitHub Pages site built with React and Vite
 - Recycle bin with restore and empty
 - Undo for destructive operations
 - Pinned quick access and custom shortcuts
-- Spaces that group pinned folders and files into switchable sets, each with an icon and one of six colours, reorderable, with `Ctrl+1` to `Ctrl+9` to jump straight to one. Pinned files open in their application, and pins follow the entries they point to when those are renamed or moved.
+- Spaces that group pinned folders and files into switchable sets, each with a searchable icon from a 67-icon set and one of six colours, reorderable, with `Ctrl+1` to `Ctrl+9` to jump straight to one. Pinned files open in their application, and pins follow the entries they point to when those are renamed or moved.
 - Tabbed browsing
 - Drag and drop to move entries between folders
-- Colored tags on files and folders
+- Colored tags on files and folders, each with a colour and either an icon from the shared icon set or one of the legacy symbols. Tag lists are searchable by name, accents included.
+- Sidebar sections that gather items by tag, by hand-dropped paths and by a text, wildcard or regex filter. A section belongs to the space that created it and can be widened to every space. The sections are searchable inline, by section name or item name, and long sections grow fifty items at a time.
 - Filesystem watching for live refresh
 - Live folder size and item counts
 - Dual-pane browsing with independent navigation and transfers between panes

@@ -28,7 +28,7 @@ const pt = {
     secondary: 'Ver no GitHub',
     meta: ['Windows', 'Linux', 'Tauri + Rust', 'Licença MIT'],
     previewAlt:
-      'Prévia da interface do Cosmarium: abas, barra lateral de acesso rápido, lista de arquivos e painel de detalhes.'
+      'Prévia da interface do Cosmarium: abas, barra lateral com seções por etiqueta, lista de arquivos e painel de detalhes.'
   },
   preview: {
     demoNote: 'Demonstração com pastas e nomes fictícios.'
@@ -69,11 +69,15 @@ const pt = {
       },
       {
         title: 'Tags e acesso rápido',
-        text: 'Marque arquivos com cores, fixe pastas e crie atalhos para o que você abre todo dia.'
+        text: 'Marque arquivos com cor e ícone próprios, fixe pastas e crie atalhos para o que você abre todo dia.'
+      },
+      {
+        title: 'Seções por etiqueta',
+        text: 'Monte seções na barra lateral a partir das suas etiquetas, filtre por texto, glob ou regex e busque dentro delas mesmo com milhares de itens.'
       },
       {
         title: 'Espaços de trabalho',
-        text: 'Separe o que você fixou em espaços com cor e ícone próprios e alterne entre eles com Ctrl+1 a Ctrl+9.'
+        text: 'Separe pastas fixadas e seções em espaços com cor e ícone próprios — cada seção vale só no espaço dela ou em todos — e alterne com Ctrl+1 a Ctrl+9.'
       },
       {
         title: 'Pendrive com segurança',
@@ -200,7 +204,7 @@ const en: typeof pt = {
     secondary: 'View on GitHub',
     meta: ['Windows', 'Linux', 'Tauri + Rust', 'MIT license'],
     previewAlt:
-      'Preview of the Cosmarium interface: tabs, quick access sidebar, file list and details pane.'
+      'Preview of the Cosmarium interface: tabs, a sidebar with tag-driven sections, file list and details pane.'
   },
   preview: {
     demoNote: 'Demo with fictional folders and names.'
@@ -241,11 +245,15 @@ const en: typeof pt = {
       },
       {
         title: 'Tags and quick access',
-        text: 'Color-code files, pin folders and create shortcuts for what you open every day.'
+        text: 'Give files their own colour and icon, pin folders and create shortcuts for what you open every day.'
+      },
+      {
+        title: 'Tag-driven sections',
+        text: 'Build sidebar sections from your tags, narrow them with text, glob or regex filters and search inside them, even with thousands of items.'
       },
       {
         title: 'Switchable spaces',
-        text: 'Split what you pinned into spaces with their own colour and icon, and jump between them with Ctrl+1 to Ctrl+9.'
+        text: 'Split pinned folders and sections into spaces with their own colour and icon — each section lives in one space or in all of them — and jump between them with Ctrl+1 to Ctrl+9.'
       },
       {
         title: 'Safe to unplug',
