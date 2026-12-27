@@ -165,6 +165,27 @@ it('renders only a window of a long section and follows its scroll', () => {
   expect(screen.queryByRole('button', { name: 'file-000.txt' })).toBeNull()
 })
 
+it('reaches items outside the rendered window with the keyboard', () => {
+  const paths = Array.from({ length: 120 }, (_, index) => `/docs/file-${String(index).padStart(3, '0')}.txt`)
+  localStorage.setItem(STORAGE.tagSections, JSON.stringify([{ id: 'docs', name: 'Projetos', tagIds: [], paths }]))
+  renderSections()
+  const list = document.querySelector('.nav-section__items--windowed') as HTMLElement
+  Object.defineProperty(list, 'scrollTop', { value: 0, writable: true, configurable: true })
+
+  const first = screen.getByRole('button', { name: 'file-000.txt' })
+  first.focus()
+  fireEvent.keyDown(first, { key: 'ArrowDown' })
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'file-001.txt' }))
+
+  fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'End' })
+  const last = screen.getByRole('button', { name: 'file-119.txt' })
+  expect(document.activeElement).toBe(last)
+  expect(screen.queryByRole('button', { name: 'file-000.txt' })).toBeNull()
+
+  fireEvent.keyDown(last, { key: 'Home' })
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'file-000.txt' }))
+})
+
 it('keeps the section toggle working during a search and restores the collapsed state', () => {
   localStorage.setItem(
     STORAGE.tagSections,

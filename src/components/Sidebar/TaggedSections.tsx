@@ -25,6 +25,7 @@ const FILTER_MODE_PLACEHOLDERS: Record<FilterMode, TranslationKey> = {
 
 const ROW_HEIGHT = 30
 const VIRTUALIZE_THRESHOLD = 40
+const NAVIGATION_KEYS = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'])
 const SEARCH_SECTIONS = 3
 const SEARCH_ITEMS = 50
 
@@ -69,6 +70,43 @@ const SectionRow = memo(function SectionRow({
   const { window: range, scrollRef, onScroll } = useVirtualList({ count: paths.length, itemHeight: ROW_HEIGHT, enabled: windowed })
   const visible = windowed ? paths.slice(range.start, range.start + range.count) : paths
   const count = paths.length === total ? String(total) : `${paths.length}/${total}`
+  const pendingFocus = useRef<number | null>(null)
+
+  useEffect(() => {
+    const index = pendingFocus.current
+    if (index === null) return
+    const node = scrollRef.current?.querySelector<HTMLElement>(`[data-row-index="${index}"] .nav-item`)
+    if (!node) return
+    pendingFocus.current = null
+    node.focus()
+  })
+
+  const navigate = (event: React.KeyboardEvent) => {
+    if (!windowed || !NAVIGATION_KEYS.has(event.key)) return
+    const element = scrollRef.current
+    const row = (event.target as HTMLElement).closest<HTMLElement>('[data-row-index]')
+    if (!element || !row) return
+    const current = Number(row.dataset.rowIndex)
+    const page = Math.max(1, Math.floor(element.clientHeight / ROW_HEIGHT) - 1)
+    const moves: Record<string, number> = {
+      ArrowDown: current + 1,
+      ArrowUp: current - 1,
+      PageDown: current + page,
+      PageUp: current - page,
+      Home: 0,
+      End: paths.length - 1
+    }
+    const next = Math.max(0, Math.min(paths.length - 1, moves[event.key]))
+    if (next === current) return
+    event.preventDefault()
+    const top = next * ROW_HEIGHT
+    element.scrollTop = top < element.scrollTop ? top : Math.max(element.scrollTop, top + ROW_HEIGHT - element.clientHeight)
+    onScroll()
+    const node = element.querySelector<HTMLElement>(`[data-row-index="${next}"] .nav-item`)
+    if (node) node.focus()
+    else pendingFocus.current = next
+  }
+
   return (
     <div className="nav-section">
       <div className={`nav-section-header ${dropping ? 'is-drop-target' : ''}`}>
@@ -108,9 +146,9 @@ const SectionRow = memo(function SectionRow({
         <div ref={scrollRef} className={`nav-section__items ${windowed ? 'nav-section__items--windowed' : ''}`} onScroll={windowed ? onScroll : undefined}>
           {paths.length === 0 && <p className="nav-section-empty">{t(sectionEmptyKey(section))}</p>}
           {range.paddingTop > 0 && <div className="nav-section__spacer" style={{ height: range.paddingTop }} aria-hidden="true" />}
-          {visible.map((path) => (
-            <div className="nav-item-row" key={path}>
-              <button type="button" className="nav-item" title={path} onClick={() => onOpen(path)}>
+          {visible.map((path, index) => (
+            <div className="nav-item-row" key={path} data-row-index={range.start + index}>
+              <button type="button" className="nav-item" title={path} onClick={() => onOpen(path)} onKeyDown={navigate}>
                 <span className="nav-icon">
                   <Icon name={manual.has(path) ? 'pin' : 'tag'} size={16} />
                 </span>
@@ -152,25 +190,24 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
   const drafting = draft !== null
   const needle = foldText(query.trim())
   const resolved = useMemo(
-    () =>
-      tagSections.map((section) => {
-        const paths = pathsForSection(section, tagIndex)
-        return {
-          section,
-          paths,
-          manual: manualPathsForSection(section, tagIndex),
-          foldedName: foldText(section.name),
-          foldedNames: paths.map((path) => foldText(entryName(path)))
-        }
-      }),
+    () => tagSections.map((section) => ({ section, paths: pathsForSection(section, tagIndex), manual: manualPathsForSection(section, tagIndex) })),
     [tagSections, tagIndex]
   )
+  const folded = useRef(new Map<string, string>())
   const matching = useMemo(() => {
     if (!needle) return resolved.map((entry) => ({ ...entry, matched: entry.paths }))
+    const cache = folded.current
+    const foldName = (path: string) => {
+      const hit = cache.get(path)
+      if (hit !== undefined) return hit
+      const value = foldText(entryName(path))
+      cache.set(path, value)
+      return value
+    }
     return resolved
       .map((entry) => {
-        const nameHit = entry.foldedName.includes(needle)
-        const matched = nameHit ? entry.paths : entry.paths.filter((_, index) => entry.foldedNames[index].includes(needle))
+        const nameHit = foldText(entry.section.name).includes(needle)
+        const matched = nameHit ? entry.paths : entry.paths.filter((path) => foldName(path).includes(needle))
         return { ...entry, matched, nameHit }
       })
       .filter((entry) => entry.nameHit || entry.matched.length > 0)
