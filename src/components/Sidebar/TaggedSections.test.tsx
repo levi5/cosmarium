@@ -108,6 +108,64 @@ it('discards the inline draft on Escape and ignores a blank name', () => {
   expect(screen.getByRole('button', { name: 'Adicionar seção' })).toBeTruthy()
 })
 
+it('filters sections and their items with the inline search', () => {
+  localStorage.setItem(
+    STORAGE.tagSections,
+    JSON.stringify([
+      { id: 'docs', name: 'Projetos', tagIds: [], paths: ['/docs/relatório.pdf', '/docs/notes.txt'] },
+      { id: 'media', name: 'Mídia', tagIds: [], paths: ['/media/clip.mp4'] },
+      { id: 'misc', name: 'Outros', tagIds: [], paths: ['/misc/readme.md'] }
+    ])
+  )
+  renderSections()
+  const search = screen.getByRole('searchbox', { name: 'Buscar nas seções' })
+
+  fireEvent.change(search, { target: { value: 'relatorio' } })
+  expect(screen.getByRole('button', { name: 'relatório.pdf' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'notes.txt' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /Mídia/ })).toBeNull()
+
+  fireEvent.change(search, { target: { value: 'midia' } })
+  expect(screen.getByRole('button', { name: 'clip.mp4' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Projetos/ })).toBeNull()
+
+  fireEvent.change(search, { target: { value: 'nada' } })
+  expect(screen.getByText('Nenhuma seção ou item corresponde à busca.')).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Limpar pesquisa' }))
+  expect(screen.getByRole('button', { name: 'notes.txt' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Mídia (1)' })).toBeTruthy()
+})
+
+it('hides the inline search while there are only a couple of sections', () => {
+  localStorage.setItem(
+    STORAGE.tagSections,
+    JSON.stringify([
+      { id: 'docs', name: 'Projetos', tagIds: [], paths: [] },
+      { id: 'media', name: 'Mídia', tagIds: [], paths: [] }
+    ])
+  )
+  renderSections()
+  expect(screen.queryByRole('searchbox')).toBeNull()
+})
+
+it('grows a long section in pages instead of rendering every item at once', () => {
+  const paths = Array.from({ length: 120 }, (_, index) => `/docs/file-${String(index).padStart(3, '0')}.txt`)
+  localStorage.setItem(STORAGE.tagSections, JSON.stringify([{ id: 'docs', name: 'Projetos', tagIds: [], paths }]))
+  renderSections()
+  expect(screen.getByRole('button', { name: 'Projetos (120)' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'file-049.txt' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'file-050.txt' })).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Mostrar mais 50' }))
+  expect(screen.getByRole('button', { name: 'file-099.txt' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'file-100.txt' })).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Mostrar mais 20' }))
+  expect(screen.getByRole('button', { name: 'file-119.txt' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Mostrar mais/ })).toBeNull()
+})
+
 it('keeps a new section in the active space and can widen it to every space', () => {
   useSpaceStore.setState(initialSpaces())
   const firstSpace = useSpaceStore.getState().activeId

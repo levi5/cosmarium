@@ -8,20 +8,43 @@ export type Tag = { id: string; name: string; color: string; emoji: string; icon
 export type QuickAccessItem = SpacePin
 /** `spaceId` undefined means the section shows in every space. */
 export type TagSection = { id: string; name: string; tagIds: string[]; paths: string[]; filter?: SectionFilter; spaceId?: string }
+/** tagId -> paths carrying it, so a section never has to walk every tagged path. */
+export type TagIndex = Record<string, string[]>
 
 function normalizeSection(section: TagSection): TagSection {
   return { ...section, tagIds: section.tagIds ?? [], paths: section.paths ?? [] }
 }
 
-export function pathsForSection(section: TagSection, taggedPaths: Record<string, string[]>): string[] {
-  const matches = compileFilter(section.filter)
-  if (!matches) return []
-  const tagged = Object.keys(taggedPaths).filter((path) => taggedPaths[path].some((id) => section.tagIds.includes(id)))
-  return [...new Set([...tagged, ...(section.paths ?? [])])].filter(matches).sort((a, b) => a.localeCompare(b))
+export function buildTagIndex(taggedPaths: Record<string, string[]>): TagIndex {
+  const index: TagIndex = {}
+  for (const [path, tagIds] of Object.entries(taggedPaths)) {
+    for (const tagId of tagIds) {
+      const bucket = index[tagId]
+      if (bucket) bucket.push(path)
+      else index[tagId] = [path]
+    }
+  }
+  return index
 }
 
-export function manualPathsForSection(section: TagSection, taggedPaths: Record<string, string[]>): Set<string> {
-  const tagged = new Set(Object.keys(taggedPaths).filter((path) => taggedPaths[path].some((id) => section.tagIds.includes(id))))
+function taggedPathsOf(section: TagSection, index: TagIndex): Set<string> {
+  const tagged = new Set<string>()
+  for (const tagId of section.tagIds) {
+    for (const path of index[tagId] ?? []) tagged.add(path)
+  }
+  return tagged
+}
+
+export function pathsForSection(section: TagSection, index: TagIndex): string[] {
+  const matches = compileFilter(section.filter)
+  if (!matches) return []
+  const paths = taggedPathsOf(section, index)
+  for (const path of section.paths ?? []) paths.add(path)
+  return [...paths].filter(matches).sort((a, b) => a.localeCompare(b))
+}
+
+export function manualPathsForSection(section: TagSection, index: TagIndex): Set<string> {
+  const tagged = taggedPathsOf(section, index)
   return new Set((section.paths ?? []).filter((path) => !tagged.has(path)))
 }
 
@@ -35,6 +58,7 @@ type Organizer = {
   tagSections: TagSection[]
   /** Every stored section, regardless of the space it belongs to. */
   allTagSections: TagSection[]
+  tagIndex: TagIndex
   activeSpaceId: string
   saveTagSection: (section: Omit<TagSection, 'id' | 'paths'> & { id?: string; paths?: string[] }) => void
   removeTagSection: (id: string) => void
@@ -96,6 +120,7 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
   const [taggedPaths, setTaggedPaths] = useState<Record<string, string[]>>(() => read('cosmarium-tagged-paths', {}))
 
   const tagSections = useMemo(() => sectionsForSpace(allTagSections, activeSpaceId), [allTagSections, activeSpaceId])
+  const tagIndex = useMemo(() => buildTagIndex(taggedPaths), [taggedPaths])
 
   // A removed space would otherwise leave its sections stranded and invisible forever.
   useEffect(() => {
@@ -221,6 +246,7 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
       tags,
       tagSections,
       allTagSections,
+      tagIndex,
       activeSpaceId,
       saveTagSection,
       removeTagSection,
@@ -242,6 +268,7 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
       tags,
       tagSections,
       allTagSections,
+      tagIndex,
       activeSpaceId,
       saveTagSection,
       removeTagSection,
