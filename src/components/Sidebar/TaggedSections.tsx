@@ -6,6 +6,7 @@ import { createTranslator, type TranslationKey, type Translator } from '../../li
 import { manualPathsForSection, pathsForSection, type TagSection, useOrganizer } from '../../lib/organizer'
 import { usePreferences } from '../../lib/preferences'
 import { compileFilter, entryName, FILTER_MODES, type FilterMode } from '../../lib/sectionFilter'
+import { pathLabel, usePathAliasStore } from '../../stores/pathAliasStore'
 import { Button } from '../base/Button'
 import { Dialog } from '../base/Dialog'
 import { Icon } from '../base/Icon'
@@ -39,6 +40,7 @@ type RowProps = {
   section: TagSection
   paths: string[]
   manual: Set<string>
+  aliases: Record<string, string>
   total: number
   collapsed: boolean
   dropping: boolean
@@ -47,6 +49,7 @@ type RowProps = {
   onEdit: (section: TagSection) => void
   onOpen: (path: string) => void
   onRemove: (sectionId: string, path: string) => void
+  onAlias: (path: string, value: string) => void
   onDrop: (sectionId: string, paths: string[]) => void
   onDropTarget: (id: string, leaving?: boolean) => void
 }
@@ -55,6 +58,7 @@ const SectionRow = memo(function SectionRow({
   section,
   paths,
   manual,
+  aliases,
   total,
   collapsed,
   dropping,
@@ -63,6 +67,7 @@ const SectionRow = memo(function SectionRow({
   onEdit,
   onOpen,
   onRemove,
+  onAlias,
   onDrop,
   onDropTarget
 }: RowProps) {
@@ -71,6 +76,27 @@ const SectionRow = memo(function SectionRow({
   const visible = windowed ? paths.slice(range.start, range.start + range.count) : paths
   const count = paths.length === total ? String(total) : `${paths.length}/${total}`
   const pendingFocus = useRef<number | null>(null)
+  const [aliasPath, setAliasPath] = useState<string | null>(null)
+  const [aliasDraft, setAliasDraft] = useState('')
+  const aliasClosed = useRef(false)
+  const aliasRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (aliasPath) aliasRef.current?.focus()
+  }, [aliasPath])
+
+  const startAlias = (path: string) => {
+    aliasClosed.current = false
+    setAliasDraft(aliases[path] ?? '')
+    setAliasPath(path)
+  }
+  const closeAlias = (path: string, save: boolean) => {
+    if (aliasClosed.current) return
+    aliasClosed.current = true
+    if (save) onAlias(path, aliasDraft)
+    setAliasPath(null)
+    setAliasDraft('')
+  }
 
   useEffect(() => {
     const index = pendingFocus.current
@@ -146,27 +172,82 @@ const SectionRow = memo(function SectionRow({
         <div ref={scrollRef} className={`nav-section__items ${windowed ? 'nav-section__items--windowed' : ''}`} onScroll={windowed ? onScroll : undefined}>
           {paths.length === 0 && <p className="nav-section-empty">{t(sectionEmptyKey(section))}</p>}
           {range.paddingTop > 0 && <div className="nav-section__spacer" style={{ height: range.paddingTop }} aria-hidden="true" />}
-          {visible.map((path, index) => (
-            <div className="nav-item-row" key={path} data-row-index={range.start + index}>
-              <button type="button" className="nav-item" title={path} onClick={() => onOpen(path)} onKeyDown={navigate}>
-                <span className="nav-icon">
-                  <Icon name={manual.has(path) ? 'pin' : 'tag'} size={16} />
-                </span>
-                <span className="nav-item__label">{entryName(path)}</span>
-              </button>
-              {manual.has(path) && (
-                <button
-                  type="button"
-                  className="nav-item-action"
-                  aria-label={`${t('removeFromSection')}: ${entryName(path)}`}
-                  title={t('removeFromSection')}
-                  onClick={() => onRemove(section.id, path)}
-                >
-                  <Icon name="close" size={12} />
-                </button>
-              )}
-            </div>
-          ))}
+          {visible.map((path, index) => {
+            const label = pathLabel(path, aliases)
+            const pinned = manual.has(path)
+            const editingAlias = aliasPath === path
+            return (
+              <div
+                className={`nav-item-row ${pinned ? 'nav-item-row--tagged' : ''} ${editingAlias ? 'nav-item-row--aliasing' : ''}`}
+                key={path}
+                data-row-index={range.start + index}
+              >
+                {editingAlias ? (
+                  <div className="nav-item nav-item--alias-edit">
+                    <span className="nav-icon">
+                      <Icon name="rename" size={16} />
+                    </span>
+                    <input
+                      ref={aliasRef}
+                      className="nav-item-alias-input"
+                      aria-label={`${t('itemAlias')}: ${entryName(path)}`}
+                      placeholder={t('itemAliasHint')}
+                      maxLength={128}
+                      value={aliasDraft}
+                      onChange={(event) => setAliasDraft(event.target.value)}
+                      onBlur={() => closeAlias(path, true)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault()
+                          closeAlias(path, true)
+                        }
+                        if (event.key === 'Escape') {
+                          event.preventDefault()
+                          event.stopPropagation()
+                          closeAlias(path, false)
+                        }
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="nav-item"
+                    title={aliases[path] ? `${aliases[path]} — ${path}` : path}
+                    onClick={() => onOpen(path)}
+                    onKeyDown={navigate}
+                  >
+                    <span className="nav-icon">
+                      <Icon name={pinned ? 'pin' : 'tag'} size={16} />
+                    </span>
+                    <span className="nav-item__label">{label}</span>
+                  </button>
+                )}
+                {!editingAlias && (
+                  <button
+                    type="button"
+                    className="nav-item-action nav-item-action--alias"
+                    aria-label={`${t('itemAlias')}: ${label}`}
+                    title={t('itemAlias')}
+                    onClick={() => startAlias(path)}
+                  >
+                    <Icon name="rename" size={12} />
+                  </button>
+                )}
+                {pinned && !editingAlias && (
+                  <button
+                    type="button"
+                    className="nav-item-action"
+                    aria-label={`${t('removeFromSection')}: ${label}`}
+                    title={t('removeFromSection')}
+                    onClick={() => onRemove(section.id, path)}
+                  >
+                    <Icon name="close" size={12} />
+                  </button>
+                )}
+              </div>
+            )
+          })}
           {range.paddingBottom > 0 && <div className="nav-section__spacer" style={{ height: range.paddingBottom }} aria-hidden="true" />}
         </div>
       )}
@@ -182,6 +263,8 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [dropSection, setDropSection] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+  const aliases = usePathAliasStore((state) => state.aliases)
+  const setPathAlias = usePathAliasStore((state) => state.setAlias)
   const filterBroken = Boolean(editing?.filter?.value.trim()) && compileFilter(editing?.filter) === null
   const [draft, setDraft] = useState<string | null>(null)
   const draftRef = useRef<HTMLInputElement>(null)
@@ -198,6 +281,8 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
     if (!needle) return resolved.map((entry) => ({ ...entry, matched: entry.paths }))
     const cache = folded.current
     const foldName = (path: string) => {
+      const alias = aliases[path]
+      if (alias) return foldText(`${alias} ${entryName(path)}`)
       const hit = cache.get(path)
       if (hit !== undefined) return hit
       const value = foldText(entryName(path))
@@ -211,7 +296,7 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
         return { ...entry, matched, nameHit }
       })
       .filter((entry) => entry.nameHit || entry.matched.length > 0)
-  }, [resolved, needle])
+  }, [resolved, needle, aliases])
   const items = useMemo(() => resolved.reduce((sum, entry) => sum + entry.paths.length, 0), [resolved])
   const searchable = tagSections.length >= SEARCH_SECTIONS || items > SEARCH_ITEMS
 
@@ -336,6 +421,7 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
           section={section}
           paths={matched}
           manual={manual}
+          aliases={aliases}
           total={paths.length}
           collapsed={Boolean(collapsed[section.id])}
           dropping={dropSection === section.id}
@@ -344,6 +430,7 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
           onEdit={edit}
           onOpen={onOpen}
           onRemove={removeFromSection}
+          onAlias={setPathAlias}
           onDrop={dropOnSection}
           onDropTarget={markDrop}
         />
