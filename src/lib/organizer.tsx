@@ -6,7 +6,8 @@ import { compileFilter, type SectionFilter } from './sectionFilter'
 
 export type Tag = { id: string; name: string; color: string; emoji: string; icon?: IconName }
 export type QuickAccessItem = SpacePin
-export type TagSection = { id: string; name: string; tagIds: string[]; paths: string[]; filter?: SectionFilter }
+/** `spaceId` undefined means the section shows in every space. */
+export type TagSection = { id: string; name: string; tagIds: string[]; paths: string[]; filter?: SectionFilter; spaceId?: string }
 
 function normalizeSection(section: TagSection): TagSection {
   return { ...section, tagIds: section.tagIds ?? [], paths: section.paths ?? [] }
@@ -24,9 +25,17 @@ export function manualPathsForSection(section: TagSection, taggedPaths: Record<s
   return new Set((section.paths ?? []).filter((path) => !tagged.has(path)))
 }
 
+export function sectionsForSpace(sections: TagSection[], spaceId: string): TagSection[] {
+  return sections.filter((section) => !section.spaceId || section.spaceId === spaceId)
+}
+
 type Organizer = {
   tags: Tag[]
+  /** Sections visible in the active space: the space's own plus the ones marked for every space. */
   tagSections: TagSection[]
+  /** Every stored section, regardless of the space it belongs to. */
+  allTagSections: TagSection[]
+  activeSpaceId: string
   saveTagSection: (section: Omit<TagSection, 'id' | 'paths'> & { id?: string; paths?: string[] }) => void
   removeTagSection: (id: string) => void
   addToSection: (sectionId: string, paths: string[]) => void
@@ -76,7 +85,7 @@ function usePersisted(key: StorageKey, value: unknown) {
 
 export function OrganizerProvider({ children }: { children: React.ReactNode }) {
   const [tags, setTags] = useState<Tag[]>(() => read('cosmarium-tags', []))
-  const [tagSections, setTagSections] = useState<TagSection[]>(() => read<TagSection[]>(STORAGE.tagSections, []).map(normalizeSection))
+  const [allTagSections, setTagSections] = useState<TagSection[]>(() => read<TagSection[]>(STORAGE.tagSections, []).map(normalizeSection))
   const spaces = useSpaceStore((state) => state.spaces)
   const activeSpaceId = useSpaceStore((state) => state.activeId)
   const pin = useSpaceStore((state) => state.pin)
@@ -86,7 +95,17 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
   const [hiddenQuickAccess, setHiddenQuickAccess] = useState<string[]>(() => read(STORAGE.hiddenQuickAccess, []))
   const [taggedPaths, setTaggedPaths] = useState<Record<string, string[]>>(() => read('cosmarium-tagged-paths', {}))
 
-  usePersisted(STORAGE.tagSections, tagSections)
+  const tagSections = useMemo(() => sectionsForSpace(allTagSections, activeSpaceId), [allTagSections, activeSpaceId])
+
+  // A removed space would otherwise leave its sections stranded and invisible forever.
+  useEffect(() => {
+    setTagSections((current) => {
+      const kept = current.filter((section) => !section.spaceId || spaces.some((space) => space.id === section.spaceId))
+      return kept.length === current.length ? current : kept
+    })
+  }, [spaces])
+
+  usePersisted(STORAGE.tagSections, allTagSections)
   usePersisted(STORAGE.tags, tags)
   usePersisted(STORAGE.hiddenQuickAccess, hiddenQuickAccess)
   usePersisted(STORAGE.taggedPaths, taggedPaths)
@@ -110,6 +129,7 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
         name,
         filter,
         id: section.id || newTagId(name),
+        spaceId: 'spaceId' in section ? section.spaceId : activeSpaceId,
         tagIds: [...new Set(section.tagIds)].filter((id) => tags.some((tag) => tag.id === id)),
         paths: [...new Set(section.paths ?? [])]
       }
@@ -117,7 +137,7 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
         current.some((item) => item.id === next.id) ? current.map((item) => (item.id === next.id ? next : item)) : [...current, next]
       )
     },
-    [tags]
+    [tags, activeSpaceId]
   )
   const removeTagSection = useCallback((id: string) => setTagSections((current) => current.filter((section) => section.id !== id)), [])
   const addToSection = useCallback<Organizer['addToSection']>(
@@ -200,6 +220,8 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
     () => ({
       tags,
       tagSections,
+      allTagSections,
+      activeSpaceId,
       saveTagSection,
       removeTagSection,
       addToSection,
@@ -219,6 +241,8 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
     [
       tags,
       tagSections,
+      allTagSections,
+      activeSpaceId,
       saveTagSection,
       removeTagSection,
       addToSection,

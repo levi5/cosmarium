@@ -1,11 +1,14 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { DragEvent } from 'react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { STORAGE } from '../../constants/storage'
 import { clearDragPayload, setDragPayload } from '../../lib/dnd'
 import { OrganizerProvider } from '../../lib/organizer'
 import { PreferencesProvider } from '../../lib/preferences'
+import { initialSpaces, useSpaceStore } from '../../stores/spaceStore'
 import { TaggedSections } from './TaggedSections'
+
+beforeEach(() => useSpaceStore.setState(initialSpaces()))
 
 afterEach(() => {
   cleanup()
@@ -103,6 +106,31 @@ it('discards the inline draft on Escape and ignores a blank name', () => {
   fireEvent.blur(screen.getByRole('textbox', { name: 'Nome da seção' }))
   expect(JSON.parse(localStorage.getItem(STORAGE.tagSections) || '[]')).toEqual([])
   expect(screen.getByRole('button', { name: 'Adicionar seção' })).toBeTruthy()
+})
+
+it('keeps a new section in the active space and can widen it to every space', () => {
+  useSpaceStore.setState(initialSpaces())
+  const firstSpace = useSpaceStore.getState().activeId
+  renderSections()
+  fireEvent.click(screen.getByRole('button', { name: 'Adicionar seção' }))
+  const draft = screen.getByRole('textbox', { name: 'Nome da seção' })
+  fireEvent.change(draft, { target: { value: 'Projetos' } })
+  fireEvent.keyDown(draft, { key: 'Enter' })
+  expect(JSON.parse(localStorage.getItem(STORAGE.tagSections) || '[]')[0].spaceId).toBe(firstSpace)
+
+  act(() => {
+    useSpaceStore.getState().addSpace()
+  })
+  expect(screen.queryByRole('button', { name: /Projetos/ })).toBeNull()
+
+  act(() => useSpaceStore.getState().setActive(firstSpace))
+  fireEvent.click(screen.getByRole('button', { name: 'Editar seção: Projetos' }))
+  fireEvent.change(screen.getByRole('combobox', { name: 'Onde exibir' }), { target: { value: 'all' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect(JSON.parse(localStorage.getItem(STORAGE.tagSections) || '[]')[0].spaceId).toBeUndefined()
+
+  act(() => useSpaceStore.getState().cycle(1))
+  expect(screen.getByRole('button', { name: 'Projetos (0)' })).toBeTruthy()
 })
 
 it('creates a section from selected tags, opens its items and edits or removes only the section', () => {

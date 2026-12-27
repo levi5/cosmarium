@@ -126,6 +126,40 @@ describe('tag sections', () => {
     expect(pathsForSection({ ...section, filter: { mode: 'regex', value: '  ' } }, taggedPaths)).toEqual(section.paths.slice().sort())
   })
 
+  it('keeps a section in the space that created it and shares the ones marked for every space', () => {
+    useSpaceStore.setState(initialSpaces())
+    const firstSpace = useSpaceStore.getState().activeId
+    const { result } = renderHook(() => useOrganizer(), { wrapper: OrganizerProvider })
+    act(() => result.current.saveTagSection({ name: 'Local', tagIds: [] }))
+    act(() => result.current.saveTagSection({ name: 'Everywhere', tagIds: [], spaceId: undefined }))
+    expect(result.current.tagSections.map((section) => section.name)).toEqual(['Local', 'Everywhere'])
+    expect(result.current.tagSections[0].spaceId).toBe(firstSpace)
+
+    act(() => {
+      useSpaceStore.getState().addSpace()
+    })
+    expect(result.current.tagSections.map((section) => section.name)).toEqual(['Everywhere'])
+    act(() => result.current.saveTagSection({ name: 'Second', tagIds: [] }))
+    expect(result.current.tagSections.map((section) => section.name)).toEqual(['Everywhere', 'Second'])
+
+    act(() => useSpaceStore.getState().setActive(firstSpace))
+    expect(result.current.tagSections.map((section) => section.name)).toEqual(['Local', 'Everywhere'])
+    expect(result.current.allTagSections).toHaveLength(3)
+  })
+
+  it('drops the sections of a space that no longer exists', () => {
+    useSpaceStore.setState(initialSpaces())
+    const firstSpace = useSpaceStore.getState().activeId
+    const { result } = renderHook(() => useOrganizer(), { wrapper: OrganizerProvider })
+    act(() => result.current.saveTagSection({ name: 'Local', tagIds: [] }))
+    act(() => result.current.saveTagSection({ name: 'Everywhere', tagIds: [], spaceId: undefined }))
+    act(() => {
+      useSpaceStore.getState().addSpace()
+    })
+    act(() => useSpaceStore.getState().removeSpace(firstSpace))
+    expect(result.current.allTagSections.map((section) => section.name)).toEqual(['Everywhere'])
+  })
+
   it('reads sections stored before manual paths existed', () => {
     localStorage.setItem(STORAGE.tagSections, JSON.stringify([{ id: 'legacy', name: 'Old', tagIds: [] }]))
     const { result } = renderHook(() => useOrganizer(), { wrapper: OrganizerProvider })

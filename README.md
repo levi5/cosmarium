@@ -86,6 +86,7 @@ web/            GitHub Pages site built with React and Vite
 - Tabbed browsing
 - Drag and drop to move entries between folders
 - Colored tags on files and folders, each with a colour and either an icon from the shared icon set or one of the legacy symbols. Tag lists are searchable by name, accents included.
+- Sidebar sections that gather items by tag, by hand-dropped paths and by a text, wildcard or regex filter. A section belongs to the space that created it and can be widened to every space.
 - Filesystem watching for live refresh
 - Live folder size and item counts
 - Dual-pane browsing with independent navigation and transfers between panes

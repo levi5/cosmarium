@@ -30,7 +30,7 @@ function sectionEmptyKey(section: TagSection): TranslationKey {
 export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
   const { language } = usePreferences()
   const t = useMemo(() => createTranslator(language), [language])
-  const { tags, tagSections, taggedPaths, saveTagSection, removeTagSection, addToSection, removeFromSection } = useOrganizer()
+  const { tags, tagSections, taggedPaths, activeSpaceId, saveTagSection, removeTagSection, addToSection, removeFromSection } = useOrganizer()
   const [editing, setEditing] = useState<Partial<TagSection> | null>(null)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [dropSection, setDropSection] = useState<string | null>(null)
@@ -172,7 +172,7 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
             onSubmit={(event) => {
               event.preventDefault()
               if (!editing.name?.trim() || filterBroken) return
-              saveTagSection({ ...editing, name: editing.name, tagIds: editing.tagIds || [] })
+              saveTagSection({ ...editing, name: editing.name, tagIds: editing.tagIds || [], spaceId: editing.spaceId })
               setEditing(null)
             }}
           >
@@ -241,6 +241,27 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
                   {t('sectionFilterInvalid')}
                 </p>
               )}
+            </fieldset>
+            <fieldset className="tag-section-filter tag-section-scope">
+              <legend>
+                <span className="tag-section-legend__icon" aria-hidden="true">
+                  <Icon name="grid" size={13} />
+                </span>
+                {t('sectionScope')}
+              </legend>
+              <span className="tag-section-select tag-section-select--wide">
+                <select
+                  aria-label={t('sectionScope')}
+                  value={editing.spaceId ? 'space' : 'all'}
+                  onChange={(event) => setEditing({ ...editing, spaceId: event.target.value === 'all' ? undefined : activeSpaceId })}
+                >
+                  <option value="space">{t('sectionScopeSpace')}</option>
+                  <option value="all">{t('sectionScopeAll')}</option>
+                </select>
+                <span className="tag-section-select__arrow" aria-hidden="true">
+                  <Icon name="chevronDown" size={13} />
+                </span>
+              </span>
             </fieldset>
             <fieldset className="tag-section-options">
               <legend>

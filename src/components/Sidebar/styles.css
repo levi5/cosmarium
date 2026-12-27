@@ -321,6 +321,9 @@
   align-items: center;
   flex: 0 0 128px;
 }
+.tag-section-select--wide {
+  flex: 1 1 auto;
+}
 .tag-section-select__arrow {
   position: absolute;
   right: 9px;
