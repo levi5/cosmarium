@@ -1,7 +1,7 @@
 import { _try } from 'funcio'
 import { useCallback } from 'react'
 import { useFileWorkspace } from '../lib/files'
-import { filesystem } from '../services/tauri/filesystem'
+import { openPath } from '../lib/openEntry'
 import type { SpacePin } from '../stores/spaceStore'
 
 export function useOpenPin(): (pin: SpacePin) => Promise<void> {
@@ -10,7 +10,7 @@ export function useOpenPin(): (pin: SpacePin) => Promise<void> {
   return useCallback(
     async (pin: SpacePin) => {
       if (pin.kind === 'file') {
-        await _try.async(() => filesystem.openWithDefault(pin.path))
+        await _try.async(() => openPath(pin.path))
         return
       }
       navigateTo(pin.path)

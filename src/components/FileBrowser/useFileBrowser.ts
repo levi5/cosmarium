@@ -8,12 +8,12 @@ import { useStoredChoice } from '../../hooks/useStoredChoice'
 import { useFileWorkspace } from '../../lib/files'
 import { errorMessage, previewType } from '../../lib/format'
 import { createTranslator } from '../../lib/i18n'
+import { openPath } from '../../lib/openEntry'
 import { type Tag, useOrganizer } from '../../lib/organizer'
 import { usePreferences } from '../../lib/preferences'
 import { filterEntries, sortByRecency, sortEntries } from '../../lib/search'
 import { applySelectionRange, selectionRange } from '../../lib/selection'
 import { isActivatableTarget } from '../../lib/shortcuts'
-import { filesystem } from '../../services/tauri/filesystem'
 import { useClipboardStore } from '../../stores/clipboardStore'
 import { useExplorerStore } from '../../stores/explorerStore'
 import type { SavedWorkspace, WorkspaceSnapshot } from '../../stores/productivityStore'
@@ -151,7 +151,7 @@ export function useFileBrowser(compact: boolean) {
   const open = (entry: FileEntry) => {
     recordRecent({ path: entry.path, name: entry.name, kind: entry.kind })
     if (entry.kind === 'directory') navigateTo(entry.path)
-    else void filesystem.openWithDefault(entry.path).catch((reason) => actions.setNotice({ title: t('openSystem'), message: errorMessage(reason) }))
+    else void openPath(entry.path).catch((reason) => actions.setNotice({ title: t('openSystem'), message: errorMessage(reason) }))
   }
   const select = (event: MouseEvent<HTMLElement>, entry: FileEntry) => {
     const additive = event.ctrlKey || event.metaKey

@@ -3,6 +3,7 @@ import { errorMessage } from '../../lib/format'
 import { createTranslator } from '../../lib/i18n'
 import type { Language } from '../../lib/preferences'
 import { type FileApplication, filesystem } from '../../services/tauri/filesystem'
+import { fileTypeKey, useOpenWithStore } from '../../stores/openWithStore'
 import type { FileEntry } from '../../types/explorer'
 import { Button } from '../base/Button'
 import { Dialog } from '../base/Dialog'
@@ -16,6 +17,11 @@ export function OpenWithDialog({ entry, language, onClose }: { entry: FileEntry;
   const [opening, setOpening] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+  const typeKey = fileTypeKey(entry.path)
+  const pinnedApp = useOpenWithStore((state) => state.defaults[typeKey] ?? null)
+  const setDefaultApp = useOpenWithStore((state) => state.setDefaultApp)
+  const clearDefaultApp = useOpenWithStore((state) => state.clearDefaultApp)
+  const [always, setAlways] = useState(Boolean(pinnedApp))
   const visibleApps = apps.filter((app) => app.name.toLocaleLowerCase(language).includes(query.trim().toLocaleLowerCase(language)))
   useEffect(() => {
     let alive = true
@@ -45,6 +51,8 @@ export function OpenWithDialog({ entry, language, onClose }: { entry: FileEntry;
     setError(null)
     try {
       await filesystem.openWithApplication(entry.path, app.id)
+      if (always) setDefaultApp(typeKey, app.id)
+      else if (pinnedApp) clearDefaultApp(typeKey)
       onClose()
     } catch (reason) {
       setError(errorMessage(reason))
@@ -125,15 +133,18 @@ export function OpenWithDialog({ entry, language, onClose }: { entry: FileEntry;
               <button
                 type="button"
                 key={app.id}
-                className={app.isDefault ? 'is-default' : undefined}
-                aria-label={app.isDefault ? `${app.name} ${t('defaultApplication')}` : app.name}
+                className={[app.isDefault ? 'is-default' : '', app.id === pinnedApp ? 'is-pinned' : ''].filter(Boolean).join(' ') || undefined}
+                aria-label={[app.name, app.isDefault ? t('defaultApplication') : '', app.id === pinnedApp ? t('pinnedApplication') : '']
+                  .filter(Boolean)
+                  .join(' ')}
                 disabled={opening}
                 onClick={() => void open(app)}
               >
                 <span className="open-with-dialog__app-icon">
-                  <Icon name={app.isDefault ? 'star' : 'grid'} size={20} />
+                  <Icon name={app.id === pinnedApp ? 'pin' : app.isDefault ? 'star' : 'grid'} size={20} />
                 </span>
                 <span className="open-with-dialog__app-name">{app.name}</span>
+                {app.id === pinnedApp && <small className="open-with-dialog__badge open-with-dialog__badge--pinned">{t('pinnedApplication')}</small>}
                 {app.isDefault && <small className="open-with-dialog__badge">{t('defaultApplication')}</small>}
                 <span className="open-with-dialog__app-arrow">
                   <Icon name="arrow" size={16} />
@@ -141,10 +152,30 @@ export function OpenWithDialog({ entry, language, onClose }: { entry: FileEntry;
               </button>
             ))}
         </div>
+        <div className="open-with-dialog__always">
+          <label className="open-with-dialog__always-toggle">
+            <input type="checkbox" checked={always} disabled={opening} onChange={(event) => setAlways(event.target.checked)} />
+            <span>{typeKey ? `${t('alwaysOpenWith')} (${typeKey})` : t('alwaysOpenWith')}</span>
+          </label>
+          {pinnedApp && (
+            <button
+              type="button"
+              className="open-with-dialog__unpin"
+              disabled={opening}
+              onClick={() => {
+                clearDefaultApp(typeKey)
+                setAlways(false)
+              }}
+            >
+              <Icon name="close" size={12} />
+              {t('clearPinnedApplication')}
+            </button>
+          )}
+        </div>
         <footer className="open-with-dialog__actions">
           <span className="open-with-dialog__hint" role={opening ? 'status' : undefined}>
             <Icon name={opening ? 'clock' : 'info'} size={14} />
-            {t(opening ? 'openingApplication' : 'openWithHint')}
+            {t(opening ? 'openingApplication' : always ? 'alwaysOpenHint' : 'openWithHint')}
           </span>
           <Button variant="ghost" onClick={onClose}>
             {t('cancel')}
