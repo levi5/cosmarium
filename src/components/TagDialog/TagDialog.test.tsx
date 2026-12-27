@@ -93,3 +93,21 @@ it('gives a tag an icon and drops it again when a symbol is picked', () => {
   fireEvent.click(screen.getByRole('button', { name: labels.save }))
   expect(onUpdate).toHaveBeenCalledWith(tag.id, { name: tag.name, color: tag.color, emoji: '✦', icon: undefined })
 })
+
+it('filters a long tag list down to the one being looked for', () => {
+  const tags: Tag[] = Array.from({ length: 12 }, (_, index) => ({
+    id: `tag-${index}`,
+    name: index === 7 ? 'Relatórios' : `Etiqueta ${index}`,
+    color: TAG_COLORS[0],
+    emoji: '✦'
+  }))
+  renderDialog({ tags })
+
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar etiquetas' }), { target: { value: 'relatorios' } })
+  expect(document.querySelectorAll('.tag-chip')).toHaveLength(1)
+  expect(screen.getByRole('button', { name: `${labels.edit}: Relatórios` })).toBeTruthy()
+
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar etiquetas' }), { target: { value: 'zzz' } })
+  expect(document.querySelectorAll('.tag-chip')).toHaveLength(0)
+  expect(screen.getByText('Nenhuma etiqueta com esse nome.')).toBeTruthy()
+})

@@ -7,6 +7,7 @@ import { compileFilter, entryName, FILTER_MODES, type FilterMode } from '../../l
 import { Button } from '../base/Button'
 import { Dialog } from '../base/Dialog'
 import { Icon } from '../base/Icon'
+import { MultiSelect } from '../base/MultiSelect'
 import '../TagDialog/styles.css'
 
 const FILTER_MODE_LABELS: Record<FilterMode, TranslationKey> = {
@@ -37,6 +38,8 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
   const draftRef = useRef<HTMLInputElement>(null)
   const closed = useRef(false)
+
+  const tagOptions = useMemo(() => tags.map((tag) => ({ id: tag.id, label: tag.name, icon: tag.icon, emoji: tag.emoji, color: tag.color })), [tags])
 
   const drafting = draft !== null
   const resolved = useMemo(
@@ -246,30 +249,16 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
                 </span>
                 {t('tagsTitle')}
               </legend>
-              <div className="tag-section-options__list">
-                {tags.length === 0 && <p>{t('tagSectionNoTags')}</p>}
-                {tags.map((tag) => (
-                  <label key={tag.id}>
-                    <input
-                      type="checkbox"
-                      checked={editing.tagIds?.includes(tag.id) || false}
-                      onChange={(event) =>
-                        setEditing({
-                          ...editing,
-                          tagIds: event.target.checked ? [...(editing.tagIds || []), tag.id] : editing.tagIds?.filter((id) => id !== tag.id)
-                        })
-                      }
-                    />
-                    <span className="tag-section-check" aria-hidden="true">
-                      <Icon name="check" size={12} />
-                    </span>
-                    <span className="tag-section-emoji" style={{ color: tag.color }}>
-                      {tag.emoji}
-                    </span>
-                    <span className="tag-section-name">{tag.name}</span>
-                  </label>
-                ))}
-              </div>
+              <MultiSelect
+                options={tagOptions}
+                selected={editing.tagIds || []}
+                onChange={(tagIds) => setEditing({ ...editing, tagIds })}
+                searchLabel={t('searchTags')}
+                clearLabel={t('clearSearch')}
+                removeLabel={t('unselectTag')}
+                emptyLabel={t('tagSectionNoTags')}
+                noResultsLabel={t('tagSectionNoTagMatch')}
+              />
             </fieldset>
             <div className="tag-dialog__actions tag-section-actions">
               {editing.id && (

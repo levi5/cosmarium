@@ -85,7 +85,7 @@ web/            GitHub Pages site built with React and Vite
 - Spaces that group pinned folders and files into switchable sets, each with a searchable icon from a 67-icon set and one of six colours, reorderable, with `Ctrl+1` to `Ctrl+9` to jump straight to one. Pinned files open in their application, and pins follow the entries they point to when those are renamed or moved.
 - Tabbed browsing
 - Drag and drop to move entries between folders
-- Colored tags on files and folders, each with a colour and either an icon from the shared icon set or one of the legacy symbols.
+- Colored tags on files and folders, each with a colour and either an icon from the shared icon set or one of the legacy symbols. Tag lists are searchable by name, accents included.
 - Filesystem watching for live refresh
 - Live folder size and item counts
 - Dual-pane browsing with independent navigation and transfers between panes

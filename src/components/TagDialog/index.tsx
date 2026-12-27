@@ -1,5 +1,6 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useMemo, useState } from 'react'
 import { TAG_COLORS, TAG_EMOJIS } from '../../constants/files'
+import { foldText } from '../../lib/format'
 import { createTranslator } from '../../lib/i18n'
 import type { Tag } from '../../lib/organizer'
 import { usePreferences } from '../../lib/preferences'
@@ -9,6 +10,9 @@ import './styles.css'
 import { Dialog } from '../base/Dialog'
 import { IconPicker } from '../base/IconPicker'
 import { TagGlyph } from '../TagGlyph'
+
+/** Above this many tags the chip list needs a filter to stay usable. */
+const SEARCH_THRESHOLD = 8
 
 type Labels = { create: string; edit: string; name: string; cancel: string; save: string; deleteTag: string; unassignTag: string; deleteTagConfirm: string }
 type Props = {
@@ -30,7 +34,10 @@ export function TagDialog({ tags, labels, onAssign, onUnassign, onDeleteTag, onC
   const [color, setColor] = useState<string>(TAG_COLORS[0])
   const [emoji, setEmoji] = useState<string>(TAG_EMOJIS[0])
   const [icon, setIcon] = useState<IconName | null>(null)
+  const [query, setQuery] = useState('')
   const isCustomColor = !(TAG_COLORS as readonly string[]).includes(color)
+  const needle = foldText(query.trim())
+  const visibleTags = useMemo(() => (needle ? tags.filter((tag) => foldText(tag.name).includes(needle)) : tags), [tags, needle])
   const reset = () => {
     setEditingId(null)
     setName('')
@@ -65,9 +72,43 @@ export function TagDialog({ tags, labels, onAssign, onUnassign, onDeleteTag, onC
             <Icon name="close" size={14} />
           </button>
         </div>
-        {tags.length > 0 && (
+        {tags.length > SEARCH_THRESHOLD && (
+          <div className="tag-dialog__search">
+            <span className="tag-dialog__search-icon" aria-hidden="true">
+              <Icon name="search" size={13} />
+            </span>
+            <input
+              type="search"
+              aria-label={translateText('searchTags')}
+              placeholder={translateText('searchTags')}
+              maxLength={80}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape' && query) {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  setQuery('')
+                }
+              }}
+            />
+            {query && (
+              <button
+                type="button"
+                className="tag-dialog__search-clear"
+                aria-label={translateText('clearSearch')}
+                title={translateText('clearSearch')}
+                onClick={() => setQuery('')}
+              >
+                <Icon name="close" size={11} />
+              </button>
+            )}
+          </div>
+        )}
+        {tags.length > 0 && visibleTags.length === 0 && <p className="tag-dialog__empty">{translateText('tagSectionNoTagMatch')}</p>}
+        {visibleTags.length > 0 && (
           <div className="tag-dialog__existing">
-            {tags.map((tag) => (
+            {visibleTags.map((tag) => (
               <span
                 className={`tag-chip${editingId === tag.id ? ' is-editing' : ''}`}
                 key={tag.id}

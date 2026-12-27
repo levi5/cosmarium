@@ -1,0 +1,178 @@
+.multiselect {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.multiselect__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.multiselect__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 0 8px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--chip-color, var(--accent)) 22%, var(--field-bg));
+  border: 1px solid color-mix(in srgb, var(--chip-color, var(--accent)) 55%, transparent);
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 12px;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.multiselect__chip:hover {
+  background: color-mix(in srgb, var(--chip-color, var(--accent)) 34%, var(--field-bg));
+}
+.multiselect__chip:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.multiselect__chip-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.multiselect__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.multiselect__search-icon {
+  position: absolute;
+  left: 11px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  pointer-events: none;
+}
+.multiselect .multiselect__search input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 30px 0 32px;
+  color: var(--text);
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  outline: 0;
+  appearance: none;
+  font-size: 13px;
+  font-family: inherit;
+}
+.multiselect .multiselect__search input::-webkit-search-cancel-button {
+  display: none;
+}
+.multiselect .multiselect__search input:focus-visible {
+  border-color: var(--accent-line);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.multiselect__clear {
+  position: absolute;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.multiselect__clear:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.multiselect__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 208px;
+  padding: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--field-bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.multiselect__empty {
+  color: var(--muted);
+  font-size: 12px;
+}
+.multiselect__option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.multiselect__option input[type='checkbox'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  opacity: 0;
+}
+.multiselect__check {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  color: var(--text);
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: 4px;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.multiselect__check svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  font-size: 12px;
+  opacity: 0;
+}
+.multiselect__option:hover .multiselect__check {
+  border-color: var(--accent-line);
+}
+.multiselect__option input:checked + .multiselect__check {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.multiselect__option input:checked + .multiselect__check svg {
+  opacity: 1;
+}
+.multiselect__option input:focus-visible + .multiselect__check {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.multiselect__glyph {
+  display: grid;
+  place-items: center;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  font-size: 13px;
+  line-height: 1;
+}
+.multiselect__label {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}

@@ -51,6 +51,51 @@
   border-color: var(--accent-line);
   background: var(--field-bg-focus);
 }
+.tag-dialog__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.tag-dialog__search-icon {
+  position: absolute;
+  left: 10px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  pointer-events: none;
+}
+.tag-dialog .tag-dialog__search input {
+  height: 32px;
+  padding: 0 28px 0 30px;
+  border-radius: 8px;
+  appearance: none;
+}
+.tag-dialog .tag-dialog__search input::-webkit-search-cancel-button {
+  display: none;
+}
+.tag-dialog__search-clear {
+  position: absolute;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.tag-dialog__search-clear:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.tag-dialog__empty {
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
 .tag-dialog__icons {
   min-width: 0;
   margin: 0 0 14px;
