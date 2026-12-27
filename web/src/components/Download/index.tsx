@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CLONE_COMMAND, README_URL, RELEASES_URL } from '../../constants/site'
+import { CLONE_COMMAND, README_URL, RELEASES_URL, SPONSOR_URL } from '../../constants/site'
 import { copyText } from '../../lib/clipboard'
 import { createTranslator } from '../../lib/i18n'
 import { usePreferences } from '../../lib/preferences'
@@ -47,8 +47,13 @@ export function Download() {
               <ButtonLink variant="secondary" href={README_URL} target="_blank" rel="noreferrer">
                 {t.download.secondary}
               </ButtonLink>
+              <ButtonLink variant="secondary" className="download__sponsor" href={SPONSOR_URL} target="_blank" rel="noreferrer">
+                <Icon name="heart" size={16} />
+                {t.download.sponsor}
+              </ButtonLink>
             </div>
             <p className="download__requirement">{t.download.requirement}</p>
+            <p className="download__requirement download__sponsor-note">{t.download.sponsorNote}</p>
           </div>
 
           <div className="download__side">

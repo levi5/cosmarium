@@ -21,6 +21,7 @@ import {
   Folder16Regular,
   Grid16Regular,
   HardDrive16Regular,
+  Heart16Regular,
   History16Regular,
   Home16Regular,
   Image16Regular,
@@ -93,6 +94,7 @@ export type IconName =
   | 'shield'
   | 'rocket'
   | 'desktop'
+  | 'heart'
 
 const icons: Record<IconName, ElementType> = {
   search: Search16Regular,
@@ -139,7 +141,8 @@ const icons: Record<IconName, ElementType> = {
   keyboard: Keyboard16Regular,
   shield: ShieldCheckmark16Regular,
   rocket: Rocket16Regular,
-  desktop: Desktop16Regular
+  desktop: Desktop16Regular,
+  heart: Heart16Regular
 }
 
 export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {

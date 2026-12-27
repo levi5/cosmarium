@@ -1,5 +1,5 @@
 import logo from '../../assets/logo.png'
-import { ISSUES_URL, LICENSE_URL, PROFILE_URL, README_URL, RELEASES_URL, REPO_URL } from '../../constants/site'
+import { ISSUES_URL, LICENSE_URL, PROFILE_URL, README_URL, RELEASES_URL, REPO_URL, SPONSOR_URL } from '../../constants/site'
 import { createTranslator } from '../../lib/i18n'
 import { usePreferences } from '../../lib/preferences'
 import { Icon } from '../base/Icon'
@@ -51,6 +51,10 @@ export function Footer() {
             </a>
             <a href={LICENSE_URL} target="_blank" rel="noreferrer">
               {t.footer.license}
+            </a>
+            <a className="site-footer__sponsor" href={SPONSOR_URL} target="_blank" rel="noreferrer">
+              <Icon name="heart" size={13} />
+              {t.footer.sponsor}
             </a>
           </div>
         </nav>

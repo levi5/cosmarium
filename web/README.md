@@ -37,6 +37,16 @@ All copy lives in `src/lib/i18n.ts` with `pt-BR` and `en` dictionaries. The site
 defaults to Portuguese and remembers the visitor's choice in `localStorage`.
 Theme (dark/light) works the same way.
 
+## Sponsorship links
+
+`SPONSOR_URL` in `src/constants/site.ts` points to
+<https://github.com/sponsors/levi5>. It is used by the sponsor button in the
+Download section and by the link in the footer's project column, with the labels
+`download.sponsor`, `download.sponsorNote` and `footer.sponsor` in both
+dictionaries. The repository's own Sponsor button comes from
+[`.github/FUNDING.yml`](../.github/FUNDING.yml); update both when the funding
+account changes.
+
 ## Preview privacy
 
 The hero displays actual app frontend screenshots, not a separately styled
