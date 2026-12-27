@@ -1,27 +1,48 @@
 import { useEffect } from 'react'
 
+const REVEALED = 'is-revealed'
+
 export function useReveal() {
   useEffect(() => {
-    const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'))
-    if (nodes.length === 0) return
+    const root = document.body
 
     if (typeof IntersectionObserver === 'undefined') {
-      for (const node of nodes) node.classList.add('is-revealed')
-      return
+      const revealAll = () => {
+        for (const node of root.querySelectorAll<HTMLElement>(`[data-reveal]:not(.${REVEALED})`)) {
+          node.classList.add(REVEALED)
+        }
+      }
+      revealAll()
+      const mutations = new MutationObserver(revealAll)
+      mutations.observe(root, { childList: true, subtree: true })
+      return () => mutations.disconnect()
     }
 
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue
-          entry.target.classList.add('is-revealed')
+          entry.target.classList.add(REVEALED)
           observer.unobserve(entry.target)
         }
       },
       { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
     )
 
-    for (const node of nodes) observer.observe(node)
-    return () => observer.disconnect()
+    const observePending = () => {
+      for (const node of root.querySelectorAll<HTMLElement>(`[data-reveal]:not(.${REVEALED})`)) {
+        observer.observe(node)
+      }
+    }
+
+    observePending()
+
+    const mutations = new MutationObserver(observePending)
+    mutations.observe(root, { childList: true, subtree: true })
+
+    return () => {
+      mutations.disconnect()
+      observer.disconnect()
+    }
   }, [])
 }
