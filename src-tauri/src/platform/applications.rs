@@ -36,8 +36,6 @@ fn compatible_apps(
     Ok((gio::AppInfo::all_for_type(&content_type), default))
 }
 
-/// Alphabetical, so an application never moves around between files. The default
-/// one is flagged with `is_default` and the dialog badges it in place.
 fn sort_applications(applications: &mut Vec<Application>) {
     applications.sort_by(|a, b| {
         a.name

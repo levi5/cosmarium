@@ -6,9 +6,7 @@ import { compileFilter, type SectionFilter } from './sectionFilter'
 
 export type Tag = { id: string; name: string; color: string; emoji: string; icon?: IconName }
 export type QuickAccessItem = SpacePin
-/** `spaceId` undefined means the section shows in every space. */
 export type TagSection = { id: string; name: string; tagIds: string[]; paths: string[]; filter?: SectionFilter; spaceId?: string }
-/** tagId -> paths carrying it, so a section never has to walk every tagged path. */
 export type TagIndex = Record<string, string[]>
 
 function normalizeSection(section: TagSection): TagSection {
@@ -54,9 +52,7 @@ export function sectionsForSpace(sections: TagSection[], spaceId: string): TagSe
 
 type Organizer = {
   tags: Tag[]
-  /** Sections visible in the active space: the space's own plus the ones marked for every space. */
   tagSections: TagSection[]
-  /** Every stored section, regardless of the space it belongs to. */
   allTagSections: TagSection[]
   tagIndex: TagIndex
   activeSpaceId: string
@@ -122,7 +118,6 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
   const tagSections = useMemo(() => sectionsForSpace(allTagSections, activeSpaceId), [allTagSections, activeSpaceId])
   const tagIndex = useMemo(() => buildTagIndex(taggedPaths), [taggedPaths])
 
-  // A removed space would otherwise leave its sections stranded and invisible forever.
   useEffect(() => {
     setTagSections((current) => {
       const kept = current.filter((section) => !section.spaceId || spaces.some((space) => space.id === section.spaceId))

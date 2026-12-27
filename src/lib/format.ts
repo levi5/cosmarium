@@ -46,7 +46,6 @@ export function sizeLabel(entry: FileEntry, folderSizes: Record<string, number>,
   return size === undefined ? '' : formatSize(size, language)
 }
 
-/** Lowercases and drops diacritics so "café" also matches a search for "cafe". */
 export function foldText(value: string): string {
   return value
     .normalize('NFD')

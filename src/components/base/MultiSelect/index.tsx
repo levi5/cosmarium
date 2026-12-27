@@ -15,7 +15,6 @@ type Props = {
   removeLabel?: string
   emptyLabel?: string
   noResultsLabel?: string
-  /** Below this many options the search field is pointless, so it stays hidden. */
   searchThreshold?: number
 }
 

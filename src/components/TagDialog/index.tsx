@@ -11,7 +11,6 @@ import { Dialog } from '../base/Dialog'
 import { IconPicker } from '../base/IconPicker'
 import { TagGlyph } from '../TagGlyph'
 
-/** Above this many tags the chip list needs a filter to stay usable. */
 const SEARCH_THRESHOLD = 8
 
 type Labels = { create: string; edit: string; name: string; cancel: string; save: string; deleteTag: string; unassignTag: string; deleteTagConfirm: string }

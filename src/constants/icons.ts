@@ -1,6 +1,5 @@
 import type { IconName } from '../components/base/Icon'
 
-/** Icons offered by the space and tag pickers, grouped so the grid reads in themes. */
 export const PICKABLE_ICONS: IconName[] = [
   'folder',
   'file',
@@ -71,7 +70,6 @@ export const PICKABLE_ICONS: IconName[] = [
   'grid'
 ]
 
-/** Search terms (pt-BR and en) so the picker can be filtered by meaning, not only by icon name. */
 export const ICON_KEYWORDS: Record<string, string> = {
   folder: 'pasta diretorio directory',
   file: 'arquivo documento document',
