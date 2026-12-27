@@ -36,6 +36,7 @@ fn compatible_apps(
     Ok((gio::AppInfo::all_for_type(&content_type), default))
 }
 
+#[cfg(target_os = "linux")]
 fn sort_applications(applications: &mut Vec<Application>) {
     applications.sort_by(|a, b| {
         a.name
@@ -99,6 +100,7 @@ pub fn open_with_application(path: &str, app_id: &str) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    #[cfg(target_os = "linux")]
     fn app(id: &str, name: &str, is_default: bool) -> Application {
         Application {
             id: id.into(),
@@ -107,6 +109,7 @@ mod tests {
         }
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn orders_applications_by_name_and_drops_repeated_ids() {
         let mut applications = vec![
