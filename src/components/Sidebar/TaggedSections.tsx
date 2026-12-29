@@ -444,7 +444,7 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
       {editing && (
         <Dialog backdropClass="tag-backdrop" dismissLabel={translate(editing.id ? 'editTagSection' : 'addTagSection')} onClose={() => setEditing(null)}>
           <form
-            className="tag-dialog tag-section-dialog"
+            className="dialog-panel tag-dialog tag-section-dialog"
             onSubmit={(event) => {
               event.preventDefault()
               if (!editing.name?.trim() || filterBroken) return
@@ -459,7 +459,7 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
                 </span>
                 {translate(editing.id ? 'editTagSection' : 'addTagSection')}
               </strong>
-              <button type="button" aria-label={translate('close')} title={translate('close')} onClick={() => setEditing(null)}>
+              <button type="button" className="dialog-close" aria-label={translate('close')} title={translate('close')} onClick={() => setEditing(null)}>
                 <Icon name="close" size={14} />
               </button>
             </div>

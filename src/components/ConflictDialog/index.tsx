@@ -48,13 +48,13 @@ export function ConflictDialog({ conflicts, fileCount, labels, onConfirm, onClos
 
   return (
     <Dialog backdropClass="conflict-backdrop" dismissLabel={labels.cancel} onClose={onClose}>
-      <section className="conflict-dialog">
+      <section className="dialog-panel conflict-dialog">
         <div className="conflict-dialog__top">
           <div>
             <strong>{labels.title}</strong>
             <p>{labels.message.replace('{count}', String(fileCount))}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label={labels.close}>
+          <button type="button" className="dialog-close" onClick={onClose} aria-label={labels.close}>
             <Icon name="close" size={14} />
           </button>
         </div>

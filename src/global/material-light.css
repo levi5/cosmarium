@@ -14,6 +14,7 @@
   --mat-tint: #ffffff2e;
   --mat-veil: #eef0f7a6;
   --mat-veil-hex: #eef0f7;
+  --overlay: color-mix(in srgb, #20242d 38%, transparent);
   --mat-border: #ffffff9c;
   --mat-content: #ffffff70;
   --mat-status: #ffffffe0;

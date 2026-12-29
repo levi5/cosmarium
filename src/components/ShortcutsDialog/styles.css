@@ -1,26 +1,13 @@
 .shortcuts-backdrop {
-  position: fixed;
-  inset: 0;
   z-index: 46;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: var(--overlay);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  animation: fade-in 0.15s ease-out;
 }
 .shortcuts-dialog {
-  width: min(720px, 100%);
-  max-height: min(80vh, 640px);
+  --dialog-width: 720px;
+  max-height: min(80dvh, 640px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  box-shadow: 0 22px 60px #00000055;
-  animation: dialog-in 0.18s ease-out;
+  padding: 0;
 }
 
 .shortcuts-dialog__header {

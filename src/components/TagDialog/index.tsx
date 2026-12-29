@@ -5,7 +5,7 @@ import { createTranslator } from '../../lib/i18n'
 import type { Tag } from '../../lib/organizer'
 import { usePreferences } from '../../lib/preferences'
 import { Button } from '../base/Button'
-import { type IconName, Icon } from '../base/Icon'
+import { Icon, type IconName } from '../base/Icon'
 import './styles.css'
 import { Dialog } from '../base/Dialog'
 import { IconPicker } from '../base/IconPicker'
@@ -83,11 +83,11 @@ export function TagDialog({
   }
   return (
     <Dialog backdropClass="tag-backdrop" dismissLabel={labels.cancel} onClose={onClose}>
-      <form className="tag-dialog" onSubmit={save} onMouseDown={(event) => event.stopPropagation()}>
+      <form className="dialog-panel tag-dialog" onSubmit={save} onMouseDown={(event) => event.stopPropagation()}>
         <div className="tag-dialog__top">
           <strong>{editingId ? labels.edit : labels.create}</strong>
           {targetSummary && <span className="tag-dialog__targets">{targetSummary}</span>}
-          <button type="button" onClick={onClose} aria-label={labels.cancel}>
+          <button type="button" className="dialog-close" onClick={onClose} aria-label={labels.cancel}>
             <Icon name="close" size={14} />
           </button>
         </div>

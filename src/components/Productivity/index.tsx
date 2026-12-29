@@ -29,7 +29,7 @@ export function Productivity({ language, root, query, snapshot, onWorkspace, onF
   const [folderQuery, setFolderQuery] = useState(query)
   return (
     <Dialog backdropClass="productivity-backdrop" dismissLabel={messages.title} onClose={onClose}>
-      <section className="productivity-dialog" aria-labelledby={titleId}>
+      <section className="dialog-panel productivity-dialog" aria-labelledby={titleId}>
         <header className="productivity-header">
           <span className="productivity-header__icon">
             <Icon name="grid" size={22} />

@@ -125,7 +125,6 @@
 .space-column.is-drop-target {
   border-color: var(--accent-line);
   background: var(--selected-2);
-  box-shadow: 0 0 0 3px var(--drop-halo);
 }
 .space-column.is-drop-target::after {
   content: none;

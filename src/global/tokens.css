@@ -17,10 +17,10 @@
   --accent-line: var(--accent-fg);
   --selected: color-mix(in srgb, var(--accent) 24%, var(--surface));
   --selected-2: color-mix(in srgb, var(--accent) 34%, var(--surface));
-  --menu: #302b32;
-  --menu-line: #504853;
-  --menu-hover: #433b46;
-  --menu-divider: #48404a;
+  --menu: var(--surface);
+  --menu-line: var(--line);
+  --menu-hover: var(--hover);
+  --menu-divider: var(--line);
   --status: var(--surface);
   --status-line: var(--line);
   --status-divider: var(--line-strong);
@@ -66,10 +66,6 @@
   --line: #e4e6ea;
   --line-strong: #cfd4dc;
   --accent-line: var(--accent-fg);
-  --menu: #ffffff;
-  --menu-line: #dfe2e8;
-  --menu-hover: #eceef2;
-  --menu-divider: #e4e6ea;
   --status: #eef0f4;
   --status-line: #dfe2e8;
   --status-divider: #ccd1da;

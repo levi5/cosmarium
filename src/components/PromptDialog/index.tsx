@@ -52,10 +52,10 @@ export function PromptDialog({
         if (!busy) onClose()
       }}
     >
-      <form className="prompt-dialog" onSubmit={save} onMouseDown={(event) => event.stopPropagation()}>
+      <form className="dialog-panel prompt-dialog" onSubmit={save} onMouseDown={(event) => event.stopPropagation()}>
         <div className="prompt-dialog__top">
           <strong>{title}</strong>
-          <button type="button" disabled={busy} onClick={onClose} aria-label={cancelLabel}>
+          <button type="button" className="dialog-close" disabled={busy} onClick={onClose} aria-label={cancelLabel}>
             <Icon name="close" size={14} />
           </button>
         </div>

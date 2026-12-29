@@ -1,27 +1,13 @@
 .productivity-backdrop {
-  position: fixed;
-  inset: 0;
   z-index: 1000;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: var(--overlay);
-  isolation: isolate;
 }
 
 .productivity-dialog {
-  box-sizing: border-box;
+  --dialog-width: 940px;
   display: flex;
   flex-direction: column;
-  width: min(940px, 100%);
-  min-width: 0;
-  max-height: calc(100dvh - 40px);
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 24px 80px #00000055;
+  padding: 0;
 }
 
 .productivity-header {

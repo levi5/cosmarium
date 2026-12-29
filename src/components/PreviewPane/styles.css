@@ -1,26 +1,14 @@
 .preview-backdrop {
-  position: fixed;
-  inset: 0;
+  --dialog-gutter: 28px;
   z-index: 40;
-  display: grid;
-  place-items: center;
-  padding: 28px;
-  background: var(--overlay);
-  backdrop-filter: blur(5px);
-  animation: fade-in 0.18s ease-out;
 }
 .preview-pane {
-  width: min(920px, 100%);
-  max-height: min(760px, calc(100dvh - 56px));
-  min-width: 0;
+  --dialog-width: 920px;
+  max-height: min(760px, calc(100dvh - var(--dialog-gutter) * 2));
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--menu);
-  border: 1px solid var(--menu-line);
-  border-radius: 14px;
-  box-shadow: 0 30px 80px #00000062;
-  animation: preview-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  padding: 0;
 }
 .preview-pane__top {
   display: flex;
@@ -93,24 +81,6 @@
   max-height: calc(min(760px, 100vh) - 85px);
   display: block;
   object-fit: contain;
-}
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes preview-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
 }
 
 .preview-pane__top small {

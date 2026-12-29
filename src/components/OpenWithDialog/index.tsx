@@ -64,21 +64,21 @@ export function OpenWithDialog({ entry, language, onClose }: { entry: FileEntry;
   }
   return (
     <Dialog backdropClass="open-with-backdrop" dismissLabel={translate('cancel')} onClose={onClose}>
-      <section className="notification-surface open-with-dialog" aria-label={translate('openWith')}>
+      <section className="dialog-panel open-with-dialog" aria-label={translate('openWith')}>
         <header className="open-with-dialog__header">
-          <span className="open-with-dialog__heading-icon">
+          <span className="dialog-icon dialog-icon--accent">
             <Icon name="grid" size={20} />
           </span>
           <div>
             <h2>{translate('openWith')}</h2>
             <p>{translate('chooseApplication')}</p>
           </div>
-          <button type="button" className="open-with-dialog__close" aria-label={translate('close')} onClick={onClose}>
+          <button type="button" className="dialog-close" aria-label={translate('close')} onClick={onClose}>
             <Icon name="close" size={18} />
           </button>
         </header>
         <div className="open-with-dialog__file">
-          <span className="open-with-dialog__file-icon">
+          <span className="dialog-icon">
             <Icon name="file" size={24} />
           </span>
           <div>
@@ -142,7 +142,7 @@ export function OpenWithDialog({ entry, language, onClose }: { entry: FileEntry;
                 disabled={opening}
                 onClick={() => void open(app)}
               >
-                <span className="open-with-dialog__app-icon">
+                <span className="dialog-icon open-with-dialog__app-icon">
                   <Icon name={app.id === pinnedApp ? 'pin' : app.isDefault ? 'star' : 'grid'} size={20} />
                 </span>
                 <span className="open-with-dialog__app-name">{app.name}</span>
@@ -154,13 +154,13 @@ export function OpenWithDialog({ entry, language, onClose }: { entry: FileEntry;
               </button>
             ))}
         </div>
-        <div className={`open-with-dialog__always${always ? ' is-on' : ''}`}>
-          <span className="open-with-dialog__always-icon">
+        <div className={`dialog-toggle${always ? ' is-on' : ''}`}>
+          <span className="dialog-toggle__icon" aria-hidden="true">
             <Icon name="pin" size={16} />
           </span>
-          <span className="open-with-dialog__always-text">
+          <span className="dialog-toggle__text">
             <strong id={alwaysLabelId}>{translate('alwaysOpenWith')}</strong>
-            {typeKey && <small className="open-with-dialog__always-type">{typeKey}</small>}
+            {typeKey && <small>{typeKey}</small>}
           </span>
           <Switch checked={always} disabled={opening} aria-labelledby={alwaysLabelId} onChange={setAlways} />
         </div>

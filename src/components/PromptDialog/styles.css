@@ -1,27 +1,10 @@
 .prompt-backdrop {
-  position: fixed;
-  inset: 0;
   z-index: 36;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: var(--overlay);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  animation: fade-in 0.15s ease-out;
 }
 .prompt-dialog {
-  width: min(360px, 100%);
-  min-width: 0;
-  max-height: calc(100dvh - 40px);
+  --dialog-width: 360px;
   overflow-y: auto;
   overflow-wrap: anywhere;
-  padding: 17px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  box-shadow: 0 22px 60px #00000055;
-  animation: dialog-in 0.18s ease-out;
 }
 .prompt-dialog__top {
   display: flex;
@@ -29,18 +12,6 @@
   justify-content: space-between;
   margin-bottom: 14px;
   font-size: 14px;
-}
-.prompt-dialog__top button {
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  background: transparent;
-  border-radius: 6px;
-  cursor: pointer;
-}
-.prompt-dialog__top button:hover {
-  color: var(--text);
-  background: var(--hover);
 }
 .prompt-dialog input {
   width: 100%;
@@ -70,14 +41,4 @@
   justify-content: flex-end;
   gap: 7px;
   margin-top: 14px;
-}
-@keyframes dialog-in {
-  from {
-    opacity: 0;
-    transform: translateY(7px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }

@@ -2,22 +2,7 @@ import { globSync, readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { computedCssValue } from '../test/css'
 
-const surfaces = [
-  'context-menu',
-  'file-context-menu',
-  'background-context-menu',
-  'dropdown',
-  'preview-pane',
-  'system-open-dialog',
-  'open-with-dialog',
-  'productivity-dialog',
-  'tool-dialog',
-  'prompt-dialog',
-  'conflict-dialog',
-  'shortcuts-dialog',
-  'tag-dialog',
-  'properties-dialog'
-]
+const surfaces = ['dialog-panel', 'dialog-panel preview-pane', 'context-menu', 'file-context-menu', 'background-context-menu', 'dropdown']
 const stylesheets = [
   ...[
     'base/ContextMenu',
@@ -29,6 +14,7 @@ const stylesheets = [
     'FileTools',
     'PromptDialog',
     'ConflictDialog',
+    'ConfirmDialog',
     'ShortcutsDialog',
     'TagDialog',
     'PropertiesDialog',
@@ -162,9 +148,9 @@ it.each([
     'breadcrumb',
     'search-box',
     'dialog-backdrop',
-    'productivity-backdrop',
+    'dialog-backdrop productivity-backdrop',
     'open-with-dialog__search',
-    'preview-backdrop'
+    'dialog-backdrop preview-backdrop'
   ]) {
     const computed = getComputedStyle(surface(className))
     expect(computed.getPropertyValue('backdrop-filter'), className).toBe('none')
@@ -200,28 +186,17 @@ it.each(['mica', 'acrylic'])('restores the neutral solid status bar after switch
 })
 
 it('blurs shared modal backdrops and keeps menus and modal surfaces only slightly translucent', () => {
-  expect(getComputedStyle(surface('dialog-backdrop')).getPropertyValue('backdrop-filter')).toBe('blur(10px)')
+  expect(getComputedStyle(surface('dialog-backdrop')).getPropertyValue('backdrop-filter')).toBe(
+    computedCssValue('backdrop-filter', 'blur(var(--dialog-backdrop-blur))')
+  )
   const modalRule = Array.from(styles.sheet?.cssRules ?? []).find(
     (rule): rule is CSSStyleRule =>
-      rule instanceof CSSStyleRule && rule.style.getPropertyValue('background') === 'color-mix(in srgb, var(--mat-veil-hex) 96%, transparent)'
+      rule instanceof CSSStyleRule &&
+      rule.style.getPropertyValue('background-image') === 'linear-gradient(var(--mat-tint), var(--mat-tint)), var(--mat-background)'
   )
   expect(modalRule).toBeDefined()
-  for (const className of [
-    'context-menu',
-    'file-context-menu',
-    'background-context-menu',
-    'dropdown',
-    'tag-dialog',
-    'prompt-dialog',
-    'tool-dialog',
-    'conflict-dialog',
-    'shortcuts-dialog',
-    'properties-dialog',
-    'system-open-dialog',
-    'open-with-dialog',
-    'productivity-dialog'
-  ]) {
-    expect(modalRule?.selectorText).toContain(`.${className}`)
+  for (const selector of ['.dialog-panel', '.context-menu', '.file-context-menu', '.background-context-menu', '.dropdown']) {
+    expect(modalRule?.selectorText).toContain(selector)
   }
 })
 
@@ -266,7 +241,38 @@ it('makes fields and nested cards opaque when transparency is reduced', () => {
   const root = getComputedStyle(document.documentElement)
   expect(root.getPropertyValue('--field-bg')).toBe(computedCssValue('--expected', 'var(--mat-veil-hex)'))
   expect(root.getPropertyValue('--mat-card')).toBe(computedCssValue('--expected', 'var(--mat-veil-hex)'))
-  expect(getComputedStyle(surface('open-with-dialog')).getPropertyValue('backdrop-filter')).toBe('none')
+  expect(getComputedStyle(surface('dialog-panel open-with-dialog')).getPropertyValue('backdrop-filter')).toBe('none')
+})
+
+it.each([
+  ['dark', 'mica'],
+  ['dark', 'acrylic'],
+  ['light', 'mica'],
+  ['light', 'acrylic']
+])('paints dialogs with the app material gradient in %s / %s', (theme, material) => {
+  document.documentElement.dataset.theme = theme
+  document.documentElement.dataset.material = material
+  for (const className of ['dialog-panel tag-dialog', 'context-menu', 'file-context-menu', 'dropdown']) {
+    const computed = getComputedStyle(surface(className))
+    expect(computed.getPropertyValue('background-image'), className).toBe(
+      computedCssValue('background-image', 'linear-gradient(var(--mat-tint), var(--mat-tint)), var(--mat-background)')
+    )
+    expect(computed.getPropertyValue('background-attachment'), className).toBe('fixed')
+  }
+  expect(getComputedStyle(document.documentElement).getPropertyValue('--overlay')).toBe(
+    computedCssValue(
+      '--expected',
+      theme === 'light' ? 'color-mix(in srgb, #20242d 38%, transparent)' : 'color-mix(in srgb, var(--mat-veil-hex) 62%, transparent)'
+    )
+  )
+})
+
+it('builds every modal on the shared dialog panel', () => {
+  for (const path of globSync('src/components/**/*.tsx')) {
+    const source = readFileSync(path, 'utf8')
+    if (!source.includes('backdropClass=') || path.includes('base/Dialog')) continue
+    expect(source, path).toContain('dialog-panel')
+  }
 })
 
 it('keeps material selectors out of component stylesheets', () => {

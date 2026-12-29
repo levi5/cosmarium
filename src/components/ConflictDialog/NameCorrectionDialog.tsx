@@ -23,7 +23,7 @@ export function NameCorrectionDialog({
   const closeLabel = pt ? 'Fechar' : 'Close'
   return (
     <Dialog backdropClass="conflict-backdrop" dismissLabel={title} onClose={onClose}>
-      <section className="conflict-dialog" aria-labelledby={id}>
+      <section className="dialog-panel conflict-dialog" aria-labelledby={id}>
         <div className="conflict-dialog__top">
           <div>
             <strong id={id}>{title}</strong>
@@ -33,7 +33,7 @@ export function NameCorrectionDialog({
                 : 'The FAT/exFAT/NTFS destination does not accept some names. Fixing changes only the copied names, never the originals. If there are conflicts, you can choose replace, skip or keep both next.'}
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label={closeLabel}>
+          <button type="button" className="dialog-close" onClick={onClose} aria-label={closeLabel}>
             <Icon name="close" size={14} />
           </button>
         </div>

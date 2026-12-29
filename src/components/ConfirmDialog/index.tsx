@@ -17,8 +17,8 @@ type Props = {
 export function ConfirmDialog({ title, message, confirmLabel, cancelLabel, danger, hideCancel, onConfirm, onClose }: Props) {
   return (
     <Dialog backdropClass="confirm-backdrop" dismissLabel={cancelLabel} onClose={onClose}>
-      <section className="notification-surface confirm-dialog">
-        <div className={`confirm-dialog__icon${danger ? ' confirm-dialog__icon--danger' : ''}`}>
+      <section className="dialog-panel confirm-dialog">
+        <div className={`dialog-icon dialog-icon--${danger ? 'danger' : 'accent'}`}>
           <Icon name={danger ? 'trash' : 'info'} size={20} />
         </div>
         <strong>{title}</strong>

@@ -16,7 +16,7 @@ export function ToolDialog({ title, labels, busy = false, error, onClose, childr
         if (!busy) onClose()
       }}
     >
-      <section className="tool-dialog" aria-labelledby={id} aria-busy={busy}>
+      <section className="dialog-panel tool-dialog" aria-labelledby={id} aria-busy={busy}>
         <header>
           <h2 id={id}>{title}</h2>
           <Button disabled={busy} onClick={onClose}>

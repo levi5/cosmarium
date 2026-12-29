@@ -17,7 +17,7 @@ export function ShortcutsDialog({ language, onClose }: Props) {
 
   return (
     <Dialog backdropClass="shortcuts-backdrop" dismissLabel={translateText('close')} onClose={onClose}>
-      <section className="shortcuts-dialog" role="dialog" aria-modal="true" aria-label={translateText('shortcutHelpTitle')}>
+      <section className="dialog-panel shortcuts-dialog" role="dialog" aria-modal="true" aria-label={translateText('shortcutHelpTitle')}>
         <header className="shortcuts-dialog__header">
           <strong>{translateText('shortcutHelpTitle')}</strong>
           <p>{translateText('shortcutHelpDesc')}</p>
