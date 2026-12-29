@@ -117,9 +117,10 @@ web/            GitHub Pages site built with React and Vite
 ### 🏷️ Organizing
 
 - Pinned quick access and custom shortcuts
-- Spaces that group pinned folders and files into switchable sets, each with a searchable icon from a 67-icon set and one of six colours, reorderable, with `Ctrl+1` to `Ctrl+9` to jump straight to one. Pinned files open in their application, and pins follow the entries they point to when those are renamed or moved.
+- Spaces that group pinned folders and files into switchable sets, each with a searchable icon from a 67-icon set and one of six colours, reorderable, with `Ctrl+1` to `Ctrl+9` to jump straight to one. Pinned files open in their application.
 - Colored tags on files and folders, each with a colour and either an icon from the shared icon set or one of the legacy symbols. Tag lists are searchable by name, accents included. Tags can be applied to a whole selection at once, where the dialog shows which tags all, some or none of the selected entries carry, and searched with `tag:`.
 - Sidebar sections that gather items by tag, by hand-dropped paths and by a text, wildcard or regex filter. A section belongs to the space that created it and can be widened to every space. The sections are searchable inline, by section name or item name, and long sections grow fifty items at a time.
+- Tags, pins and hand-dropped section items follow the entries they point to. They move with a rename or a move made in the app, with a rename made outside it while the folder is open, and with an undo of either. Deleting an entry takes its metadata with it, including everything inside a deleted folder, and restoring the entry from the trash or undoing the deletion brings the metadata back. The archive keeps the last 20 deletions.
 - Saved searches and recursive filters for size, modification date, tag and text content
 - Named virtual folders backed by search rules, without moving or duplicating files
 - Locally saved workspaces restoring tabs, active tab, search, sorting, view, hidden-file visibility and primary pane layout, including the secondary folder

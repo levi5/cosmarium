@@ -4,11 +4,13 @@ import { persist } from 'zustand/middleware'
 import type { IconName } from '../components/base/Icon'
 import { DEFAULT_SPACE_ICON, SPACES_STORAGE_KEY } from '../constants/spaces'
 import { STORAGE } from '../constants/storage'
+import { isWithinAny, relocatedPath } from '../lib/entryPaths'
 import { lastSegment } from '../lib/format'
 import { newId } from '../lib/id'
 import type { EntryKind } from '../types/explorer'
 
 export type SpacePin = { path: string; name: string; kind?: EntryKind }
+export type PinLocation = { spaceId: string; pin: SpacePin; index: number }
 
 export type Space = {
   id: string
@@ -33,6 +35,8 @@ type SpaceState = {
   pin: (item: SpacePin, spaceId?: string) => void
   unpin: (path: string, spaceId?: string) => void
   movePin: (from: string, to: string) => void
+  removePinsUnder: (paths: string[]) => PinLocation[]
+  restorePins: (entries: PinLocation[]) => void
   rememberPath: (path: string) => void
 }
 
@@ -53,8 +57,8 @@ export function createSpace(pins: SpacePin[] = []): Space {
 
 function relocated(pin: SpacePin, from: string, to: string): SpacePin {
   if (pin.path === from) return { ...pin, path: to, name: lastSegment(to, pin.name) }
-  if (!pin.path.startsWith(`${from}/`) && !pin.path.startsWith(`${from}\\`)) return pin
-  return { ...pin, path: `${to}${pin.path.slice(from.length)}` }
+  const path = relocatedPath(pin.path, from, to)
+  return path === pin.path ? pin : { ...pin, path }
 }
 
 export function initialSpaces(): Pick<SpaceState, 'spaces' | 'activeId'> {
@@ -117,6 +121,34 @@ export const useSpaceStore = create<SpaceState>()(
           if (!from || !to || from === to) return state
           return { spaces: state.spaces.map((space) => ({ ...space, pins: space.pins.map((pin) => relocated(pin, from, to)) })) }
         }),
+      removePinsUnder: (paths) => {
+        if (paths.length === 0) return []
+        const removed: PinLocation[] = []
+        for (const space of get().spaces) {
+          space.pins.forEach((pin, index) => {
+            if (isWithinAny(pin.path, paths)) removed.push({ spaceId: space.id, pin, index })
+          })
+        }
+        if (removed.length === 0) return []
+        set((state) => ({
+          spaces: state.spaces.map((space) => ({ ...space, pins: space.pins.filter((pin) => !isWithinAny(pin.path, paths)) }))
+        }))
+        return removed
+      },
+      restorePins: (entries) => {
+        if (entries.length === 0) return
+        set((state) => ({
+          spaces: state.spaces.map((space) => {
+            const restored = entries.filter((entry) => entry.spaceId === space.id && !space.pins.some((pin) => pin.path === entry.pin.path))
+            if (restored.length === 0) return space
+            const pins = [...space.pins]
+            for (const entry of [...restored].sort((left, right) => left.index - right.index)) {
+              pins.splice(Math.min(entry.index, pins.length), 0, entry.pin)
+            }
+            return { ...space, pins }
+          })
+        }))
+      },
       rememberPath: (path) => {
         if (!path || get().spaces.find((space) => space.id === get().activeId)?.path === path) return
         set((state) => ({ spaces: withSpace(state.spaces, state.activeId, (space) => ({ ...space, path })) }))

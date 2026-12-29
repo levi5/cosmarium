@@ -23,7 +23,7 @@ type ActionWorkspace = Pick<
 export function useEntryActions(workspace?: ActionWorkspace, select?: (paths: string[]) => void) {
   const primaryWorkspace = useFileWorkspace()
   const { currentPath, entries, refresh, createFolder, createFile, removeEntries, replaceEntry } = workspace ?? primaryWorkspace
-  const { relocateEntry } = useOrganizer()
+  const { relocateEntry, archiveEntries } = useOrganizer()
   const { language } = usePreferences()
   const t = createTranslator(language)
   const selectPrimary = useSelectionStore((state) => state.setSelected)
@@ -85,6 +85,7 @@ export function useEntryActions(workspace?: ActionWorkspace, select?: (paths: st
       else setDeleteTargets(null)
       const result = await _try.async(async () => {
         const summary = permanent ? await filesystem.deleteEntries(paths) : await filesystem.trashEntries(paths, newOperationId())
+        archiveEntries(summary.removed)
         removeEntries(summary.removed)
         if (summary.errors.length) setNotice({ title: t('deleteTitle'), message: summary.errors.join('\n') })
         await refresh()

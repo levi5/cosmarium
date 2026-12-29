@@ -1,10 +1,36 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { IconName } from '../components/base/Icon'
 import { STORAGE, type StorageKey, writeStorage } from '../constants/storage'
-import { activeSpace, type SpacePin, useSpaceStore } from '../stores/spaceStore'
+import { useExternalRenames } from '../hooks/useExternalRenames'
+import { activeSpace, type PinLocation, type SpacePin, useSpaceStore } from '../stores/spaceStore'
+import { useUndoStore } from '../stores/undoStore'
+import { isWithin, isWithinAny, relocatedPath } from './entryPaths'
 import { compileFilter, type SectionFilter } from './sectionFilter'
 
 export type Tag = { id: string; name: string; color: string; emoji: string; icon?: IconName }
+export type MetadataBatch = {
+  tagged: Record<string, string[]>
+  pins: PinLocation[]
+  sections: Array<{ sectionId: string; path: string }>
+}
+
+export const MAX_METADATA_BATCHES = 20
+
+export function isEmptyBatch(batch: MetadataBatch): boolean {
+  return Object.keys(batch.tagged).length === 0 && batch.pins.length === 0 && batch.sections.length === 0
+}
+
+export function splitBatch(batch: MetadataBatch, paths: readonly string[]): { taken: MetadataBatch; left: MetadataBatch } {
+  const taken: MetadataBatch = { tagged: {}, pins: [], sections: [] }
+  const left: MetadataBatch = { tagged: {}, pins: [], sections: [] }
+  for (const [path, ids] of Object.entries(batch.tagged)) {
+    if (isWithinAny(path, paths)) taken.tagged[path] = ids
+    else left.tagged[path] = ids
+  }
+  for (const entry of batch.pins) (isWithinAny(entry.pin.path, paths) ? taken.pins : left.pins).push(entry)
+  for (const entry of batch.sections) (isWithinAny(entry.path, paths) ? taken.sections : left.sections).push(entry)
+  return { taken, left }
+}
 export type QuickAccessItem = SpacePin
 export type TagSection = { id: string; name: string; tagIds: string[]; paths: string[]; filter?: SectionFilter; spaceId?: string }
 export type TagIndex = Record<string, string[]>
@@ -69,6 +95,9 @@ type Organizer = {
   unassignTag: (path: string, tagId: string) => void
   assignTagToPaths: (paths: string[], tagId: string) => void
   unassignTagFromPaths: (paths: string[], tagId: string) => void
+  archiveEntries: (paths: string[]) => void
+  restoreArchivedEntries: (paths: string[]) => void
+  restoreLastArchive: () => void
   relocateEntry: (from: string, to: string) => void
   removeTag: (tagId: string) => void
   addQuickAccess: (item: QuickAccessItem) => void
@@ -113,9 +142,12 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
   const pin = useSpaceStore((state) => state.pin)
   const unpin = useSpaceStore((state) => state.unpin)
   const movePin = useSpaceStore((state) => state.movePin)
+  const removePinsUnder = useSpaceStore((state) => state.removePinsUnder)
+  const restorePins = useSpaceStore((state) => state.restorePins)
   const quickAccess = useMemo(() => activeSpace({ spaces, activeId: activeSpaceId }).pins, [spaces, activeSpaceId])
   const [hiddenQuickAccess, setHiddenQuickAccess] = useState<string[]>(() => read(STORAGE.hiddenQuickAccess, []))
   const [taggedPaths, setTaggedPaths] = useState<Record<string, string[]>>(() => read('cosmarium-tagged-paths', {}))
+  const [archive, setArchive] = useState<MetadataBatch[]>(() => read<MetadataBatch[]>(STORAGE.recycledMetadata, []))
 
   const tagSections = useMemo(() => sectionsForSpace(allTagSections, activeSpaceId), [allTagSections, activeSpaceId])
   const tagIndex = useMemo(() => buildTagIndex(taggedPaths), [taggedPaths])
@@ -131,6 +163,7 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
   usePersisted(STORAGE.tags, tags)
   usePersisted(STORAGE.hiddenQuickAccess, hiddenQuickAccess)
   usePersisted(STORAGE.taggedPaths, taggedPaths)
+  usePersisted(STORAGE.recycledMetadata, archive)
 
   const createTag = useCallback((tag: Omit<Tag, 'id'>) => {
     const next: Tag = { ...tag, id: newTagId(tag.name) }
@@ -210,27 +243,100 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
       return next
     })
   }, [])
+  const applyBatch = useCallback(
+    (batch: MetadataBatch) => {
+      if (Object.keys(batch.tagged).length > 0)
+        setTaggedPaths((current) => {
+          const next = { ...current }
+          for (const [path, ids] of Object.entries(batch.tagged)) next[path] = [...new Set([...(next[path] ?? []), ...ids])]
+          return next
+        })
+      if (batch.sections.length > 0)
+        setTagSections((current) =>
+          current.map((section) => {
+            const restored = batch.sections.filter((entry) => entry.sectionId === section.id).map((entry) => entry.path)
+            return restored.length === 0 ? section : { ...section, paths: [...new Set([...(section.paths ?? []), ...restored])] }
+          })
+        )
+      restorePins(batch.pins)
+    },
+    [restorePins]
+  )
+  const archiveEntries = useCallback<Organizer['archiveEntries']>(
+    (paths) => {
+      if (paths.length === 0) return
+      const batch: MetadataBatch = { tagged: {}, pins: removePinsUnder(paths), sections: [] }
+      setTaggedPaths((current) => {
+        const next: Record<string, string[]> = {}
+        for (const [path, ids] of Object.entries(current)) {
+          if (isWithinAny(path, paths)) batch.tagged[path] = ids
+          else next[path] = ids
+        }
+        return next
+      })
+      setTagSections((current) =>
+        current.map((section) => {
+          const kept = (section.paths ?? []).filter((path) => !isWithinAny(path, paths))
+          if (kept.length === (section.paths ?? []).length) return section
+          for (const path of section.paths ?? []) if (isWithinAny(path, paths)) batch.sections.push({ sectionId: section.id, path })
+          return { ...section, paths: kept }
+        })
+      )
+      setArchive((current) => (isEmptyBatch(batch) ? current : [...current, batch].slice(-MAX_METADATA_BATCHES)))
+    },
+    [removePinsUnder]
+  )
+  const restoreArchivedEntries = useCallback<Organizer['restoreArchivedEntries']>(
+    (paths) => {
+      if (paths.length === 0) return
+      setArchive((current) => {
+        const kept: MetadataBatch[] = []
+        for (const batch of current) {
+          const { taken, left } = splitBatch(batch, paths)
+          if (!isEmptyBatch(taken)) applyBatch(taken)
+          if (!isEmptyBatch(left)) kept.push(left)
+        }
+        return kept
+      })
+    },
+    [applyBatch]
+  )
+  const restoreLastArchive = useCallback<Organizer['restoreLastArchive']>(() => {
+    setArchive((current) => {
+      const last = current[current.length - 1]
+      if (last) applyBatch(last)
+      return current.slice(0, -1)
+    })
+  }, [applyBatch])
   const relocateEntry = useCallback(
     (from: string, to: string) => {
+      if (!from || !to || from === to) return
       movePin(from, to)
-      if (from !== to)
-        setTagSections((current) =>
-          current.map((section) =>
-            (section.paths ?? []).includes(from)
-              ? { ...section, paths: [...new Set((section.paths ?? []).map((path) => (path === from ? to : path)))] }
-              : section
-          )
-        )
+      setTagSections((current) =>
+        current.map((section) => {
+          const paths = section.paths ?? []
+          if (!paths.some((path) => isWithin(path, from))) return section
+          return { ...section, paths: [...new Set(paths.map((path) => relocatedPath(path, from, to)))] }
+        })
+      )
       setTaggedPaths((current) => {
-        const moved = current[from]
-        if (!moved || moved.length === 0 || from === to) return current
-        const { [from]: _dropped, ...rest } = current
-        const merged = [...new Set([...(rest[to] || []), ...moved])]
-        return { ...rest, [to]: merged }
+        if (!Object.keys(current).some((path) => isWithin(path, from))) return current
+        const next: Record<string, string[]> = {}
+        for (const [path, ids] of Object.entries(current)) {
+          const target = relocatedPath(path, from, to)
+          next[target] = [...new Set([...(next[target] ?? []), ...ids])]
+        }
+        return next
       })
     },
     [movePin]
   )
+  useExternalRenames(relocateEntry)
+  const setUndoMetadata = useUndoStore((state) => state.setMetadata)
+  useEffect(() => {
+    setUndoMetadata({ relocateEntry, archiveEntries, restoreLastArchive })
+    return () => setUndoMetadata(null)
+  }, [setUndoMetadata, relocateEntry, archiveEntries, restoreLastArchive])
   const removeTag = useCallback((tagId: string) => {
     setTags((current) => current.filter((tag) => tag.id !== tagId))
     setTagSections((current) => current.map((section) => ({ ...section, tagIds: section.tagIds.filter((id) => id !== tagId) })))
@@ -278,6 +384,9 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
       unassignTag,
       assignTagToPaths,
       unassignTagFromPaths,
+      archiveEntries,
+      restoreArchivedEntries,
+      restoreLastArchive,
       relocateEntry,
       removeTag,
       addQuickAccess,
@@ -302,6 +411,9 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
       unassignTag,
       assignTagToPaths,
       unassignTagFromPaths,
+      archiveEntries,
+      restoreArchivedEntries,
+      restoreLastArchive,
       relocateEntry,
       removeTag,
       addQuickAccess,

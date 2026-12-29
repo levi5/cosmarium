@@ -21,7 +21,8 @@ export const STORAGE = {
   quickAccessExpanded: 'cosmarium-quick-access-expanded',
   tags: 'cosmarium-tags',
   tagSections: 'cosmarium-tag-sections',
-  taggedPaths: 'cosmarium-tagged-paths'
+  taggedPaths: 'cosmarium-tagged-paths',
+  recycledMetadata: 'cosmarium-recycled-metadata'
 } as const
 
 export type StorageKey = (typeof STORAGE)[keyof typeof STORAGE]
