@@ -16,6 +16,7 @@ type Props = {
   canModify: boolean
   sortKey: SortKey
   sortDirection: SortDirection
+  foldersFirst: boolean
   query: string
   searching: boolean
   searchInputRef?: RefObject<HTMLInputElement | null>
@@ -25,6 +26,7 @@ type Props = {
   onShowSize: (show: boolean) => void
   onSort: (key: SortKey) => void
   onSortDirection: (direction: SortDirection) => void
+  onFoldersFirst: (first: boolean) => void
   onQuery: (query: string) => void
   onNewFolder: () => void
   onCut: () => void
@@ -46,6 +48,7 @@ export function ExplorerToolbar({
   canModify,
   sortKey,
   sortDirection,
+  foldersFirst,
   query,
   searching,
   searchInputRef,
@@ -55,6 +58,7 @@ export function ExplorerToolbar({
   onShowSize,
   onSort,
   onSortDirection,
+  onFoldersFirst,
   onQuery,
   onNewFolder,
   onCut,
@@ -85,6 +89,7 @@ export function ExplorerToolbar({
       <SortMenu
         sortKey={sortKey}
         sortDirection={sortDirection}
+        foldersFirst={foldersFirst}
         labels={{
           sort: labels.sort,
           byName: labels.byName,
@@ -93,10 +98,12 @@ export function ExplorerToolbar({
           byType: labels.byType,
           bySize: labels.bySize,
           ascending: labels.ascending,
-          descending: labels.descending
+          descending: labels.descending,
+          foldersFirst: labels.foldersFirst
         }}
         onSort={onSort}
         onDirection={onSortDirection}
+        onFoldersFirst={onFoldersFirst}
       />
       <span className="explorer-toolbar__divider" />
       <IconButton icon="plus" label={labels.newFolder} onClick={onNewFolder} />

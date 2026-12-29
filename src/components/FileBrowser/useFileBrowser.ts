@@ -1,3 +1,4 @@
+import { _try } from 'funcio'
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { STORAGE } from '../../constants/storage'
 import type { ViewMode } from '../../constants/view'
@@ -12,8 +13,9 @@ import { createTranslator } from '../../lib/i18n'
 import { openPath } from '../../lib/openEntry'
 import { type Tag, useOrganizer } from '../../lib/organizer'
 import { usePreferences } from '../../lib/preferences'
+import { folderArchiveTarget } from '../../lib/archiveTargets'
 import { filterEntries, matchingTagPaths, sortByRecency, sortEntries } from '../../lib/search'
-import { applySelectionRange, selectionRange } from '../../lib/selection'
+import { applySelectionRange, invertedSelection, selectionRange } from '../../lib/selection'
 import { isActivatableTarget } from '../../lib/shortcuts'
 import { useClipboardStore } from '../../stores/clipboardStore'
 import { useExplorerStore } from '../../stores/explorerStore'
@@ -23,12 +25,12 @@ import { useRecentStore } from '../../stores/recentStore'
 import { useSelectionStore } from '../../stores/selectionStore'
 import type { FileEntry, SortDirection, SortKey } from '../../types/explorer'
 import type { ArchiveFormat } from '../FileTools/formats'
+import { compressEntries, extractEntry } from '../FileTools/run'
 import { useEntryActions } from '../EntryDialogs/useEntryActions'
 import { useInspection } from '../EntryDialogs/useInspection'
 import { useFileSearch } from '../SavedSearches/useFileSearch'
 
 type Anchor = { anchorX: number; anchorY: number }
-export type ArchiveRequest = { mode: 'compress' | 'extract'; entries: FileEntry[]; format?: ArchiveFormat }
 type MenuState = Anchor & { entry: FileEntry }
 const NO_ROOTS: string[] = []
 const NO_TAGS: Tag[] = []
@@ -84,7 +86,6 @@ export function useFileBrowser(compact: boolean) {
   const [secondaryPath, setSecondaryPath] = useState('')
   const [paneRevision, setPaneRevision] = useState(0)
   const [productivityOpen, setProductivityOpen] = useState(false)
-  const [archiveRequest, setArchiveRequest] = useState<ArchiveRequest | null>(null)
   const snapshotWorkspace = (): WorkspaceSnapshot => ({
     paths: workspace.tabs.map((tab) => tab.path),
     activeIndex: Math.max(
@@ -152,8 +153,8 @@ export function useFileBrowser(compact: boolean) {
     () =>
       compact
         ? sortByRecency(recents.entries)
-        : sortEntries(filterEntries(search.searchResults ?? entries, search.parsedQuery, tagsOf), sortKey, sortDirection, sizeIndex),
-    [compact, recents.entries, search.searchResults, entries, search.parsedQuery, sortKey, sortDirection, sizeIndex, tagsOf]
+        : sortEntries(filterEntries(search.searchResults ?? entries, search.parsedQuery, tagsOf), sortKey, sortDirection, sizeIndex, preferences.foldersFirst),
+    [compact, recents.entries, search.searchResults, entries, search.parsedQuery, sortKey, sortDirection, sizeIndex, tagsOf, preferences.foldersFirst]
   )
   const selectedSet = useMemo(() => new Set(selected), [selected])
   const targetsFor = (entry?: FileEntry): FileEntry[] => {
@@ -214,6 +215,40 @@ export function useFileBrowser(compact: boolean) {
     setQuery('')
     void actions.startCreate(kind)
   }
+  const selectAll = () => setSelected(visibleEntries.map((entry) => entry.path))
+  const clearSelection = () => {
+    setSelected([])
+    setActiveEntry(null)
+  }
+  const invertSelection = () =>
+    setSelected(
+      invertedSelection(
+        visibleEntries.map((entry) => entry.path),
+        selected
+      )
+    )
+  const reportTool = (title: string, reason: unknown) => actions.setNotice({ title, message: errorMessage(reason) })
+  const compress = async (entries: FileEntry[], format: ArchiveFormat, destination = currentPath) => {
+    if (!entries.length) return
+    const done = await _try.async(() => compressEntries(entries, destination, format))
+    done.match({ right: () => void workspace.refresh(), left: (reason) => reportTool(t('compress'), reason) })
+  }
+  const extract = async (entry: FileEntry) => {
+    const done = await _try.async(() => extractEntry(entry, currentPath))
+    done.match({ right: () => void workspace.refresh(), left: (reason) => reportTool(t('extractHere'), reason) })
+  }
+  const compressCurrentFolder = async (format: ArchiveFormat) => {
+    const target = await _try.async(() => folderArchiveTarget(currentPath))
+    await target.match({
+      right: ({ entry, destination }) => compress([entry], format, destination),
+      left: async (reason) => reportTool(t('compress'), reason)
+    })
+  }
+  const tagSelection = () => {
+    const targets = targetsFor()
+    if (targets.length) inspection.setTagTargets(targets)
+  }
+  const compressSelection = () => void compress(targetsFor(), 'zip')
   const requestDelete = (entry?: FileEntry, permanent = false) => {
     const targets = targetsFor(entry)
     if (targets.length) {
@@ -227,7 +262,6 @@ export function useFileBrowser(compact: boolean) {
       transfers.rehearsalState ||
       transfers.nameCorrectionState ||
       productivityOpen ||
-      archiveRequest ||
       inspection.hasDialog ||
       menu ||
       backgroundMenu
@@ -248,7 +282,11 @@ export function useFileBrowser(compact: boolean) {
       copy: () => copy('copy'),
       cut: () => copy('cut'),
       paste: () => void transfers.doPaste(currentPath),
-      selectAll: () => setSelected(visibleEntries.map((entry) => entry.path)),
+      selectAll,
+      invertSelection,
+      clearSelection,
+      tag: tagSelection,
+      compress: compressSelection,
       delete: () => requestDelete(),
       deletePermanently: () => requestDelete(undefined, true),
       rename: () => {
@@ -309,8 +347,6 @@ export function useFileBrowser(compact: boolean) {
     paneRevision,
     productivityOpen,
     setProductivityOpen,
-    archiveRequest,
-    setArchiveRequest,
     snapshotWorkspace,
     restoreWorkspace,
     folderSizes,
@@ -324,6 +360,14 @@ export function useFileBrowser(compact: boolean) {
     openMenu,
     openBackgroundMenu,
     requestDelete,
+    selectAll,
+    invertSelection,
+    clearSelection,
+    compressCurrentFolder,
+    tagSelection,
+    compressSelection,
+    compress,
+    extract,
     isTrash: Boolean(locations?.trash && locations.trash !== locations.home && currentPath === locations.trash),
     busy: compact ? recents.loading && recents.entries.length === 0 : workspace.loading,
     failure: compact ? null : (search.searchError ?? workspace.error)

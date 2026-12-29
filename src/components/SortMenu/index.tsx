@@ -13,14 +13,17 @@ type Labels = {
   bySize: string
   ascending: string
   descending: string
+  foldersFirst: string
 }
 
 type Props = {
   sortKey: SortKey
   sortDirection: SortDirection
+  foldersFirst: boolean
   labels: Labels
   onSort: (key: SortKey) => void
   onDirection: (direction: SortDirection) => void
+  onFoldersFirst: (first: boolean) => void
 }
 
 const keys: { key: SortKey; label: keyof Pick<Labels, 'byName' | 'byModified' | 'byAccessed' | 'byType' | 'bySize'> }[] = [
@@ -31,7 +34,7 @@ const keys: { key: SortKey; label: keyof Pick<Labels, 'byName' | 'byModified' | 
   { key: 'size', label: 'bySize' }
 ]
 
-export function SortMenu({ sortKey, sortDirection, labels, onSort, onDirection }: Props) {
+export function SortMenu({ sortKey, sortDirection, foldersFirst, labels, onSort, onDirection, onFoldersFirst }: Props) {
   const [open, setOpen] = useState(false)
   const anchorRef = useRef<HTMLButtonElement>(null)
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
@@ -85,6 +88,11 @@ export function SortMenu({ sortKey, sortDirection, labels, onSort, onDirection }
           <button type="button" role="menuitemradio" className="dropdown__item" aria-checked={sortDirection === 'desc'} onClick={() => onDirection('desc')}>
             <span className="dropdown__check">{sortDirection === 'desc' && <Icon name="check" size={13} />}</span>
             {labels.descending}
+          </button>
+          <div className="dropdown__divider" />
+          <button type="button" role="menuitemcheckbox" className="dropdown__item" aria-checked={foldersFirst} onClick={() => onFoldersFirst(!foldersFirst)}>
+            <span className="dropdown__check">{foldersFirst && <Icon name="check" size={13} />}</span>
+            {labels.foldersFirst}
           </button>
         </Dropdown>
       )}

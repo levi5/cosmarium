@@ -213,10 +213,16 @@ function directoryRank(entry: FileEntry): number {
   return entry.kind === KIND_DIRECTORY ? 0 : 1
 }
 
-export function sortEntries(entries: FileEntry[], key: SortKey, direction: SortDirection, folderSizes: Readonly<Record<string, number>> = {}): FileEntry[] {
+export function sortEntries(
+  entries: FileEntry[],
+  key: SortKey,
+  direction: SortDirection,
+  folderSizes: Readonly<Record<string, number>> = {},
+  foldersFirst = true
+): FileEntry[] {
   const sign = direction === 'asc' ? 1 : -1
   return [...entries].sort((left, right) => {
-    const folderOrder = directoryRank(left) - directoryRank(right)
+    const folderOrder = foldersFirst ? directoryRank(left) - directoryRank(right) : 0
     return folderOrder !== 0 ? folderOrder : compareEntries(left, right, key, folderSizes) * sign
   })
 }

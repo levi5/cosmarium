@@ -71,6 +71,12 @@ describe('search queries', () => {
     expect(sortEntries(entries, 'size', 'asc', sizes).map((item) => item.name)).toEqual(['small', 'large', 'file.txt'])
     expect(sortEntries(entries, 'size', 'desc', sizes).map((item) => item.name)).toEqual(['large', 'small', 'file.txt'])
   })
+  it('mixes folders in with files when they are not pinned to the top', () => {
+    const entries = [entry('b.txt', 1, 300), entry('alpha', 0, 100, 'directory'), entry('a.txt', 1, 200)]
+    expect(sortEntries(entries, 'name', 'asc', {}, false).map((item) => item.name)).toEqual(['a.txt', 'alpha', 'b.txt'])
+    expect(sortEntries(entries, 'modified', 'desc', {}, false).map((item) => item.name)).toEqual(['b.txt', 'a.txt', 'alpha'])
+    expect(sortEntries(entries, 'name', 'asc', {}).map((item) => item.name)).toEqual(['alpha', 'a.txt', 'b.txt'])
+  })
   it('does not use directory metadata as a fallback for unknown sizes', () => {
     const entries = [entry('z-folder', 1, 100, 'directory'), entry('a-folder', 4096, 100, 'directory')]
     expect(sortEntries(entries, 'size', 'asc').map((item) => item.name)).toEqual(['a-folder', 'z-folder'])

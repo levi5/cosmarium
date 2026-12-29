@@ -20,15 +20,31 @@ type Props = {
   labels: Labels
   targetSummary?: string
   assignmentOf?: (tagId: string) => TagAssignment
-  onAssign: (tagId: string) => void
-  onUnassign: (tagId: string) => void
+  usageOf?: (tagId: string) => number
+  usageTitle?: (count: number) => string
+  onAssign?: (tagId: string) => void
+  onUnassign?: (tagId: string) => void
   onDeleteTag: (tagId: string) => void
   onCreate: (tag: Omit<Tag, 'id'>) => void
   onUpdate: (tagId: string, tag: Omit<Tag, 'id'>) => void
   onClose: () => void
 }
 
-export function TagDialog({ tags, labels, targetSummary, assignmentOf, onAssign, onUnassign, onDeleteTag, onCreate, onUpdate, onClose }: Props) {
+export function TagDialog({
+  tags,
+  labels,
+  targetSummary,
+  assignmentOf,
+  usageOf,
+  usageTitle,
+  onAssign,
+  onUnassign,
+  onDeleteTag,
+  onCreate,
+  onUpdate,
+  onClose
+}: Props) {
+  const managing = !onAssign
   const { language } = usePreferences()
   const translateText = createTranslator(language)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -119,11 +135,21 @@ export function TagDialog({ tags, labels, targetSummary, assignmentOf, onAssign,
                   key={tag.id}
                   style={{ '--tag-color': editingId === tag.id ? color : tag.color } as React.CSSProperties}
                 >
-                  <button type="button" className="tag-chip__assign" aria-pressed={assignment === 'all'} onClick={() => onAssign(tag.id)}>
+                  <button
+                    type="button"
+                    className="tag-chip__assign"
+                    aria-pressed={managing ? editingId === tag.id : assignment === 'all'}
+                    onClick={() => (onAssign ? onAssign(tag.id) : editingId === tag.id ? reset() : edit(tag))}
+                  >
                     <span className="tag-chip__glyph">
                       <TagGlyph tag={editingId === tag.id ? { icon, emoji } : tag} />
                     </span>
                     {editingId === tag.id ? name || tag.name : tag.name}
+                    {usageOf && (
+                      <span className="tag-chip__count" title={usageTitle?.(usageOf(tag.id))}>
+                        {usageOf(tag.id)}
+                      </span>
+                    )}
                     {assignment !== 'none' && (
                       <span className={`tag-chip__state tag-chip__state--${assignment}`} aria-hidden="true">
                         {assignment === 'all' ? <Icon name="check" size={10} /> : '–'}
@@ -140,15 +166,17 @@ export function TagDialog({ tags, labels, targetSummary, assignmentOf, onAssign,
                   >
                     <Icon name="rename" size={11} />
                   </button>
-                  <button
-                    type="button"
-                    className="tag-chip__remove"
-                    onClick={() => onUnassign(tag.id)}
-                    aria-label={`${labels.unassignTag}: ${tag.name}`}
-                    title={`${labels.unassignTag}: ${tag.name}`}
-                  >
-                    <Icon name="close" size={11} />
-                  </button>
+                  {onUnassign && (
+                    <button
+                      type="button"
+                      className="tag-chip__remove"
+                      onClick={() => onUnassign(tag.id)}
+                      aria-label={`${labels.unassignTag}: ${tag.name}`}
+                      title={`${labels.unassignTag}: ${tag.name}`}
+                    >
+                      <Icon name="close" size={11} />
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="tag-chip__delete"

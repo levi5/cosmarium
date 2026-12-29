@@ -10,3 +10,8 @@ export function applySelectionRange(current: string[], range: string[], additive
   if (!additive) return range
   return [...new Set([...current, ...range])]
 }
+
+export function invertedSelection(paths: readonly string[], selected: readonly string[]): string[] {
+  const chosen = new Set(selected)
+  return paths.filter((path) => !chosen.has(path))
+}

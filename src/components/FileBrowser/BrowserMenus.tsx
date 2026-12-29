@@ -6,7 +6,7 @@ import { toolsApi } from '../FileTools/api'
 import { isExtractable } from '../FileTools/formats'
 import type { FileBrowserController } from './useFileBrowser'
 
-export function BrowserMenus({ browser: b }: { browser: FileBrowserController }) {
+export function BrowserMenus({ browser }: { browser: FileBrowserController }) {
   const {
     menu,
     backgroundMenu,
@@ -17,7 +17,7 @@ export function BrowserMenus({ browser: b }: { browser: FileBrowserController })
     actions,
     inspection,
     transfers
-  } = b
+  } = browser
   const createTab = useExplorerStore((state) => state.createTab)
   const openTerminal = (path: string, asRoot = false) => {
     void toolsApi
@@ -26,11 +26,11 @@ export function BrowserMenus({ browser: b }: { browser: FileBrowserController })
   }
   const fileAction = (action: () => void) => () => {
     action()
-    b.setMenu(null)
+    browser.setMenu(null)
   }
   const backgroundAction = (action: () => void) => () => {
     action()
-    b.setBackgroundMenu(null)
+    browser.setBackgroundMenu(null)
   }
   return (
     <>
@@ -66,27 +66,27 @@ export function BrowserMenus({ browser: b }: { browser: FileBrowserController })
             properties: t('properties'),
             showDetailsPane: t('showDetailsPane')
           }}
-          onOpen={fileAction(() => b.open(menu.entry))}
+          onOpen={fileAction(() => browser.open(menu.entry))}
           onOpenWith={fileAction(() => inspection.setOpenWithTarget(menu.entry))}
           onOpenInNewTab={fileAction(() => createTab(menu.entry.path))}
           onOpenTerminal={fileAction(() => openTerminal(menu.entry.path))}
           onOpenTerminalRoot={fileAction(() => openTerminal(menu.entry.path, true))}
           onPreview={fileAction(() => inspection.setPreview(menu.entry))}
-          onCut={fileAction(() => b.copy('cut', menu.entry))}
-          onCopy={fileAction(() => b.copy('copy', menu.entry))}
+          onCut={fileAction(() => browser.copy('cut', menu.entry))}
+          onCopy={fileAction(() => browser.copy('copy', menu.entry))}
           onPaste={fileAction(() => void transfers.doPaste(menu.entry.path))}
           onRename={fileAction(() => actions.doRename(menu.entry))}
-          onTrash={fileAction(() => b.requestDelete(menu.entry))}
-          onDelete={fileAction(() => b.requestDelete(menu.entry, true))}
+          onTrash={fileAction(() => browser.requestDelete(menu.entry))}
+          onDelete={fileAction(() => browser.requestDelete(menu.entry, true))}
           onCopyPath={fileAction(() => void copyText(menu.entry.path))}
-          onTag={fileAction(() => inspection.setTagTargets(b.targetsFor(menu.entry)))}
-          onCompress={(format) => fileAction(() => b.setArchiveRequest({ mode: 'compress', entries: b.targetsFor(menu.entry), format }))()}
-          onExtract={fileAction(() => b.setArchiveRequest({ mode: 'extract', entries: [menu.entry] }))}
-          onQuickAccess={fileAction(() => b.organizer.addQuickAccess({ path: menu.entry.path, name: menu.entry.name, kind: menu.entry.kind }))}
+          onTag={fileAction(() => inspection.setTagTargets(browser.targetsFor(menu.entry)))}
+          onCompress={(format) => fileAction(() => void browser.compress(browser.targetsFor(menu.entry), format))()}
+          onExtract={fileAction(() => void browser.extract(menu.entry))}
+          onQuickAccess={fileAction(() => browser.organizer.addQuickAccess({ path: menu.entry.path, name: menu.entry.name, kind: menu.entry.kind }))}
           onProperties={fileAction(() => inspection.setPropertiesTarget(menu.entry))}
-          detailsPane={b.detailsPane}
-          onToggleDetailsPane={b.compact ? undefined : fileAction(() => b.setDetailsPane(!b.detailsPane))}
-          onClose={() => b.setMenu(null)}
+          detailsPane={browser.detailsPane}
+          onToggleDetailsPane={browser.compact ? undefined : fileAction(() => browser.setDetailsPane(!browser.detailsPane))}
+          onClose={() => browser.setMenu(null)}
         />
       )}
       {backgroundMenu && (
@@ -94,11 +94,13 @@ export function BrowserMenus({ browser: b }: { browser: FileBrowserController })
           anchorX={backgroundMenu.anchorX}
           anchorY={backgroundMenu.anchorY}
           canPaste={clipboard.paths.length > 0}
+          canSelect={browser.visibleEntries.length > 0}
+          hasSelection={browser.selected.length > 0}
           showHidden={preferences.showHidden}
-          view={b.view}
-          detailsPane={b.detailsPane}
-          canShowDetailsPane={Boolean(b.detailsEntry)}
-          canCreate={!b.compact}
+          view={browser.view}
+          detailsPane={browser.detailsPane}
+          canShowDetailsPane={Boolean(browser.detailsEntry)}
+          canCreate={!browser.compact}
           labels={{
             newFolder: t('newFolder'),
             newFile: t('newFile'),
@@ -113,23 +115,32 @@ export function BrowserMenus({ browser: b }: { browser: FileBrowserController })
             compact: t('compact'),
             showHidden: t('showHidden'),
             showDetailsPane: t('showDetailsPane'),
+            selectAll: t('selectAll'),
+            invertSelection: t('invertSelection'),
+            clearSelection: t('clearSelection'),
+            compressFolder: t('compressFolder'),
+            compressTo: t('compressTo'),
             emptyTrash: t('emptyTrash')
           }}
-          onNewFolder={backgroundAction(() => b.newEntry('folder'))}
-          onNewFile={backgroundAction(() => b.newEntry('file'))}
+          onNewFolder={backgroundAction(() => browser.newEntry('folder'))}
+          onNewFile={backgroundAction(() => browser.newEntry('file'))}
           onPaste={backgroundAction(() => void transfers.doPaste(currentPath))}
+          onSelectAll={backgroundAction(browser.selectAll)}
+          onInvertSelection={backgroundAction(browser.invertSelection)}
+          onClearSelection={backgroundAction(browser.clearSelection)}
+          onCompressFolder={(format) => backgroundAction(() => void browser.compressCurrentFolder(format))()}
           onRefresh={backgroundAction(() => void refresh())}
           onCopyCurrentPath={backgroundAction(() => void copyText(currentPath))}
           onOpenTerminal={backgroundAction(() => openTerminal(currentPath))}
           onOpenTerminalRoot={backgroundAction(() => openTerminal(currentPath, true))}
-          onGrid={backgroundAction(() => b.setView('grid'))}
-          onList={backgroundAction(() => b.setView('list'))}
-          onDetails={backgroundAction(() => b.setView('details'))}
-          onCompact={backgroundAction(() => b.setView('compact'))}
+          onGrid={backgroundAction(() => browser.setView('grid'))}
+          onList={backgroundAction(() => browser.setView('list'))}
+          onDetails={backgroundAction(() => browser.setView('details'))}
+          onCompact={backgroundAction(() => browser.setView('compact'))}
           onToggleHidden={backgroundAction(() => preferences.setShowHidden(!preferences.showHidden))}
-          onToggleDetailsPane={backgroundAction(() => b.setDetailsPane(!b.detailsPane))}
-          {...(b.isTrash && b.workspace.entries.length ? { onEmptyTrash: backgroundAction(() => actions.setEmptyTrashOpen(true)) } : {})}
-          onClose={() => b.setBackgroundMenu(null)}
+          onToggleDetailsPane={backgroundAction(() => browser.setDetailsPane(!browser.detailsPane))}
+          {...(browser.isTrash && browser.workspace.entries.length ? { onEmptyTrash: backgroundAction(() => actions.setEmptyTrashOpen(true)) } : {})}
+          onClose={() => browser.setBackgroundMenu(null)}
         />
       )}
     </>

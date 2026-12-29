@@ -10,6 +10,7 @@ export const STORAGE = {
   showRecent: 'cosmarium-show-recent',
   rememberLastLocation: 'cosmarium-remember-last-location',
   rememberFolderView: 'cosmarium-remember-folder-view',
+  foldersFirst: 'cosmarium-folders-first',
   fileView: 'cosmarium-file-view',
   sortKey: 'cosmarium-sort-key',
   sortDirection: 'cosmarium-sort-direction',

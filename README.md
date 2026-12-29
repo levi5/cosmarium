@@ -108,9 +108,10 @@ web/            GitHub Pages site built with React and Vite
 - Browse, sort, search and preview files
 - View mode and sorting remembered per folder, for the last 300 folders, with the latest choice becoming the default for folders that have none. The behaviour can be turned off in **Preferences**, which also clears what was stored.
 - Tabbed browsing
-- Dual-pane browsing with independent navigation and transfers between panes
+- Dual-pane browsing with independent navigation and transfers between panes. The second pane follows the same rules as the first: it remembers the view chosen per folder, records what it opens in Recents, and offers the same selection, tagging and archive commands.
 - Filesystem watching for live refresh
 - Live folder size and item counts
+- Folders are listed before files by default; turning off Folders first in the sort menu mixes them in with the files, in both panes
 - Open a terminal in the current folder
 - The window title follows the folder you are browsing
 
@@ -119,6 +120,7 @@ web/            GitHub Pages site built with React and Vite
 - Pinned quick access and custom shortcuts
 - Spaces that group pinned folders and files into switchable sets, each with a searchable icon from a 67-icon set and one of six colours, reorderable, with `Ctrl+1` to `Ctrl+9` to jump straight to one. Pinned files open in their application. Pins whose target no longer exists are struck through in Quick access, and opening one says so instead of navigating nowhere.
 - Colored tags on files and folders, each with a colour and either an icon from the shared icon set or one of the legacy symbols. Tag lists are searchable by name, accents included. Tags can be applied to a whole selection at once, where the dialog shows which tags all, some or none of the selected entries carry, and searched with `tag:`.
+- A Manage tags entry in the sidebar opens the tag list on its own, with no file selected, showing how many entries carry each tag and allowing renaming, recolouring and deleting from one place.
 - Sidebar sections that gather items by tag, by hand-dropped paths and by a text, wildcard or regex filter. A section belongs to the space that created it and can be widened to every space. The sections are searchable inline, by section name or item name, and long sections grow fifty items at a time.
 - Tags, pins and hand-dropped section items follow the entries they point to. They move with a rename or a move made in the app, with a rename made outside it while the folder is open, and with an undo of either. Deleting an entry takes its metadata with it, including everything inside a deleted folder, and restoring the entry from the trash or undoing the deletion brings the metadata back. The archive keeps the last 20 deletions.
 - Saved searches and recursive filters for size, modification date, tag and text content
@@ -128,11 +130,11 @@ web/            GitHub Pages site built with React and Vite
 ### 📦 Files and operations
 
 - Create, rename, copy, move and delete entries. Renaming happens in place in the listing: `F2` opens an editor on the row with the base name preselected, `Enter` or clicking away commits, `Escape` cancels, and empty, duplicate or invalid names are refused without leaving the editor.
-- Multi-select with copy, cut and paste
+- Multi-select with copy, cut and paste. Select all, invert the selection and clear it from the background menu or with `Ctrl+A`, `Ctrl+I` and `Ctrl+Shift+A`. `Ctrl+Shift+G` tags the selection and `Ctrl+Alt+C` compresses it as a .zip. Every binding is remappable in the settings.
 - Drag and drop to move entries between folders
 - Recycle bin with restore and empty
 - Undo for destructive operations
-- ZIP, TAR and TAR.GZ creation and extraction without silently overwriting existing files, from the toolbar tools or straight from the right-click menu, which offers one entry per format and extraction for the archives it can open
+- ZIP, TAR and TAR.GZ creation and extraction without silently overwriting existing files. The toolbar tools ask for a name; the right-click menu does not: picking a format from its Compress submenu archives the selection straight away, and Extract here unpacks an archive next to it. Both pick the first free name, adding ` (2)`, ` (3)` and so on rather than replacing anything. The background menu compresses the folder you are in, writing the archive to the folder above it.
 - Batch rename with replacement, prefixes, numbering and a preview
 - Content-based duplicate detection with SHA-256 (read-only)
 - Concurrent transfers with in-session pause/resume, cancellation, speed and remaining time. Each notification offers pause, resume and cancel; closing it only hides the notice and leaves the transfer running, reachable again from the status bar.

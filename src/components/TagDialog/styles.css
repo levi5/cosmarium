@@ -137,22 +137,23 @@
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--tag-color) 40%, transparent);
   border-radius: 6px;
-  background: color-mix(in srgb, var(--tag-color) 15%, transparent);
+  background: var(--field-bg);
 }
 .tag-dialog__existing .tag-chip__assign {
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 4px 5px 8px;
+  padding: 5px 8px;
   color: var(--text);
-  background: transparent;
+  background: color-mix(in srgb, var(--tag-color) 18%, transparent);
   border: 0;
+  border-right: 1px solid color-mix(in srgb, var(--tag-color) 35%, transparent);
   border-radius: 0;
   cursor: pointer;
   font-size: 11px;
 }
 .tag-dialog__existing .tag-chip__assign:hover {
-  background: color-mix(in srgb, var(--tag-color) 22%, transparent);
+  background: color-mix(in srgb, var(--tag-color) 30%, transparent);
 }
 .tag-dialog__existing .tag-chip__remove {
   display: grid;
@@ -167,7 +168,7 @@
 }
 .tag-dialog__existing .tag-chip__remove:hover {
   color: var(--danger);
-  background: var(--press-strong);
+  background: var(--hover);
 }
 .tag-dialog__existing .tag-chip__edit {
   display: grid;
@@ -183,7 +184,7 @@
 .tag-dialog__existing .tag-chip__edit:hover,
 .tag-dialog__existing .tag-chip.is-editing .tag-chip__edit {
   color: var(--text);
-  background: color-mix(in srgb, var(--tag-color) 22%, transparent);
+  background: var(--hover);
 }
 .tag-dialog__existing .tag-chip.is-editing {
   outline: 2px solid color-mix(in srgb, var(--tag-color) 70%, transparent);
@@ -297,5 +298,14 @@
 }
 .tag-dialog__existing .tag-chip--all .tag-chip__assign,
 .tag-dialog__existing .tag-chip--some .tag-chip__assign {
-  background: color-mix(in srgb, var(--tag-color) 12%, transparent);
+  background: color-mix(in srgb, var(--tag-color) 34%, transparent);
+}
+
+.tag-chip__count {
+  padding: 0 5px;
+  color: var(--text-dim);
+  border-radius: 7px;
+  background: var(--surface-strong, #ffffff14);
+  font-size: 10px;
+  line-height: 15px;
 }

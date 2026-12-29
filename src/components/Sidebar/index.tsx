@@ -18,6 +18,7 @@ import { ConfirmDialog } from '../ConfirmDialog'
 import { DriveAliasButton } from '../DriveAliasButton'
 import { EjectButton } from '../EjectButton'
 import { SpaceBar } from '../SpaceBar'
+import { TagManager } from '../TagManager'
 import { TaggedSections } from './TaggedSections'
 import './styles.css'
 
@@ -161,6 +162,8 @@ export function Sidebar() {
               </button>
             ))
           )}
+
+        <TagManager />
 
         <TaggedSections
           onOpen={(path) => {

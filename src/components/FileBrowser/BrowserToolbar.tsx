@@ -8,8 +8,8 @@ import { SavedSearches } from '../SavedSearches'
 import { ExplorerToolbar } from './ExplorerToolbar'
 import type { FileBrowserController } from './useFileBrowser'
 
-export function BrowserToolbar({ browser: b, compact }: { browser: FileBrowserController; compact: boolean }) {
-  const { t, preferences: p, workspace: w, actions: a } = b
+export function BrowserToolbar({ browser, compact }: { browser: FileBrowserController; compact: boolean }) {
+  const { t, preferences, workspace, actions } = browser
   const rehearsal = useProductivityStore((state) => state.rehearsal)
   if (compact)
     return (
@@ -22,8 +22,8 @@ export function BrowserToolbar({ browser: b, compact }: { browser: FileBrowserCo
           <button
             type="button"
             className="browser-icon"
-            onClick={b.recents.clear}
-            disabled={!b.recents.entries.length}
+            onClick={browser.recents.clear}
+            disabled={!browser.recents.entries.length}
             aria-label={t('clearRecents')}
             title={t('clearRecents')}
           >
@@ -33,8 +33,8 @@ export function BrowserToolbar({ browser: b, compact }: { browser: FileBrowserCo
             type="button"
             className="browser-icon"
             onClick={() => {
-              b.setRecentsToken((token) => token + 1)
-              void w.refresh()
+              browser.setRecentsToken((token) => token + 1)
+              void workspace.refresh()
             }}
             aria-label={t('refresh')}
           >
@@ -44,11 +44,11 @@ export function BrowserToolbar({ browser: b, compact }: { browser: FileBrowserCo
             {(['list', 'grid'] as const).map((mode) => (
               <IconButton
                 key={mode}
-                className={b.view === mode ? 'is-active' : ''}
-                onClick={() => b.setView(mode)}
+                className={browser.view === mode ? 'is-active' : ''}
+                onClick={() => browser.setView(mode)}
                 label={t(mode)}
                 icon={mode}
-                aria-pressed={b.view === mode}
+                aria-pressed={browser.view === mode}
               />
             ))}
           </div>
@@ -62,53 +62,54 @@ export function BrowserToolbar({ browser: b, compact }: { browser: FileBrowserCo
           <button
             type="button"
             className="explorer-toolbar__icon"
-            title={productivityMessages(p.language).title}
-            aria-label={productivityMessages(p.language).title}
+            title={productivityMessages(preferences.language).title}
+            aria-label={productivityMessages(preferences.language).title}
             aria-haspopup="dialog"
-            onClick={() => b.setProductivityOpen(true)}
+            onClick={() => browser.setProductivityOpen(true)}
           >
             <Icon name={rehearsal ? 'eye' : 'grid'} size={16} />
           </button>
           <FileTools
-            entries={b.targetsFor()}
-            path={w.currentPath}
-            language={p.language}
-            split={b.split}
-            onSplit={() => b.setSplit(!b.split)}
-            onChanged={() => void w.refresh()}
+            entries={browser.targetsFor()}
+            path={workspace.currentPath}
+            language={preferences.language}
+            split={browser.split}
+            onSplit={() => browser.setSplit(!browser.split)}
+            onChanged={() => void workspace.refresh()}
             onRenamed={(renamed) => {
-              const originals = b.targetsFor()
+              const originals = browser.targetsFor()
               renamed.forEach((entry, index) => {
-                b.organizer.relocateEntry(originals[index].path, entry.path)
-                w.replaceEntry(originals[index].path, entry)
+                browser.organizer.relocateEntry(originals[index].path, entry.path)
+                workspace.replaceEntry(originals[index].path, entry)
               })
-              b.setSelected([])
-              b.setActiveEntry(null)
-              void w.refresh()
+              browser.setSelected([])
+              browser.setActiveEntry(null)
+              void workspace.refresh()
             }}
           />
           <SavedSearches
-            query={b.query}
-            root={w.currentPath}
-            language={p.language}
+            query={browser.query}
+            root={workspace.currentPath}
+            language={preferences.language}
             onSelect={(search) => {
-              w.navigateTo(search.root)
-              b.setQuery(search.query)
-              b.search.refresh()
+              workspace.navigateTo(search.root)
+              browser.setQuery(search.query)
+              browser.search.refresh()
             }}
           />
         </>
       }
-      view={b.view}
-      iconSize={p.iconSize}
-      showSize={p.showSize}
-      canPaste={b.clipboard.paths.length > 0}
-      canModify={(b.selected.length > 0 || Boolean(b.activeEntry)) && !a.deleting}
-      sortKey={b.sortKey}
-      sortDirection={b.sortDirection}
-      query={b.query}
-      searching={b.search.searching}
-      searchInputRef={b.searchRef}
+      view={browser.view}
+      iconSize={preferences.iconSize}
+      showSize={preferences.showSize}
+      canPaste={browser.clipboard.paths.length > 0}
+      canModify={(browser.selected.length > 0 || Boolean(browser.activeEntry)) && !actions.deleting}
+      sortKey={browser.sortKey}
+      sortDirection={browser.sortDirection}
+      foldersFirst={preferences.foldersFirst}
+      query={browser.query}
+      searching={browser.search.searching}
+      searchInputRef={browser.searchRef}
       labels={{
         view: t('view'),
         sort: t('sort'),
@@ -119,8 +120,9 @@ export function BrowserToolbar({ browser: b, compact }: { browser: FileBrowserCo
         bySize: t('bySize'),
         ascending: t('ascending'),
         descending: t('descending'),
+        foldersFirst: t('foldersFirst'),
         searchPlaceholder: t('searchPlaceholder'),
-        searchHint: toolMessages(p.language).searchHelp,
+        searchHint: toolMessages(preferences.language).searchHelp,
         clearSearch: t('clearSearch'),
         iconSize: t('iconSize'),
         iconSmall: t('iconSmall'),
@@ -140,21 +142,22 @@ export function BrowserToolbar({ browser: b, compact }: { browser: FileBrowserCo
         details: t('details'),
         compact: t('compact')
       }}
-      onToggleView={b.setView}
-      onIconSize={p.setIconSize}
-      onShowSize={p.setShowSize}
-      onSort={b.setSortKey}
-      onSortDirection={b.setSortDirection}
-      onQuery={b.setQuery}
-      onNewFolder={() => b.newEntry('folder')}
-      onCut={() => b.copy('cut')}
-      onCopy={() => b.copy('copy')}
-      onPaste={() => void b.transfers.doPaste(w.currentPath)}
-      onTrash={() => b.requestDelete()}
-      onDelete={() => b.requestDelete(undefined, true)}
-      canEmptyTrash={b.isTrash && w.entries.length > 0}
-      onEmptyTrash={() => a.setEmptyTrashOpen(true)}
-      onRefresh={() => void w.refresh()}
+      onToggleView={browser.setView}
+      onIconSize={preferences.setIconSize}
+      onShowSize={preferences.setShowSize}
+      onSort={browser.setSortKey}
+      onSortDirection={browser.setSortDirection}
+      onFoldersFirst={preferences.setFoldersFirst}
+      onQuery={browser.setQuery}
+      onNewFolder={() => browser.newEntry('folder')}
+      onCut={() => browser.copy('cut')}
+      onCopy={() => browser.copy('copy')}
+      onPaste={() => void browser.transfers.doPaste(workspace.currentPath)}
+      onTrash={() => browser.requestDelete()}
+      onDelete={() => browser.requestDelete(undefined, true)}
+      canEmptyTrash={browser.isTrash && workspace.entries.length > 0}
+      onEmptyTrash={() => actions.setEmptyTrashOpen(true)}
+      onRefresh={() => void workspace.refresh()}
     />
   )
 }

@@ -1,10 +1,11 @@
-import { listen } from '@tauri-apps/api/event'
 import { _try } from 'funcio'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ViewMode } from '../../constants/view'
 import { useFolderSizes } from '../../hooks/useFolderSizes'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { useTauriEvent } from '../../hooks/useTauriEvent'
 import { dispatchShortcut } from '../../hooks/useShortcuts'
+import { folderArchiveTarget } from '../../lib/archiveTargets'
 import { fileRows } from '../../lib/fileRows'
 import { errorMessage, previewType } from '../../lib/format'
 import { createTranslator } from '../../lib/i18n'
@@ -12,10 +13,12 @@ import { openPath } from '../../lib/openEntry'
 import { useOrganizer } from '../../lib/organizer'
 import { usePreferences } from '../../lib/preferences'
 import { sortEntries } from '../../lib/search'
-import { applySelectionRange, selectionRange } from '../../lib/selection'
+import { applySelectionRange, invertedSelection, selectionRange } from '../../lib/selection'
 import { isActivatableTarget } from '../../lib/shortcuts'
 import { filesystem } from '../../services/tauri/filesystem'
 import { refreshFileClipboard, useClipboardStore } from '../../stores/clipboardStore'
+import { effectiveFolderView, useFolderViewStore } from '../../stores/folderViewStore'
+import { useRecentStore } from '../../stores/recentStore'
 import { useShortcutStore } from '../../stores/shortcutStore'
 import type { FileEntry, SortDirection, SortKey, TransferProgress } from '../../types/explorer'
 import { Icon } from '../base/Icon'
@@ -27,10 +30,9 @@ import { inlineRenameState } from '../EntryDialogs/inlineRename'
 import { useEntryActions } from '../EntryDialogs/useEntryActions'
 import { useInspection } from '../EntryDialogs/useInspection'
 import { FileTable } from '../FileBrowser/FileTable'
-import type { ArchiveRequest } from '../FileBrowser/useFileBrowser'
+import type { ArchiveFormat } from '../FileTools/formats'
 import { toolMessages } from '../FileTools/messages'
-
-const ArchiveDialog = lazy(() => import('../FileTools/ArchiveDialog').then((module) => ({ default: module.ArchiveDialog })))
+import { compressEntries, extractEntry } from '../FileTools/run'
 import { PaneMenus } from './PaneMenus'
 import { PaneToolbar } from './PaneToolbar'
 import { useDirectoryPane } from './useDirectoryPane'
@@ -57,18 +59,28 @@ export function SecondaryPane({
   onChanged,
   onTransfer,
   view: primaryView = 'list',
-  sortKey = 'name',
-  sortDirection = 'asc'
+  sortKey: primarySortKey = 'name',
+  sortDirection: primarySortDirection = 'asc'
 }: Props) {
   const directory = useDirectoryPane(initialPath)
   const { path, navigate, entries, loading, error, watchError, refresh } = directory
   useEffect(() => {
     onPathChange?.(path)
   }, [path, onPathChange])
-  const { language, iconSize, showHidden, showSize, setShowHidden } = usePreferences()
+  const { language, iconSize, showHidden, showSize, setShowHidden, foldersFirst, rememberFolderView } = usePreferences()
   const organizer = useOrganizer()
-  const [viewOverride, setView] = useState<ViewMode | null>(null)
-  const view = viewOverride ?? primaryView
+  const recordRecent = useRecentStore((state) => state.record)
+  const rememberFolder = useFolderViewStore((state) => state.remember)
+  const storedView = useFolderViewStore((state) => (rememberFolderView ? state.folders[path] : undefined))
+  const [viewOverride, setViewOverride] = useState<ViewMode | null>(null)
+  const resolved = effectiveFolderView({ view: primaryView, sortKey: primarySortKey, sortDirection: primarySortDirection }, storedView)
+  const view = viewOverride ?? resolved.view
+  const sortKey = resolved.sortKey
+  const sortDirection = resolved.sortDirection
+  const setView = (next: ViewMode) => {
+    setViewOverride(next)
+    if (rememberFolderView) rememberFolder(path, { view: next })
+  }
   const [detailsPane, setDetailsPane] = useState(false)
   const folderSizes = useFolderSizes(entries, showSize)
   const visibleEntries = useMemo(
@@ -77,9 +89,10 @@ export function SecondaryPane({
         entries.filter((entry) => showHidden || !entry.hidden),
         sortKey,
         sortDirection,
-        folderSizes
+        folderSizes,
+        foldersFirst
       ),
-    [entries, showHidden, sortKey, sortDirection, folderSizes]
+    [entries, showHidden, sortKey, sortDirection, folderSizes, foldersFirst]
   )
   const t = createTranslator(language)
   const labels = toolMessages(language)
@@ -102,26 +115,12 @@ export function SecondaryPane({
   useEffect(() => {
     if (menu && !visibleEntries.some((entry) => entry.path === menu.entry.path)) setMenu(null)
   }, [menu, visibleEntries])
-  useEffect(() => {
-    let alive = true
-    let unlisten: (() => void) | undefined
-    listen<TransferProgress>('cosmarium://transfer-progress', ({ payload }) => {
-      if (alive && payload.finished) void refresh()
-    })
-      .then((off) => {
-        if (alive) unlisten = off
-        else off()
-      })
-      .catch((reason) => {
-        if (alive) setFailure(errorMessage(reason))
-      })
-    return () => {
-      alive = false
-      unlisten?.()
-    }
-  }, [refresh])
+  useTauriEvent<TransferProgress>('cosmarium://transfer-progress', (payload) => {
+    if (payload.finished) void refresh()
+  })
   const go = (next: string) => {
     navigate(next)
+    setViewOverride(null)
     setSelected([])
     setActive(null)
     setMenu(null)
@@ -129,6 +128,7 @@ export function SecondaryPane({
     setFailure(null)
   }
   const open = (entry: FileEntry) => {
+    recordRecent({ path: entry.path, name: entry.name, kind: entry.kind })
     if (entry.kind === 'directory') go(entry.path)
     else void openPath(entry.path).catch((reason) => setFailure(errorMessage(reason)))
   }
@@ -159,8 +159,33 @@ export function SecondaryPane({
     const clipboard = await refreshFileClipboard()
     await transfer(clipboard.paths, dest, clipboard.mode === 'cut')
   }
-  const [archiveRequest, setArchiveRequest] = useState<ArchiveRequest | null>(null)
-  const hasOverlay = actions.hasDialog || inspection.hasDialog || menu || backgroundMenu || archiveRequest
+  const selectAll = () => setSelected(visibleEntries.map((entry) => entry.path))
+  const clearSelection = () => {
+    setSelected([])
+    setActive(null)
+  }
+  const invertSelection = () =>
+    setSelected(
+      invertedSelection(
+        visibleEntries.map((entry) => entry.path),
+        selected
+      )
+    )
+  const runArchive = async (task: () => Promise<unknown>) => {
+    const done = await _try.async(task)
+    done.match({ right: () => void refresh(), left: (reason) => setFailure(errorMessage(reason)) })
+  }
+  const compress = (entries: FileEntry[], format: ArchiveFormat, destination = path) =>
+    entries.length ? runArchive(() => compressEntries(entries, destination, format)) : Promise.resolve()
+  const extract = (entry: FileEntry) => runArchive(() => extractEntry(entry, path))
+  const compressFolder = async (format: ArchiveFormat) => {
+    const target = await _try.async(() => folderArchiveTarget(path))
+    await target.match({
+      right: ({ entry, destination }) => compress([entry], format, destination),
+      left: async (reason) => setFailure(errorMessage(reason))
+    })
+  }
+  const hasOverlay = actions.hasDialog || inspection.hasDialog || menu || backgroundMenu
   const transferActions = [
     { icon: 'copy', direction: 'arrow', label: stacked ? labels.copyDown : labels.copyRight, sources: primarySources, dest: path, cut: false },
     { icon: 'cut', direction: 'arrow', label: stacked ? labels.moveDown : labels.moveRight, sources: primarySources, dest: path, cut: true },
@@ -184,7 +209,14 @@ export function SecondaryPane({
               copy: () => copy('copy'),
               cut: () => copy('cut'),
               paste: () => void paste(path),
-              selectAll: () => setSelected(visibleEntries.map((entry) => entry.path)),
+              selectAll,
+              invertSelection,
+              clearSelection,
+              tag: () => {
+                const chosen = targets()
+                if (chosen.length) inspection.setTagTargets(chosen)
+              },
+              compress: () => void compress(targets(), 'zip'),
               rename: () => {
                 const entry = targets()[0]
                 if (entry) actions.doRename(entry)
@@ -368,26 +400,20 @@ export function SecondaryPane({
         onCopy={copy}
         onTrash={(entry) => actions.setDeleteTargets(targets(entry))}
         targetsFor={targets}
-        onArchive={setArchiveRequest}
+        onCompress={(entries, format) => void compress(entries, format)}
+        onExtract={(entry) => void extract(entry)}
         onDelete={(entry) => actions.setPermanentDeleteTargets(targets(entry))}
         onPaste={(dest) => void paste(dest)}
         canPaste={clipboard.paths.length > 0 && !busy}
         onRefresh={() => void refresh()}
         onError={(reason) => setFailure(errorMessage(reason))}
+        canSelect={visibleEntries.length > 0}
+        hasSelection={selected.length > 0}
+        onSelectAll={selectAll}
+        onInvertSelection={invertSelection}
+        onClearSelection={clearSelection}
+        onCompressFolder={(format) => void compressFolder(format)}
       />
-      {archiveRequest && archiveRequest.entries.length > 0 && (
-        <Suspense fallback={null}>
-          <ArchiveDialog
-            mode={archiveRequest.mode}
-            entries={archiveRequest.entries}
-            initialFormat={archiveRequest.format}
-            destination={path}
-            labels={toolMessages(language)}
-            onClose={() => setArchiveRequest(null)}
-            onComplete={() => void refresh()}
-          />
-        </Suspense>
-      )}
       <EntryDialogs actions={actions} language={language} />
       <InspectionDialogs inspection={inspection} language={language} />
     </section>

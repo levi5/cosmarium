@@ -13,7 +13,8 @@ function controller(kind: FileEntry['kind'], detailsPane = false, compact = fals
     compact,
     menu: { entry, anchorX: 0, anchorY: 0 },
     targetsFor: () => [entry],
-    setArchiveRequest: vi.fn(),
+    compress: vi.fn(async () => undefined),
+    extract: vi.fn(async () => undefined),
     backgroundMenu: null,
     t: createTranslator('en'),
     workspace: { currentPath: '/docs', refresh: vi.fn() },
@@ -34,6 +35,12 @@ function backgroundController(compact = false) {
     menu: null,
     backgroundMenu: { anchorX: 0, anchorY: 0 },
     newEntry: vi.fn(),
+    visibleEntries: [{ path: '/docs/item', name: 'item', kind: 'file' }],
+    selected: [],
+    selectAll: vi.fn(),
+    invertSelection: vi.fn(),
+    clearSelection: vi.fn(),
+    compressCurrentFolder: vi.fn(async () => undefined),
     setBackgroundMenu: vi.fn(),
     organizer: {},
     setView: vi.fn()
@@ -98,11 +105,7 @@ it('compresses the selection from the item menu in every supported format', () =
     render(<BrowserMenus browser={browser} />)
     openSubmenu('Compress')
     fireEvent.click(screen.getByRole('menuitem', { name: label }))
-    expect(browser.setArchiveRequest).toHaveBeenCalledWith({
-      mode: 'compress',
-      entries: [{ path: '/docs/item', name: 'item', kind: 'file' }],
-      format
-    })
+    expect(browser.compress).toHaveBeenCalledWith([{ path: '/docs/item', name: 'item', kind: 'file' }], format)
     expect(browser.setMenu).toHaveBeenCalledWith(null)
     cleanup()
   }
@@ -121,7 +124,7 @@ it('offers extraction only for archives the backend can open', () => {
   const archive = controller('file', false, false, 'bundle.tar.gz')
   render(<BrowserMenus browser={archive} />)
   fireEvent.click(screen.getByRole('menuitem', { name: 'Extract here' }))
-  expect(archive.setArchiveRequest).toHaveBeenCalledWith({ mode: 'extract', entries: [{ path: '/docs/bundle.tar.gz', name: 'bundle.tar.gz', kind: 'file' }] })
+  expect(archive.extract).toHaveBeenCalledWith({ path: '/docs/bundle.tar.gz', name: 'bundle.tar.gz', kind: 'file' })
   cleanup()
 
   render(<BrowserMenus browser={controller('file', false, false, 'notes.txt')} />)
@@ -130,4 +133,32 @@ it('offers extraction only for archives the backend can open', () => {
 
   render(<BrowserMenus browser={controller('directory', false, false, 'bundle.zip')} />)
   expect(screen.queryByRole('menuitem', { name: 'Extract here' })).toBeNull()
+})
+
+it('offers selection commands and compressing the current folder in the background menu', () => {
+  const browser = backgroundController()
+  render(<BrowserMenus browser={browser} />)
+
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Select all' }))
+  expect(browser.selectAll).toHaveBeenCalledOnce()
+
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Invert selection' }))
+  expect(browser.invertSelection).toHaveBeenCalledOnce()
+
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Compress this folder' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Compress to .tar.gz' }))
+  expect(browser.compressCurrentFolder).toHaveBeenCalledWith('tar.gz')
+  expect(browser.setBackgroundMenu).toHaveBeenCalledWith(null)
+})
+
+it('keeps clearing disabled while nothing is selected', () => {
+  render(<BrowserMenus browser={backgroundController()} />)
+  expect((screen.getByRole('button', { name: 'Clear selection' }) as HTMLButtonElement).disabled).toBe(true)
+})
+
+it('clears the selection when there is one', () => {
+  const browser = { ...backgroundController(), selected: ['/docs/item'] } as unknown as FileBrowserController
+  render(<BrowserMenus browser={browser} />)
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Clear selection' }))
+  expect(browser.clearSelection).toHaveBeenCalledOnce()
 })
