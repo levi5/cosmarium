@@ -32,7 +32,7 @@
   margin-bottom: 10px;
   padding: 8px 10px;
   background: var(--field-bg);
-  border: 1px solid transparent;
+  border: 1px solid var(--line);
   border-radius: 8px;
   font-size: 12px;
   color: var(--muted);
@@ -45,7 +45,7 @@
 .conflict-dialog__apply-all button {
   padding: 5px 9px;
   color: var(--muted);
-  background: var(--focus-bg);
+  background: transparent;
   border: 1px solid transparent;
   border-radius: 5px;
   cursor: pointer;
@@ -72,7 +72,7 @@
   gap: 9px;
   padding: 7px 8px;
   background: var(--field-bg);
-  border: 1px solid transparent;
+  border: 1px solid var(--line);
   border-radius: 8px;
 }
 .conflict-row__name {
@@ -108,7 +108,7 @@
 }
 .conflict-row__choices button.is-active {
   color: var(--text);
-  background: var(--selected-2);
+  background: var(--selected);
 }
 .conflict-dialog__actions {
   display: flex;
@@ -116,13 +116,16 @@
   justify-content: flex-end;
   gap: 7px;
 }
+.conflict-dialog__actions .button--primary {
+  border-color: transparent;
+}
 .name-correction-row {
   display: flex;
   flex-direction: column;
   gap: 5px;
   padding: 10px 12px;
   background: var(--field-bg);
-  border: 1px solid transparent;
+  border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--muted);
   font-size: 12px;
