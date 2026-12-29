@@ -6,13 +6,13 @@ import type { EntryActions } from './useEntryActions'
 export function inlineRenameState(actions: EntryActions, language: Language): InlineRenameState | undefined {
   const target = actions.renameTarget
   if (!target) return undefined
-  const t = createTranslator(language)
+  const translate = createTranslator(language)
   return {
     path: target.path,
     value: actions.renameDraft,
     busy: actions.deleting,
     error: actions.renameError,
-    labels: { field: t('nameField'), invalid: t('nameInvalidChars'), duplicate: t('nameAlreadyExists') },
+    labels: { field: translate('nameField'), invalid: translate('nameInvalidChars'), duplicate: translate('nameAlreadyExists') },
     onChange: actions.editRename,
     onSubmit: (name) => void actions.handleRename(name),
     onCancel: actions.cancelRename

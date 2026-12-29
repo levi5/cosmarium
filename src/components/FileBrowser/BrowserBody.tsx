@@ -9,122 +9,131 @@ import { FileTable } from './FileTable'
 import { RecentsList } from './RecentsList'
 import type { FileBrowserController } from './useFileBrowser'
 
-function browserStatus(b: FileBrowserController) {
-  if (b.busy)
+function browserStatus(browser: FileBrowserController) {
+  if (browser.busy)
     return (
       <div className="browser-message" role="status">
-        {b.t('loading')}
+        {browser.translate('loading')}
       </div>
     )
-  if (!b.failure) return null
+  if (!browser.failure) return null
   return (
     <div className="browser-message browser-message--error" role="alert">
-      {b.t('error')}
-      <small>{b.failure}</small>
+      {browser.translate('error')}
+      <small>{browser.failure}</small>
       <Button
         onClick={() => {
-          void b.workspace.refresh()
-          b.setQuery('')
+          void browser.workspace.refresh()
+          browser.setQuery('')
         }}
       >
-        {b.t('refresh')}
+        {browser.translate('refresh')}
       </Button>
     </div>
   )
 }
 
-function emptyLabel(b: FileBrowserController, compact: boolean) {
-  if (compact) return b.t('noRecents')
-  return b.t(b.search.hasQuery ? 'noResults' : 'empty')
+function emptyLabel(browser: FileBrowserController, compact: boolean) {
+  if (compact) return browser.translate('noRecents')
+  return browser.translate(browser.search.hasQuery ? 'noResults' : 'empty')
 }
 
-export function BrowserBody({ browser: b, compact }: { browser: FileBrowserController; compact: boolean }) {
-  const { t, preferences: p, workspace: w } = b
-  const activePath = b.activeEntry?.path ?? null
-  const rows = useMemo(() => fileRows(b.visibleEntries, b.selected, activePath, b.tagsOf), [b.visibleEntries, b.selected, activePath, b.tagsOf])
+export function BrowserBody({ browser, compact }: { browser: FileBrowserController; compact: boolean }) {
+  const { translate, preferences, workspace } = browser
+  const activePath = browser.activeEntry?.path ?? null
+  const rows = useMemo(
+    () => fileRows(browser.visibleEntries, browser.selected, activePath, browser.tagsOf),
+    [browser.visibleEntries, browser.selected, activePath, browser.tagsOf]
+  )
   const labels = useMemo(
     () => ({
-      name: t('name'),
-      modified: t('modified'),
-      accessed: t('accessedField'),
-      type: t('type'),
-      size: t('size'),
-      file: t('file'),
-      fileType: t('fileType')
+      name: translate('name'),
+      modified: translate('modified'),
+      accessed: translate('accessedField'),
+      type: translate('type'),
+      size: translate('size'),
+      file: translate('file'),
+      fileType: translate('fileType')
     }),
-    [t]
+    [translate]
   )
-  const status = browserStatus(b)
+  const status = browserStatus(browser)
   const shared = {
     rows,
-    view: b.view,
-    iconSize: p.iconSize,
-    language: p.language,
+    view: browser.view,
+    iconSize: preferences.iconSize,
+    language: preferences.language,
     activePath,
-    rename: inlineRenameState(b.actions, p.language),
-    onSelect: b.select,
-    onSelectPaths: b.setSelected,
-    onFocusEntry: b.setActiveEntry,
-    onOpen: b.open,
-    onContextMenu: b.openMenu,
-    onBackgroundMenu: b.openBackgroundMenu
+    rename: inlineRenameState(browser.actions, preferences.language),
+    onSelect: browser.select,
+    onSelectPaths: browser.setSelected,
+    onFocusEntry: browser.setActiveEntry,
+    onOpen: browser.open,
+    onContextMenu: browser.openMenu,
+    onBackgroundMenu: browser.openBackgroundMenu
   }
   const empty = (
-    <section className="browser-message" aria-label={emptyLabel(b, compact)} onContextMenu={b.openBackgroundMenu}>
-      {emptyLabel(b, compact)}
+    <section className="browser-message" aria-label={emptyLabel(browser, compact)} onContextMenu={browser.openBackgroundMenu}>
+      {emptyLabel(browser, compact)}
     </section>
   )
   if (compact) return status ?? (rows.length ? <RecentsList {...shared} /> : empty)
   return (
-    <div className={b.split ? 'workspace-split' : 'browser-body'}>
+    <div className={browser.split ? 'workspace-split' : 'browser-body'}>
       <div className="workspace-pane">
-        {b.split && (
-          <PaneToolbar path={w.currentPath} language={p.language} onNavigate={w.navigateTo} onUp={() => void w.goUp()} onRefresh={() => void w.refresh()} />
+        {browser.split && (
+          <PaneToolbar
+            path={workspace.currentPath}
+            language={preferences.language}
+            onNavigate={workspace.navigateTo}
+            onUp={() => void workspace.goUp()}
+            onRefresh={() => void workspace.refresh()}
+          />
         )}
         <div className="browser-body workspace-pane__content">
           {status ??
             (rows.length ? (
               <FileTable
                 {...shared}
-                currentPath={w.currentPath}
-                selectedPaths={b.selected}
-                onDrop={(paths, dest, cut) => void b.transfers.doDrop(paths, dest, cut)}
+                currentPath={workspace.currentPath}
+                selectedPaths={browser.selected}
+                onDrop={(paths, dest, cut) => void browser.transfers.doDrop(paths, dest, cut)}
                 labels={labels}
-                folderLabel={t('folder')}
-                showSize={p.showSize}
-                folderSizes={b.folderSizes}
-                onUnassign={(entry, tagId) => b.organizer.unassignTag(entry.path, tagId)}
+                folderLabel={translate('folder')}
+                showSize={preferences.showSize}
+                folderSizes={browser.folderSizes}
+                onUnassign={(entry, tagId) => browser.organizer.unassignTag(entry.path, tagId)}
               />
             ) : (
               empty
             ))}
-          {b.detailsPane && b.detailsEntry && (
+          {browser.detailsPane && browser.detailsEntry && (
             <DetailsPane
-              entry={b.detailsEntry}
-              folderSizes={b.folderSizes}
-              tags={b.tagsOf(b.detailsEntry.path)}
-              language={p.language}
-              folderLabel={t('folder')}
-              fileLabel={t('file')}
-              fileTypeLabel={t('fileType')}
-              onUnassign={(entry, tagId) => b.organizer.unassignTag(entry.path, tagId)}
-              onClose={() => b.setDetailsPane(false)}
+              entry={browser.detailsEntry}
+              folderSizes={browser.folderSizes}
+              tags={browser.tagsOf(browser.detailsEntry.path)}
+              language={preferences.language}
+              folderLabel={translate('folder')}
+              fileLabel={translate('file')}
+              fileTypeLabel={translate('fileType')}
+              onUnassign={(entry, tagId) => browser.organizer.unassignTag(entry.path, tagId)}
+              onClose={() => browser.setDetailsPane(false)}
             />
           )}
         </div>
       </div>
-      {b.split && (
+      {browser.split && (
         <SecondaryPane
-          key={b.paneRevision}
-          view={b.view}
-          sortKey={b.sortKey}
-          sortDirection={b.sortDirection}
-          initialPath={b.secondaryPath || w.currentPath}
-          onPathChange={b.setSecondaryPath}
-          primaryPath={w.currentPath}
-          primarySources={b.targetsFor().map((entry) => entry.path)}
-          onChanged={() => void w.refresh()}
-          onTransfer={b.transfers.doDrop}
+          key={browser.paneRevision}
+          view={browser.view}
+          sortKey={browser.sortKey}
+          sortDirection={browser.sortDirection}
+          initialPath={browser.secondaryPath || workspace.currentPath}
+          onPathChange={browser.setSecondaryPath}
+          primaryPath={workspace.currentPath}
+          primarySources={browser.targetsFor().map((entry) => entry.path)}
+          onChanged={() => void workspace.refresh()}
+          onTransfer={browser.transfers.doDrop}
         />
       )}
     </div>

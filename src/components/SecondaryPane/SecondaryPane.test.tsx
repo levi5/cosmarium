@@ -51,24 +51,24 @@ vi.mock('../../services/tauri/filesystem', () => ({
 vi.mock('../FileBrowser/FileTable', async () => {
   const { InlineRename } = await import('../FileBrowser/InlineRename')
   return {
-    FileTable: (p: ComponentProps<typeof FileTable>) => (
-      <div data-testid="files" data-view={p.view}>
-        {p.rows.map((row) =>
-          p.rename?.path === row.entry.path ? (
+    FileTable: (tableProps: ComponentProps<typeof FileTable>) => (
+      <div data-testid="files" data-view={tableProps.view}>
+        {tableProps.rows.map((row) =>
+          tableProps.rename?.path === row.entry.path ? (
             <InlineRename
               key={row.entry.path}
-              state={p.rename}
+              state={tableProps.rename}
               originalName={row.entry.name}
               kind={row.entry.kind}
-              siblings={p.rows.map((item) => item.entry.name)}
+              siblings={tableProps.rows.map((item) => item.entry.name)}
             />
           ) : (
             <button
               type="button"
               key={row.entry.path}
               aria-pressed={row.isSelected}
-              onClick={(event) => p.onSelect(event, row.entry)}
-              onContextMenu={(event) => p.onContextMenu(event, row.entry)}
+              onClick={(event) => tableProps.onSelect(event, row.entry)}
+              onContextMenu={(event) => tableProps.onContextMenu(event, row.entry)}
             >
               {row.entry.name}
               {row.tags.map((tag) => ` [${tag.name}]`).join('')}

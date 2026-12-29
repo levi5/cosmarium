@@ -9,14 +9,14 @@ import { ExplorerToolbar } from './ExplorerToolbar'
 import type { FileBrowserController } from './useFileBrowser'
 
 export function BrowserToolbar({ browser, compact }: { browser: FileBrowserController; compact: boolean }) {
-  const { t, preferences, workspace, actions } = browser
+  const { translate, preferences, workspace, actions } = browser
   const rehearsal = useProductivityStore((state) => state.rehearsal)
   if (compact)
     return (
       <div className="browser-heading browser-heading--compact">
         <div className="browser-recent-title">
           <Icon name="chevron" size={13} />
-          <span>{t('recents')}</span>
+          <span>{translate('recents')}</span>
         </div>
         <div className="browser-controls">
           <button
@@ -24,8 +24,8 @@ export function BrowserToolbar({ browser, compact }: { browser: FileBrowserContr
             className="browser-icon"
             onClick={browser.recents.clear}
             disabled={!browser.recents.entries.length}
-            aria-label={t('clearRecents')}
-            title={t('clearRecents')}
+            aria-label={translate('clearRecents')}
+            title={translate('clearRecents')}
           >
             <Icon name="trash" size={15} />
           </button>
@@ -36,17 +36,17 @@ export function BrowserToolbar({ browser, compact }: { browser: FileBrowserContr
               browser.setRecentsToken((token) => token + 1)
               void workspace.refresh()
             }}
-            aria-label={t('refresh')}
+            aria-label={translate('refresh')}
           >
             <Icon name="refresh" size={16} />
           </button>
-          <div className="view-switch" role="toolbar" aria-label={t('view')}>
+          <div className="view-switch" role="toolbar" aria-label={translate('view')}>
             {(['list', 'grid'] as const).map((mode) => (
               <IconButton
                 key={mode}
                 className={browser.view === mode ? 'is-active' : ''}
                 onClick={() => browser.setView(mode)}
-                label={t(mode)}
+                label={translate(mode)}
                 icon={mode}
                 aria-pressed={browser.view === mode}
               />
@@ -111,36 +111,36 @@ export function BrowserToolbar({ browser, compact }: { browser: FileBrowserContr
       searching={browser.search.searching}
       searchInputRef={browser.searchRef}
       labels={{
-        view: t('view'),
-        sort: t('sort'),
-        byName: t('byName'),
-        byModified: t('byModified'),
-        byAccessed: t('byAccessed'),
-        byType: t('byType'),
-        bySize: t('bySize'),
-        ascending: t('ascending'),
-        descending: t('descending'),
-        foldersFirst: t('foldersFirst'),
-        searchPlaceholder: t('searchPlaceholder'),
+        view: translate('view'),
+        sort: translate('sort'),
+        byName: translate('byName'),
+        byModified: translate('byModified'),
+        byAccessed: translate('byAccessed'),
+        byType: translate('byType'),
+        bySize: translate('bySize'),
+        ascending: translate('ascending'),
+        descending: translate('descending'),
+        foldersFirst: translate('foldersFirst'),
+        searchPlaceholder: translate('searchPlaceholder'),
         searchHint: toolMessages(preferences.language).searchHelp,
-        clearSearch: t('clearSearch'),
-        iconSize: t('iconSize'),
-        iconSmall: t('iconSmall'),
-        iconMedium: t('iconMedium'),
-        iconLarge: t('iconLarge'),
-        showSize: t('showSize'),
-        newFolder: t('newFolder'),
-        cut: t('cut'),
-        copy: t('copy'),
-        paste: t('paste'),
-        delete_: t('deletePermanently'),
-        moveToTrash: t('moveToTrash'),
-        emptyTrash: t('emptyTrash'),
-        refresh: t('refresh'),
-        list: t('list'),
-        grid: t('grid'),
-        details: t('details'),
-        compact: t('compact')
+        clearSearch: translate('clearSearch'),
+        iconSize: translate('iconSize'),
+        iconSmall: translate('iconSmall'),
+        iconMedium: translate('iconMedium'),
+        iconLarge: translate('iconLarge'),
+        showSize: translate('showSize'),
+        newFolder: translate('newFolder'),
+        cut: translate('cut'),
+        copy: translate('copy'),
+        paste: translate('paste'),
+        delete_: translate('deletePermanently'),
+        moveToTrash: translate('moveToTrash'),
+        emptyTrash: translate('emptyTrash'),
+        refresh: translate('refresh'),
+        list: translate('list'),
+        grid: translate('grid'),
+        details: translate('details'),
+        compact: translate('compact')
       }}
       onToggleView={browser.setView}
       onIconSize={preferences.setIconSize}

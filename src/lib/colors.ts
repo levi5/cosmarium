@@ -13,17 +13,17 @@ function luminance(hex: string): number {
 }
 
 export function contrastRatio(first: string, second: string): number {
-  const a = luminance(first)
-  const b = luminance(second)
-  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+  const firstLuminance = luminance(first)
+  const secondLuminance = luminance(second)
+  return (Math.max(firstLuminance, secondLuminance) + 0.05) / (Math.min(firstLuminance, secondLuminance) + 0.05)
 }
 
 function mix(first: string, second: string, amount: number): string {
-  const a = channels(first)
-  const b = channels(second)
-  return `#${a
+  const base = channels(first)
+  const target = channels(second)
+  return `#${base
     .map((channel, index) =>
-      Math.round(channel * (1 - amount) + b[index] * amount)
+      Math.round(channel * (1 - amount) + target[index] * amount)
         .toString(16)
         .padStart(2, '0')
     )

@@ -10,7 +10,7 @@ import { PromptDialog } from '../PromptDialog'
 export function DriveAliasButton({ volume, className = '' }: { volume: Volume; className?: string }) {
   const [open, setOpen] = useState(false)
   const { language } = usePreferences()
-  const t = createTranslator(language)
+  const translate = createTranslator(language)
   const alias = useDriveAliasStore((state) => state.aliases[volume.mount_point] ?? '')
   const setAlias = useDriveAliasStore((state) => state.setAlias)
   return (
@@ -18,20 +18,20 @@ export function DriveAliasButton({ volume, className = '' }: { volume: Volume; c
       <Button
         variant="ghost"
         className={className}
-        title={t('driveAlias')}
-        aria-label={`${t('driveAlias')}: ${alias || volume.name || volume.mount_point}`}
+        title={translate('driveAlias')}
+        aria-label={`${translate('driveAlias')}: ${alias || volume.name || volume.mount_point}`}
         onClick={() => setOpen(true)}
       >
         <Icon name="rename" size={14} />
       </Button>
       {open && (
         <PromptDialog
-          title={t('driveAlias')}
-          placeholder={t('driveAliasHint')}
+          title={translate('driveAlias')}
+          placeholder={translate('driveAliasHint')}
           initialValue={alias}
           allowEmpty
-          confirmLabel={t('save')}
-          cancelLabel={t('cancel')}
+          confirmLabel={translate('save')}
+          cancelLabel={translate('cancel')}
           onClose={() => setOpen(false)}
           onSubmit={(value) => {
             setAlias(volume.mount_point, value)

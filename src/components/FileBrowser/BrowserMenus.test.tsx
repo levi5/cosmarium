@@ -16,7 +16,7 @@ function controller(kind: FileEntry['kind'], detailsPane = false, compact = fals
     compress: vi.fn(async () => undefined),
     extract: vi.fn(async () => undefined),
     backgroundMenu: null,
-    t: createTranslator('en'),
+    translate: createTranslator('en'),
     workspace: { currentPath: '/docs', refresh: vi.fn() },
     clipboard: { paths: [] },
     preferences: { language: 'en' },

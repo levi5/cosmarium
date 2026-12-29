@@ -3,52 +3,52 @@ import { createTranslator } from '../../lib/i18n'
 import type { Language } from '../../lib/preferences'
 import type { EntryActions } from './useEntryActions'
 
-export function EntryDialogs({ actions: a, language }: { actions: EntryActions; language: Language }) {
-  const t = createTranslator(language)
+export function EntryDialogs({ actions, language }: { actions: EntryActions; language: Language }) {
+  const translate = createTranslator(language)
   return (
     <>
-      {a.deleteTargets && (
+      {actions.deleteTargets && (
         <ConfirmDialog
-          title={t('moveToTrash')}
-          message={t('deleteMessage').replace('{count}', String(a.deleteTargets.length))}
-          confirmLabel={t('moveToTrash')}
-          cancelLabel={t('cancel')}
+          title={translate('moveToTrash')}
+          message={translate('deleteMessage').replace('{count}', String(actions.deleteTargets.length))}
+          confirmLabel={translate('moveToTrash')}
+          cancelLabel={translate('cancel')}
           danger
-          onConfirm={() => void a.handleDelete()}
-          onClose={() => a.setDeleteTargets(null)}
+          onConfirm={() => void actions.handleDelete()}
+          onClose={() => actions.setDeleteTargets(null)}
         />
       )}
-      {a.permanentDeleteTargets && (
+      {actions.permanentDeleteTargets && (
         <ConfirmDialog
-          title={t('deletePermanently')}
-          message={t('permanentDeleteMessage').replace('{count}', String(a.permanentDeleteTargets.length))}
-          confirmLabel={t('deletePermanently')}
-          cancelLabel={t('cancel')}
+          title={translate('deletePermanently')}
+          message={translate('permanentDeleteMessage').replace('{count}', String(actions.permanentDeleteTargets.length))}
+          confirmLabel={translate('deletePermanently')}
+          cancelLabel={translate('cancel')}
           danger
-          onConfirm={() => void a.handleDelete(true)}
-          onClose={() => a.setPermanentDeleteTargets(null)}
+          onConfirm={() => void actions.handleDelete(true)}
+          onClose={() => actions.setPermanentDeleteTargets(null)}
         />
       )}
-      {a.emptyTrashOpen && (
+      {actions.emptyTrashOpen && (
         <ConfirmDialog
-          title={t('emptyTrashTitle')}
-          message={t('emptyTrashMessage').replace('{count}', String(a.entryCount))}
-          confirmLabel={t('emptyTrash')}
-          cancelLabel={t('cancel')}
+          title={translate('emptyTrashTitle')}
+          message={translate('emptyTrashMessage').replace('{count}', String(actions.entryCount))}
+          confirmLabel={translate('emptyTrash')}
+          cancelLabel={translate('cancel')}
           danger
-          onConfirm={() => void a.handleEmptyTrash()}
-          onClose={() => a.setEmptyTrashOpen(false)}
+          onConfirm={() => void actions.handleEmptyTrash()}
+          onClose={() => actions.setEmptyTrashOpen(false)}
         />
       )}
-      {a.notice && (
+      {actions.notice && (
         <ConfirmDialog
-          title={a.notice.title}
-          message={a.notice.message}
-          confirmLabel={t('ok')}
-          cancelLabel={t('cancel')}
+          title={actions.notice.title}
+          message={actions.notice.message}
+          confirmLabel={translate('ok')}
+          cancelLabel={translate('cancel')}
           hideCancel
-          onConfirm={() => a.setNotice(null)}
-          onClose={() => a.setNotice(null)}
+          onConfirm={() => actions.setNotice(null)}
+          onClose={() => actions.setNotice(null)}
         />
       )}
     </>

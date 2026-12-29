@@ -64,7 +64,7 @@ export function pathsForSection(section: TagSection, index: TagIndex): string[] 
   if (!matches) return []
   const paths = taggedPathsOf(section, index)
   for (const path of section.paths ?? []) paths.add(path)
-  return [...paths].filter(matches).sort((a, b) => a.localeCompare(b))
+  return [...paths].filter(matches).sort((left, right) => left.localeCompare(right))
 }
 
 export function manualPathsForSection(section: TagSection, index: TagIndex): Set<string> {

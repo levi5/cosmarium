@@ -12,7 +12,7 @@ afterEach(cleanup)
 it.each([false, true])('opens the background menu in an empty folder (split: %s)', (split) => {
   const openBackgroundMenu = vi.fn()
   const browser = {
-    t: (key: string) => key,
+    translate: (key: string) => key,
     preferences: { language: 'en' },
     workspace: { currentPath: '/empty' },
     visibleEntries: [],
@@ -39,7 +39,7 @@ it.each([false, true])('opens the background menu in an empty folder (split: %s)
 
 it('preserves the second pane while the primary pane refreshes', () => {
   const browser = {
-    t: (key: string) => key,
+    translate: (key: string) => key,
     preferences: { language: 'en' },
     workspace: { currentPath: '/primary', refresh: vi.fn() },
     visibleEntries: [],

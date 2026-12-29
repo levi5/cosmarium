@@ -44,7 +44,7 @@ type RowProps = {
   total: number
   collapsed: boolean
   dropping: boolean
-  t: Translator
+  translate: Translator
   onToggle: (id: string) => void
   onEdit: (section: TagSection) => void
   onOpen: (path: string) => void
@@ -62,7 +62,7 @@ const SectionRow = memo(function SectionRow({
   total,
   collapsed,
   dropping,
-  t,
+  translate,
   onToggle,
   onEdit,
   onOpen,
@@ -164,13 +164,13 @@ const SectionRow = memo(function SectionRow({
           </span>
           <Icon name="chevronDown" size={12} />
         </button>
-        <button type="button" className="nav-section-edit" aria-label={`${t('editTagSection')}: ${section.name}`} onClick={() => onEdit(section)}>
+        <button type="button" className="nav-section-edit" aria-label={`${translate('editTagSection')}: ${section.name}`} onClick={() => onEdit(section)}>
           <Icon name="settings" size={14} />
         </button>
       </div>
       {!collapsed && (
         <div ref={scrollRef} className={`nav-section__items ${windowed ? 'nav-section__items--windowed' : ''}`} onScroll={windowed ? onScroll : undefined}>
-          {paths.length === 0 && <p className="nav-section-empty">{t(sectionEmptyKey(section))}</p>}
+          {paths.length === 0 && <p className="nav-section-empty">{translate(sectionEmptyKey(section))}</p>}
           {range.paddingTop > 0 && <div className="nav-section__spacer" style={{ height: range.paddingTop }} aria-hidden="true" />}
           {visible.map((path, index) => {
             const label = pathLabel(path, aliases)
@@ -190,8 +190,8 @@ const SectionRow = memo(function SectionRow({
                     <input
                       ref={aliasRef}
                       className="nav-item-alias-input"
-                      aria-label={`${t('itemAlias')}: ${entryName(path)}`}
-                      placeholder={t('itemAliasHint')}
+                      aria-label={`${translate('itemAlias')}: ${entryName(path)}`}
+                      placeholder={translate('itemAliasHint')}
                       maxLength={128}
                       value={aliasDraft}
                       onChange={(event) => setAliasDraft(event.target.value)}
@@ -227,8 +227,8 @@ const SectionRow = memo(function SectionRow({
                   <button
                     type="button"
                     className="nav-item-action nav-item-action--alias"
-                    aria-label={`${t('itemAlias')}: ${label}`}
-                    title={t('itemAlias')}
+                    aria-label={`${translate('itemAlias')}: ${label}`}
+                    title={translate('itemAlias')}
                     onClick={() => startAlias(path)}
                   >
                     <Icon name="rename" size={12} />
@@ -238,8 +238,8 @@ const SectionRow = memo(function SectionRow({
                   <button
                     type="button"
                     className="nav-item-action"
-                    aria-label={`${t('removeFromSection')}: ${label}`}
-                    title={t('removeFromSection')}
+                    aria-label={`${translate('removeFromSection')}: ${label}`}
+                    title={translate('removeFromSection')}
                     onClick={() => onRemove(section.id, path)}
                   >
                     <Icon name="close" size={12} />
@@ -257,7 +257,7 @@ const SectionRow = memo(function SectionRow({
 
 export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
   const { language } = usePreferences()
-  const t = useMemo(() => createTranslator(language), [language])
+  const translate = useMemo(() => createTranslator(language), [language])
   const { tags, tagSections, tagIndex, activeSpaceId, saveTagSection, removeTagSection, addToSection, removeFromSection } = useOrganizer()
   const [editing, setEditing] = useState<Partial<TagSection> | null>(null)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
@@ -357,7 +357,7 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
           <span className="nav-icon">
             <Icon name="plus" size={16} />
           </span>
-          <span className="nav-item__label">{t('addTagSection')}</span>
+          <span className="nav-item__label">{translate('addTagSection')}</span>
         </button>
       ) : (
         <div className="nav-item nav-add-section nav-add-section--editing">
@@ -368,8 +368,8 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
             ref={draftRef}
             className="nav-add-section__input awaiting-name"
             data-typed={draft ? 'true' : 'false'}
-            aria-label={t('tagSectionName')}
-            placeholder={t('tagSectionName')}
+            aria-label={translate('tagSectionName')}
+            placeholder={translate('tagSectionName')}
             maxLength={128}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
@@ -394,8 +394,8 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
           </span>
           <input
             type="search"
-            aria-label={t('searchSections')}
-            placeholder={t('searchSections')}
+            aria-label={translate('searchSections')}
+            placeholder={translate('searchSections')}
             maxLength={80}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -408,13 +408,19 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
             }}
           />
           {query && (
-            <button type="button" className="nav-section-search__clear" aria-label={t('clearSearch')} title={t('clearSearch')} onClick={() => setQuery('')}>
+            <button
+              type="button"
+              className="nav-section-search__clear"
+              aria-label={translate('clearSearch')}
+              title={translate('clearSearch')}
+              onClick={() => setQuery('')}
+            >
               <Icon name="close" size={11} />
             </button>
           )}
         </div>
       )}
-      {needle && matching.length === 0 && <p className="nav-section-empty nav-section-empty--search">{t('sectionsNoMatch')}</p>}
+      {needle && matching.length === 0 && <p className="nav-section-empty nav-section-empty--search">{translate('sectionsNoMatch')}</p>}
       {matching.map(({ section, matched, manual, paths }) => (
         <SectionRow
           key={section.id}
@@ -425,7 +431,7 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
           total={paths.length}
           collapsed={Boolean(collapsed[section.id])}
           dropping={dropSection === section.id}
-          t={t}
+          translate={translate}
           onToggle={toggleSection}
           onEdit={edit}
           onOpen={onOpen}
@@ -436,7 +442,7 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
         />
       ))}
       {editing && (
-        <Dialog backdropClass="tag-backdrop" dismissLabel={t(editing.id ? 'editTagSection' : 'addTagSection')} onClose={() => setEditing(null)}>
+        <Dialog backdropClass="tag-backdrop" dismissLabel={translate(editing.id ? 'editTagSection' : 'addTagSection')} onClose={() => setEditing(null)}>
           <form
             className="tag-dialog tag-section-dialog"
             onSubmit={(event) => {
@@ -451,9 +457,9 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
                 <span className="tag-section-title__icon" aria-hidden="true">
                   <Icon name="folder" size={16} />
                 </span>
-                {t(editing.id ? 'editTagSection' : 'addTagSection')}
+                {translate(editing.id ? 'editTagSection' : 'addTagSection')}
               </strong>
-              <button type="button" aria-label={t('close')} title={t('close')} onClick={() => setEditing(null)}>
+              <button type="button" aria-label={translate('close')} title={translate('close')} onClick={() => setEditing(null)}>
                 <Icon name="close" size={14} />
               </button>
             </div>
@@ -464,32 +470,32 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
                 </span>
                 <input
                   autoFocus
-                  aria-label={t('tagSectionName')}
-                  placeholder={t('tagSectionName')}
+                  aria-label={translate('tagSectionName')}
+                  placeholder={translate('tagSectionName')}
                   maxLength={128}
                   value={editing.name || ''}
                   onChange={(event) => setEditing({ ...editing, name: event.target.value })}
                 />
               </div>
-              <p className="tag-section-hint">{t('tagSectionHint')}</p>
+              <p className="tag-section-hint">{translate('tagSectionHint')}</p>
             </div>
             <fieldset className="tag-section-filter">
               <legend>
                 <span className="tag-section-legend__icon" aria-hidden="true">
                   <Icon name="search" size={13} />
                 </span>
-                {t('sectionFilter')}
+                {translate('sectionFilter')}
               </legend>
               <div className="tag-section-filter__row">
                 <span className="tag-section-select">
                   <select
-                    aria-label={t('sectionFilterMode')}
+                    aria-label={translate('sectionFilterMode')}
                     value={editing.filter?.mode || 'text'}
                     onChange={(event) => setEditing({ ...editing, filter: { mode: event.target.value as FilterMode, value: editing.filter?.value || '' } })}
                   >
                     {FILTER_MODES.map((mode) => (
                       <option key={mode} value={mode}>
-                        {t(FILTER_MODE_LABELS[mode])}
+                        {translate(FILTER_MODE_LABELS[mode])}
                       </option>
                     ))}
                   </select>
@@ -498,9 +504,9 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
                   </span>
                 </span>
                 <input
-                  aria-label={t('sectionFilterValue')}
+                  aria-label={translate('sectionFilterValue')}
                   aria-invalid={filterBroken ? true : undefined}
-                  placeholder={t(FILTER_MODE_PLACEHOLDERS[editing.filter?.mode || 'text'])}
+                  placeholder={translate(FILTER_MODE_PLACEHOLDERS[editing.filter?.mode || 'text'])}
                   maxLength={200}
                   value={editing.filter?.value || ''}
                   onChange={(event) => setEditing({ ...editing, filter: { mode: editing.filter?.mode || 'text', value: event.target.value } })}
@@ -508,7 +514,7 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
               </div>
               {filterBroken && (
                 <p className="tag-section-error" role="alert">
-                  {t('sectionFilterInvalid')}
+                  {translate('sectionFilterInvalid')}
                 </p>
               )}
             </fieldset>
@@ -517,16 +523,16 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
                 <span className="tag-section-legend__icon" aria-hidden="true">
                   <Icon name="grid" size={13} />
                 </span>
-                {t('sectionScope')}
+                {translate('sectionScope')}
               </legend>
               <span className="tag-section-select tag-section-select--wide">
                 <select
-                  aria-label={t('sectionScope')}
+                  aria-label={translate('sectionScope')}
                   value={editing.spaceId ? 'space' : 'all'}
                   onChange={(event) => setEditing({ ...editing, spaceId: event.target.value === 'all' ? undefined : activeSpaceId })}
                 >
-                  <option value="space">{t('sectionScopeSpace')}</option>
-                  <option value="all">{t('sectionScopeAll')}</option>
+                  <option value="space">{translate('sectionScopeSpace')}</option>
+                  <option value="all">{translate('sectionScopeAll')}</option>
                 </select>
                 <span className="tag-section-select__arrow" aria-hidden="true">
                   <Icon name="chevronDown" size={13} />
@@ -538,17 +544,17 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
                 <span className="tag-section-legend__icon" aria-hidden="true">
                   <Icon name="tag" size={13} />
                 </span>
-                {t('tagsTitle')}
+                {translate('tagsTitle')}
               </legend>
               <MultiSelect
                 options={tagOptions}
                 selected={editing.tagIds || []}
                 onChange={(tagIds) => setEditing({ ...editing, tagIds })}
-                searchLabel={t('searchTags')}
-                clearLabel={t('clearSearch')}
-                removeLabel={t('unselectTag')}
-                emptyLabel={t('tagSectionNoTags')}
-                noResultsLabel={t('tagSectionNoTagMatch')}
+                searchLabel={translate('searchTags')}
+                clearLabel={translate('clearSearch')}
+                removeLabel={translate('unselectTag')}
+                emptyLabel={translate('tagSectionNoTags')}
+                noResultsLabel={translate('tagSectionNoTagMatch')}
               />
             </fieldset>
             <div className="tag-dialog__actions tag-section-actions">
@@ -557,8 +563,8 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
                   type="button"
                   variant="secondary"
                   className="tag-section-actions__remove"
-                  aria-label={t('removeTagSection')}
-                  title={t('removeTagSection')}
+                  aria-label={translate('removeTagSection')}
+                  title={translate('removeTagSection')}
                   onClick={() => {
                     if (editing.id) removeTagSection(editing.id)
                     setEditing(null)
@@ -569,11 +575,11 @@ export function TaggedSections({ onOpen }: { onOpen: (path: string) => void }) {
               )}
               <Button type="button" variant="secondary" onClick={() => setEditing(null)}>
                 <Icon name="close" size={14} />
-                {t('cancel')}
+                {translate('cancel')}
               </Button>
               <Button type="submit" variant="confirm" disabled={!editing.name?.trim() || filterBroken}>
                 <Icon name="check" size={14} />
-                {t('save')}
+                {translate('save')}
               </Button>
             </div>
           </form>

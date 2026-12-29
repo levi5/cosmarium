@@ -9,26 +9,26 @@ import './styles.css'
 
 export function FileBrowser({ compact = false }: { compact?: boolean }) {
   const browser = useFileBrowser(compact)
-  const { t } = browser
+  const { translate } = browser
   if (browser.isTrash && !compact)
     return (
       <section className="file-browser">
         <TrashView
           onChanged={() => void browser.workspace.refresh()}
           labels={{
-            name: t('name'),
-            origin: t('trashOrigin'),
-            deletedAt: t('trashDeletedAt'),
-            restore: t('restore'),
-            restoreTitle: t('restoreTitle'),
-            restoreMessage: t('restoreMessage'),
-            emptyTrash: t('emptyTrash'),
-            emptyTrashTitle: t('emptyTrashTitle'),
-            emptyTrashMessage: t('emptyTrashMessage'),
-            trashEmpty: t('trashEmpty'),
-            ok: t('ok'),
-            cancel: t('cancel'),
-            loading: t('loading')
+            name: translate('name'),
+            origin: translate('trashOrigin'),
+            deletedAt: translate('trashDeletedAt'),
+            restore: translate('restore'),
+            restoreTitle: translate('restoreTitle'),
+            restoreMessage: translate('restoreMessage'),
+            emptyTrash: translate('emptyTrash'),
+            emptyTrashTitle: translate('emptyTrashTitle'),
+            emptyTrashMessage: translate('emptyTrashMessage'),
+            trashEmpty: translate('trashEmpty'),
+            ok: translate('ok'),
+            cancel: translate('cancel'),
+            loading: translate('loading')
           }}
         />
       </section>
@@ -37,7 +37,7 @@ export function FileBrowser({ compact = false }: { compact?: boolean }) {
     <section className={`file-browser is-drop-surface ${compact ? 'file-browser--compact' : ''}`} data-native-drop-path={browser.workspace.currentPath}>
       {browser.workspace.watchError && (
         <p role="status">
-          {browser.workspace.watchError} — {t('refresh')}
+          {browser.workspace.watchError} — {translate('refresh')}
         </p>
       )}
       <BrowserToolbar browser={browser} compact={compact} />

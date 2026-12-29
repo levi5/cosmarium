@@ -94,7 +94,7 @@ export function SecondaryPane({
       ),
     [entries, showHidden, sortKey, sortDirection, folderSizes, foldersFirst]
   )
-  const t = createTranslator(language)
+  const translate = createTranslator(language)
   const labels = toolMessages(language)
   const stacked = useMediaQuery('(max-width: 900px)')
   const overrides = useShortcutStore((state) => state.overrides)
@@ -297,11 +297,11 @@ export function SecondaryPane({
             {(error || failure) && <p role="alert">{error ?? failure}</p>}
             {watchError && (
               <p role="status">
-                {watchError} — {t('refresh')}
+                {watchError} — {translate('refresh')}
               </p>
             )}
             {loading ? (
-              <p role="status">{t('loading')}</p>
+              <p role="status">{translate('loading')}</p>
             ) : (
               <FileTable
                 rows={fileRows(visibleEntries, selected, active, tagsOf)}
@@ -313,15 +313,15 @@ export function SecondaryPane({
                 iconSize={iconSize}
                 language={language}
                 labels={{
-                  name: t('name'),
-                  modified: t('modified'),
-                  accessed: t('accessedField'),
-                  type: t('type'),
-                  size: t('size'),
-                  file: t('file'),
-                  fileType: t('fileType')
+                  name: translate('name'),
+                  modified: translate('modified'),
+                  accessed: translate('accessedField'),
+                  type: translate('type'),
+                  size: translate('size'),
+                  file: translate('file'),
+                  fileType: translate('fileType')
                 }}
-                folderLabel={t('folder')}
+                folderLabel={translate('folder')}
                 showSize={showSize}
                 folderSizes={folderSizes}
                 onSelect={(event, entry) => {
@@ -369,9 +369,9 @@ export function SecondaryPane({
               folderSizes={folderSizes}
               tags={tagsOf(detailsEntry.path)}
               language={language}
-              folderLabel={t('folder')}
-              fileLabel={t('file')}
-              fileTypeLabel={t('fileType')}
+              folderLabel={translate('folder')}
+              fileLabel={translate('file')}
+              fileTypeLabel={translate('fileType')}
               onUnassign={(entry, tagId) => organizer.unassignTag(entry.path, tagId)}
               onClose={() => setDetailsPane(false)}
             />

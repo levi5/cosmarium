@@ -48,7 +48,7 @@ type Props = {
 }
 
 export function PaneMenus(props: Props) {
-  const t = createTranslator(props.language)
+  const translate = createTranslator(props.language)
   const { addQuickAccess } = useOrganizer()
   const createTab = useExplorerStore((state) => state.createTab)
   const run = (action: () => void) => () => {
@@ -64,28 +64,28 @@ export function PaneMenus(props: Props) {
           canPaste={props.canPaste}
           canExtract={props.menu.entry.kind === 'file' && isExtractable(props.menu.entry.name)}
           labels={{
-            open: t('open'),
-            openWith: t('openWith'),
-            openInNewTab: t('openInNewTab'),
-            openTerminal: t('openTerminal'),
-            openTerminalRoot: t('openTerminalRoot'),
-            preview: t('preview'),
-            cut: t('cut'),
-            copy: t('copy'),
-            paste: t('paste'),
-            rename: t('rename'),
-            delete_: t('deletePermanently'),
-            moveToTrash: t('moveToTrash'),
-            copyPath: t('copyPath'),
-            quickAccess: t('addQuickAccess'),
-            tag: t('addTag'),
-            compressTo: t('compressTo'),
-            compress: t('compress'),
-            extractHere: t('extractHere'),
-            moreActions: t('moreActions'),
-            backToMenu: t('backToMenu'),
-            properties: t('properties'),
-            showDetailsPane: t('showDetailsPane')
+            open: translate('open'),
+            openWith: translate('openWith'),
+            openInNewTab: translate('openInNewTab'),
+            openTerminal: translate('openTerminal'),
+            openTerminalRoot: translate('openTerminalRoot'),
+            preview: translate('preview'),
+            cut: translate('cut'),
+            copy: translate('copy'),
+            paste: translate('paste'),
+            rename: translate('rename'),
+            delete_: translate('deletePermanently'),
+            moveToTrash: translate('moveToTrash'),
+            copyPath: translate('copyPath'),
+            quickAccess: translate('addQuickAccess'),
+            tag: translate('addTag'),
+            compressTo: translate('compressTo'),
+            compress: translate('compress'),
+            extractHere: translate('extractHere'),
+            moreActions: translate('moreActions'),
+            backToMenu: translate('backToMenu'),
+            properties: translate('properties'),
+            showDetailsPane: translate('showDetailsPane')
           }}
           onOpen={run(() => props.menu && props.onOpen(props.menu.entry))}
           onOpenWith={run(() => props.menu && props.inspection.setOpenWithTarget(props.menu.entry))}
@@ -127,24 +127,24 @@ export function PaneMenus(props: Props) {
           detailsPane={props.detailsPane}
           canShowDetailsPane={props.canShowDetailsPane}
           labels={{
-            newFolder: t('newFolder'),
-            newFile: t('newFile'),
-            paste: t('paste'),
-            refresh: t('refresh'),
-            copyCurrentPath: t('copyCurrentPath'),
-            openTerminal: t('openTerminal'),
-            openTerminalRoot: t('openTerminalRoot'),
-            grid: t('gridView'),
-            list: t('listView'),
-            details: t('details'),
-            compact: t('compact'),
-            showHidden: t('showHidden'),
-            showDetailsPane: t('showDetailsPane'),
-            selectAll: t('selectAll'),
-            invertSelection: t('invertSelection'),
-            clearSelection: t('clearSelection'),
-            compressFolder: t('compressFolder'),
-            compressTo: t('compressTo')
+            newFolder: translate('newFolder'),
+            newFile: translate('newFile'),
+            paste: translate('paste'),
+            refresh: translate('refresh'),
+            copyCurrentPath: translate('copyCurrentPath'),
+            openTerminal: translate('openTerminal'),
+            openTerminalRoot: translate('openTerminalRoot'),
+            grid: translate('gridView'),
+            list: translate('listView'),
+            details: translate('details'),
+            compact: translate('compact'),
+            showHidden: translate('showHidden'),
+            showDetailsPane: translate('showDetailsPane'),
+            selectAll: translate('selectAll'),
+            invertSelection: translate('invertSelection'),
+            clearSelection: translate('clearSelection'),
+            compressFolder: translate('compressFolder'),
+            compressTo: translate('compressTo')
           }}
           onNewFolder={run(() => void props.actions.startCreate('folder'))}
           onNewFile={run(() => void props.actions.startCreate('file'))}

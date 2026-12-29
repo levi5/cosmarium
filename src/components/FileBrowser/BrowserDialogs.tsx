@@ -7,7 +7,7 @@ import { TransferRehearsal } from '../Productivity/TransferRehearsal'
 import type { FileBrowserController } from './useFileBrowser'
 
 export function BrowserDialogs({ browser }: { browser: FileBrowserController }) {
-  const { t, transfers } = browser
+  const { translate, transfers } = browser
   return (
     <>
       {transfers.nameCorrectionState && (
@@ -50,15 +50,15 @@ export function BrowserDialogs({ browser }: { browser: FileBrowserController }) 
           conflicts={transfers.conflictState.scan.conflicts}
           fileCount={transfers.conflictState.scan.files}
           labels={{
-            title: t('conflictTitle'),
-            message: t('conflictMessage'),
-            replace: t('replace'),
-            skip: t('skip'),
-            keepBoth: t('keepBoth'),
-            applyToAll: t('applyToAll'),
-            cancel: t('cancel'),
-            close: t('close'),
-            cont: t('cont')
+            title: translate('conflictTitle'),
+            message: translate('conflictMessage'),
+            replace: translate('replace'),
+            skip: translate('skip'),
+            keepBoth: translate('keepBoth'),
+            applyToAll: translate('applyToAll'),
+            cancel: translate('cancel'),
+            close: translate('close'),
+            cont: translate('cont')
           }}
           onConfirm={(resolutions) => {
             const state = transfers.conflictState

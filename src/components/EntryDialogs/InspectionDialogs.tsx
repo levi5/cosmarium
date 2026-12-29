@@ -9,58 +9,58 @@ import type { Language } from '../../lib/preferences'
 import { OpenWithDialog } from '../OpenWithDialog'
 import type { Inspection } from './useInspection'
 
-export function InspectionDialogs({ inspection: i, language }: { inspection: Inspection; language: Language }) {
-  const t = createTranslator(language)
+export function InspectionDialogs({ inspection, language }: { inspection: Inspection; language: Language }) {
+  const translate = createTranslator(language)
   const { tags, taggedPaths, createTag, updateTag, assignTagToPaths, unassignTagFromPaths, removeTag } = useOrganizer()
-  const previewKind = i.preview ? previewType(i.preview) : null
-  const tagTargets = i.tagTargets
-  const deleteTagId = i.deleteTagId
+  const previewKind = inspection.preview ? previewType(inspection.preview) : null
+  const tagTargets = inspection.tagTargets
+  const deleteTagId = inspection.deleteTagId
   const targetPaths = tagTargets.map((entry) => entry.path)
   const assignmentOf = (tagId: string): TagAssignment => {
     const matches = targetPaths.filter((path) => (taggedPaths[path] ?? []).includes(tagId)).length
     return matches === 0 ? 'none' : matches === targetPaths.length ? 'all' : 'some'
   }
-  const closeTags = () => i.setTagTargets([])
+  const closeTags = () => inspection.setTagTargets([])
   return (
     <>
-      {i.openWithTarget && <OpenWithDialog entry={i.openWithTarget} language={language} onClose={() => i.setOpenWithTarget(null)} />}
-      {i.propertiesTarget && (
+      {inspection.openWithTarget && <OpenWithDialog entry={inspection.openWithTarget} language={language} onClose={() => inspection.setOpenWithTarget(null)} />}
+      {inspection.propertiesTarget && (
         <PropertiesDialog
-          entry={i.propertiesTarget}
-          folderLabel={t('folder')}
+          entry={inspection.propertiesTarget}
+          folderLabel={translate('folder')}
           language={language}
           labels={{
-            title: t('propertiesTitle'),
-            name: t('nameField'),
-            type: t('typeField'),
-            location: t('locationField'),
-            size: t('sizeField'),
-            contains: t('contains'),
-            files: t('filesCount'),
-            folders: t('foldersCount'),
-            modified: t('modifiedField'),
-            calculating: t('sizeUnknown'),
-            truncated: t('sizeTruncated'),
-            ok: t('ok'),
-            cancel: t('cancel')
+            title: translate('propertiesTitle'),
+            name: translate('nameField'),
+            type: translate('typeField'),
+            location: translate('locationField'),
+            size: translate('sizeField'),
+            contains: translate('contains'),
+            files: translate('filesCount'),
+            folders: translate('foldersCount'),
+            modified: translate('modifiedField'),
+            calculating: translate('sizeUnknown'),
+            truncated: translate('sizeTruncated'),
+            ok: translate('ok'),
+            cancel: translate('cancel')
           }}
-          onClose={() => i.setPropertiesTarget(null)}
+          onClose={() => inspection.setPropertiesTarget(null)}
         />
       )}
       {tagTargets.length > 0 && (
         <TagDialog
           tags={tags}
-          targetSummary={tagTargets.length > 1 ? t('statusSelectedMany').replace('{count}', String(tagTargets.length)) : tagTargets[0].name}
+          targetSummary={tagTargets.length > 1 ? translate('statusSelectedMany').replace('{count}', String(tagTargets.length)) : tagTargets[0].name}
           assignmentOf={assignmentOf}
           labels={{
-            create: t('createTag'),
-            edit: t('editTag'),
-            name: t('tagName'),
-            cancel: t('cancel'),
-            save: t('save'),
-            deleteTag: t('deleteTag'),
-            unassignTag: t('removeTag'),
-            deleteTagConfirm: t('deleteTagEverywhere')
+            create: translate('createTag'),
+            edit: translate('editTag'),
+            name: translate('tagName'),
+            cancel: translate('cancel'),
+            save: translate('save'),
+            deleteTag: translate('deleteTag'),
+            unassignTag: translate('removeTag'),
+            deleteTagConfirm: translate('deleteTagEverywhere')
           }}
           onClose={closeTags}
           onAssign={(tagId) => {
@@ -68,7 +68,7 @@ export function InspectionDialogs({ inspection: i, language }: { inspection: Ins
             if (targetPaths.length === 1) closeTags()
           }}
           onUnassign={(tagId) => unassignTagFromPaths(targetPaths, tagId)}
-          onDeleteTag={i.setDeleteTagId}
+          onDeleteTag={inspection.setDeleteTagId}
           onUpdate={(tagId, tag) => updateTag(tagId, tag)}
           onCreate={(tag) => {
             const created = createTag(tag)
@@ -77,23 +77,23 @@ export function InspectionDialogs({ inspection: i, language }: { inspection: Ins
           }}
         />
       )}
-      {i.deleteTagId && (
+      {inspection.deleteTagId && (
         <ConfirmDialog
-          title={t('deleteTag')}
-          message={t('deleteTagEverywhereMessage').replace('{name}', tags.find((tag) => tag.id === i.deleteTagId)?.name ?? '')}
-          confirmLabel={t('delete_')}
-          cancelLabel={t('cancel')}
+          title={translate('deleteTag')}
+          message={translate('deleteTagEverywhereMessage').replace('{name}', tags.find((tag) => tag.id === inspection.deleteTagId)?.name ?? '')}
+          confirmLabel={translate('delete_')}
+          cancelLabel={translate('cancel')}
           danger
           onConfirm={() => {
             if (deleteTagId) removeTag(deleteTagId)
-            i.setDeleteTagId(null)
+            inspection.setDeleteTagId(null)
           }}
-          onClose={() => i.setDeleteTagId(null)}
+          onClose={() => inspection.setDeleteTagId(null)}
         />
       )}
-      {i.preview && previewKind && (
+      {inspection.preview && previewKind && (
         <PreviewPane
-          entry={i.preview}
+          entry={inspection.preview}
           type={previewKind}
           language={language}
           title={
@@ -101,19 +101,19 @@ export function InspectionDialogs({ inspection: i, language }: { inspection: Ins
               ? 'Audio'
               : previewKind === 'pdf'
                 ? 'PDF'
-                : t(previewKind === 'image' ? 'imagePreview' : previewKind === 'video' ? 'videoPreview' : 'textPreview')
+                : translate(previewKind === 'image' ? 'imagePreview' : previewKind === 'video' ? 'videoPreview' : 'textPreview')
           }
           labels={{
-            image: t('imagePreview'),
-            video: t('videoPreview'),
-            text: t('textPreview'),
-            loading: t('loading'),
-            binary: t('notTextPreview'),
-            truncated: t('truncatedPreview'),
-            size: t('size'),
-            close: t('close')
+            image: translate('imagePreview'),
+            video: translate('videoPreview'),
+            text: translate('textPreview'),
+            loading: translate('loading'),
+            binary: translate('notTextPreview'),
+            truncated: translate('truncatedPreview'),
+            size: translate('size'),
+            close: translate('close')
           }}
-          onClose={() => i.setPreview(null)}
+          onClose={() => inspection.setPreview(null)}
         />
       )}
     </>

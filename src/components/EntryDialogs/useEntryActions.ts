@@ -25,7 +25,7 @@ export function useEntryActions(workspace?: ActionWorkspace, select?: (paths: st
   const { currentPath, entries, refresh, createFolder, createFile, removeEntries, replaceEntry } = workspace ?? primaryWorkspace
   const { relocateEntry, archiveEntries } = useOrganizer()
   const { language } = usePreferences()
-  const t = createTranslator(language)
+  const translate = createTranslator(language)
   const selectPrimary = useSelectionStore((state) => state.setSelected)
   const setSelected = select ?? selectPrimary
   const clearClipboard = useClipboardStore((state) => state.clear)
@@ -67,7 +67,7 @@ export function useEntryActions(workspace?: ActionWorkspace, select?: (paths: st
           const undo = await _try.async(() => filesystem.recordRename(previousPath, entry.path))
           undo.match({
             right: () => {},
-            left: (reason) => setNotice({ title: t('undoTitle'), message: `${t('renameUndoFailed')}\n${errorMessage(reason)}` })
+            left: (reason) => setNotice({ title: translate('undoTitle'), message: `${translate('renameUndoFailed')}\n${errorMessage(reason)}` })
           })
         },
         left: async (reason) => {
@@ -87,13 +87,13 @@ export function useEntryActions(workspace?: ActionWorkspace, select?: (paths: st
         const summary = permanent ? await filesystem.deleteEntries(paths) : await filesystem.trashEntries(paths, newOperationId())
         archiveEntries(summary.removed)
         removeEntries(summary.removed)
-        if (summary.errors.length) setNotice({ title: t('deleteTitle'), message: summary.errors.join('\n') })
+        if (summary.errors.length) setNotice({ title: translate('deleteTitle'), message: summary.errors.join('\n') })
         await refresh()
       })
       await result.match({
         right: async () => {},
         left: async (reason) => {
-          setNotice({ title: t('deleteTitle'), message: errorMessage(reason) })
+          setNotice({ title: translate('deleteTitle'), message: errorMessage(reason) })
           await refresh()
         }
       })
@@ -109,7 +109,7 @@ export function useEntryActions(workspace?: ActionWorkspace, select?: (paths: st
       })
       result.match({
         right: () => {},
-        left: (reason) => setNotice({ title: t('emptyTrashTitle'), message: errorMessage(reason) })
+        left: (reason) => setNotice({ title: translate('emptyTrashTitle'), message: errorMessage(reason) })
       })
       await refresh()
     })
@@ -119,11 +119,11 @@ export function useEntryActions(workspace?: ActionWorkspace, select?: (paths: st
       const name =
         kind === 'folder'
           ? uniqueName(
-              t('newFolder'),
+              translate('newFolder'),
               entries.map((entry) => entry.name)
             )
           : uniqueName(
-              t('newFile'),
+              translate('newFile'),
               entries.map((entry) => entry.name),
               NEW_FILE_EXTENSION
             )
@@ -136,7 +136,7 @@ export function useEntryActions(workspace?: ActionWorkspace, select?: (paths: st
         right: (entry) => {
           created.entry = entry ?? null
         },
-        left: (reason) => setNotice({ title: t(kind === 'folder' ? 'newFolder' : 'newFile'), message: errorMessage(reason) })
+        left: (reason) => setNotice({ title: translate(kind === 'folder' ? 'newFolder' : 'newFile'), message: errorMessage(reason) })
       })
     })
     if (!created.entry) return
