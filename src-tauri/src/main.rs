@@ -104,6 +104,8 @@ fn main() {
             commands::fs_read::prepare_media_preview,
             commands::fs_read::get_folder_stats,
             commands::fs_read::get_folder_sizes,
+            commands::fs_read::entries_for_paths,
+            commands::fs_read::missing_paths,
             commands::fs_read::read_thumbnail,
             commands::fs_read::write_thumbnail,
             crate::platform::launch::take_startup_path,

@@ -1,7 +1,7 @@
-import { listen } from '@tauri-apps/api/event'
 import { useCallback, useEffect, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useOpenPin } from '../../hooks/useOpenPin'
+import { useTauriEvent } from '../../hooks/useTauriEvent'
 import { getDragPayload, isInternalDrag, markDropTarget } from '../../lib/dnd'
 import { entryIconName } from '../../lib/entryIcon'
 import { useFileWorkspace } from '../../lib/files'
@@ -53,22 +53,9 @@ export function Sidebar() {
   }, [])
 
   useEffect(() => {
-    let cancelled = false
-    let unlisten: (() => void) | undefined
     loadTrashCount()
-    listen<string>('cosmarium://fs-changed', () => {
-      if (!cancelled) loadTrashCount()
-    })
-      .then((off) => {
-        if (cancelled) off()
-        else unlisten = off
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
-      unlisten?.()
-    }
   }, [loadTrashCount])
+  useTauriEvent<string>('cosmarium://fs-changed', loadTrashCount)
 
   const handleEmptyTrash = async () => {
     setEmptyTrashOpen(false)

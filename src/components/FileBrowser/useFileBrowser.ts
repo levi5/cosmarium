@@ -12,7 +12,7 @@ import { createTranslator } from '../../lib/i18n'
 import { openPath } from '../../lib/openEntry'
 import { type Tag, useOrganizer } from '../../lib/organizer'
 import { usePreferences } from '../../lib/preferences'
-import { filterEntries, sortByRecency, sortEntries } from '../../lib/search'
+import { filterEntries, matchingTagPaths, sortByRecency, sortEntries } from '../../lib/search'
 import { applySelectionRange, selectionRange } from '../../lib/selection'
 import { isActivatableTarget } from '../../lib/shortcuts'
 import { useClipboardStore } from '../../stores/clipboardStore'
@@ -68,7 +68,11 @@ export function useFileBrowser(compact: boolean) {
   const detailsPane = detailsValue === 'true'
   const setDetailsPane = (show: boolean) => setDetailsValue(show ? 'true' : 'false')
   const [query, setQuery] = useState('')
-  const search = useFileSearch(query, currentPath, showHidden, !compact, entries)
+  const resolveTagPaths = useCallback(
+    (groups: string[][]) => matchingTagPaths(groups, taggedPaths, (tagId) => tags.find((tag) => tag.id === tagId)?.name),
+    [taggedPaths, tags]
+  )
+  const search = useFileSearch(query, currentPath, showHidden, !compact, entries, resolveTagPaths)
   const [menu, setMenu] = useState<MenuState | null>(null)
   const [backgroundMenu, setBackgroundMenu] = useState<Anchor | null>(null)
   const [activeEntry, setActiveEntry] = useState<FileEntry | null>(null)

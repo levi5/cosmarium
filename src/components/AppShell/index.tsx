@@ -10,6 +10,7 @@ import { useOrganizer } from '../../lib/organizer'
 import { usePreferences } from '../../lib/preferences'
 import { useSpaceStore } from '../../stores/spaceStore'
 import { Header } from '../Header'
+import { NoticeToast } from '../NoticeToast'
 import { Sidebar } from '../Sidebar'
 import { SpacesOverview } from '../SpacesOverview'
 import { StatusBar } from '../StatusBar'
@@ -81,6 +82,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         }}
       />
       <UndoToast />
+      <NoticeToast />
     </div>
   )
 }

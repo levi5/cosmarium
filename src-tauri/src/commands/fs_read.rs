@@ -196,3 +196,13 @@ pub async fn write_thumbnail<R: tauri::Runtime>(
     })
     .await
 }
+
+#[tauri::command]
+pub async fn entries_for_paths(paths: Vec<String>) -> Result<Vec<FileEntry>, String> {
+    off_thread(move || Ok(entries::entries_for_paths(&paths))).await
+}
+
+#[tauri::command]
+pub async fn missing_paths(paths: Vec<String>) -> Result<Vec<String>, String> {
+    off_thread(move || Ok(entries::missing_paths(&paths))).await
+}

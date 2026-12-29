@@ -117,7 +117,7 @@ web/            GitHub Pages site built with React and Vite
 ### 🏷️ Organizing
 
 - Pinned quick access and custom shortcuts
-- Spaces that group pinned folders and files into switchable sets, each with a searchable icon from a 67-icon set and one of six colours, reorderable, with `Ctrl+1` to `Ctrl+9` to jump straight to one. Pinned files open in their application.
+- Spaces that group pinned folders and files into switchable sets, each with a searchable icon from a 67-icon set and one of six colours, reorderable, with `Ctrl+1` to `Ctrl+9` to jump straight to one. Pinned files open in their application. Pins whose target no longer exists are struck through in Quick access, and opening one says so instead of navigating nowhere.
 - Colored tags on files and folders, each with a colour and either an icon from the shared icon set or one of the legacy symbols. Tag lists are searchable by name, accents included. Tags can be applied to a whole selection at once, where the dialog shows which tags all, some or none of the selected entries carry, and searched with `tag:`.
 - Sidebar sections that gather items by tag, by hand-dropped paths and by a text, wildcard or regex filter. A section belongs to the space that created it and can be widened to every space. The sections are searchable inline, by section name or item name, and long sections grow fifty items at a time.
 - Tags, pins and hand-dropped section items follow the entries they point to. They move with a rename or a move made in the app, with a rename made outside it while the folder is open, and with an undo of either. Deleting an entry takes its metadata with it, including everything inside a deleted folder, and restoring the entry from the trash or undoing the deletion brings the metadata back. The archive keeps the last 20 deletions.
@@ -164,7 +164,7 @@ tag:"in progress" content:"purchase order"
 
 Dates use UTC day boundaries. Content search scans UTF-8 text files up to 2 MiB. Results are limited to 5,000 entries. Saved searches retain both the query and its root folder.
 
-Tag names ignore case and accents. Comma-separated names in one `tag:` filter match any of them, while repeated `tag:` filters must all match. Values with spaces go in double quotes, as in `tag:"in progress"`. Tags are stored locally, so tag filters narrow the results the search returns.
+Tag names ignore case and accents. Comma-separated names in one `tag:` filter match any of them, while repeated `tag:` filters must all match. Values with spaces go in double quotes, as in `tag:"in progress"`. A query with `tag:` is answered from the tag index rather than a directory scan, so it reaches tagged entries at any depth under the current folder. Combining `tag:` with `content:` falls back to the scan, which stops at the depth and result limits.
 
 ## 🛡️ Operation safety
 

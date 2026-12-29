@@ -1,4 +1,3 @@
-import { listen } from '@tauri-apps/api/event'
 import { useEffect, useState } from 'react'
 import { errorMessage, formatSize } from '../../lib/format'
 import type { Language } from '../../lib/preferences'
@@ -7,6 +6,7 @@ import { TRANSFER_NOTICE_TIMEOUT, useTransferStore } from '../../stores/transfer
 import type { TransferProgress as Progress } from '../../types/explorer'
 import { Icon } from '../base/Icon'
 import { Portal } from '../base/Portal'
+import { useTauriEvent } from '../../hooks/useTauriEvent'
 import { toolMessages } from '../FileTools/messages'
 import './styles.css'
 
@@ -63,22 +63,7 @@ export function TransferProgress({ labels, language }: { labels: Labels; languag
     return () => timers.forEach(window.clearTimeout)
   }, [transfers, dismiss])
 
-  useEffect(() => {
-    let unlisten: (() => void) | undefined
-    let alive = true
-    listen<Progress>('cosmarium://transfer-progress', (event) => {
-      if (alive) receive(event.payload)
-    })
-      .then((off) => {
-        if (alive) unlisten = off
-        else off()
-      })
-      .catch(() => {})
-    return () => {
-      alive = false
-      unlisten?.()
-    }
-  }, [receive])
+  useTauriEvent<Progress>('cosmarium://transfer-progress', receive, (message) => `${tools.error}: ${message}`)
 
   if (items.length === 0 || !panelOpen) return null
 

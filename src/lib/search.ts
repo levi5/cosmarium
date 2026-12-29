@@ -168,6 +168,16 @@ function buildPredicates(query: ParsedQuery, tagsOf?: TagLookup): EntryPredicate
   return predicates
 }
 
+export function matchingTagPaths(groups: string[][], taggedPaths: Record<string, string[]>, nameOf: (tagId: string) => string | undefined): string[] {
+  if (groups.length === 0) return []
+  const matches: string[] = []
+  for (const [path, ids] of Object.entries(taggedPaths)) {
+    const names = ids.map((id) => foldText(nameOf(id) ?? ''))
+    if (groups.every((group) => group.some((wanted) => names.includes(wanted)))) matches.push(path)
+  }
+  return matches.sort((left, right) => left.localeCompare(right))
+}
+
 export function filterEntries(entries: FileEntry[], query: ParsedQuery, tagsOf?: TagLookup): FileEntry[] {
   const predicates = buildPredicates(query, tagsOf)
   return entries.filter((entry) => predicates.every((matches) => matches(entry)))

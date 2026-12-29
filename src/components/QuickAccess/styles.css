@@ -119,3 +119,10 @@
     min-height: 78px;
   }
 }
+.quick-access__item.is-missing .quick-access__open {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.quick-access__item.is-missing .quick-access__open:hover {
+  opacity: 0.7;
+}

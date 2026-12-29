@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FileEntry } from '../types/explorer'
-import { filterEntries, parseQuery, sortEntries } from './search'
+import { filterEntries, matchingTagPaths, parseQuery, sortEntries } from './search'
 
 const entry = (name: string, size: number, modified = 100, kind: FileEntry['kind'] = 'file'): FileEntry => ({
   name,
@@ -74,5 +74,24 @@ describe('search queries', () => {
   it('does not use directory metadata as a fallback for unknown sizes', () => {
     const entries = [entry('z-folder', 1, 100, 'directory'), entry('a-folder', 4096, 100, 'directory')]
     expect(sortEntries(entries, 'size', 'asc').map((item) => item.name)).toEqual(['a-folder', 'z-folder'])
+  })
+
+  it('resolves tagged paths from the index instead of a directory scan', () => {
+    const taggedPaths = {
+      '/deep/a/b/c/d/e/f/g/h/report.pdf': ['work', 'urgent'],
+      '/docs/notes.txt': ['work'],
+      '/docs/photo.png': ['personal']
+    }
+    const nameOf = (id: string) => ({ work: 'Trabalho', urgent: 'Urgente', personal: 'Pessoal' })[id]
+
+    expect(matchingTagPaths([['trabalho']], taggedPaths, nameOf)).toEqual(['/deep/a/b/c/d/e/f/g/h/report.pdf', '/docs/notes.txt'])
+    expect(matchingTagPaths([['trabalho'], ['urgente']], taggedPaths, nameOf)).toEqual(['/deep/a/b/c/d/e/f/g/h/report.pdf'])
+    expect(matchingTagPaths([['pessoal', 'urgente']], taggedPaths, nameOf)).toEqual(['/deep/a/b/c/d/e/f/g/h/report.pdf', '/docs/photo.png'])
+    expect(matchingTagPaths([['desconhecida']], taggedPaths, nameOf)).toEqual([])
+    expect(matchingTagPaths([], taggedPaths, nameOf)).toEqual([])
+  })
+
+  it('ignores tags that no longer exist when resolving paths', () => {
+    expect(matchingTagPaths([['trabalho']], { '/a.txt': ['removed'] }, () => undefined)).toEqual([])
   })
 })

@@ -1,6 +1,6 @@
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::SystemTime;
 
 pub const MAX_THUMBNAIL_BYTES: usize = 2 * 1024 * 1024;
@@ -20,6 +20,13 @@ impl ThumbnailCache {
             .fetch_add(1, Ordering::Relaxed)
             .is_multiple_of(PRUNE_INTERVAL)
     }
+}
+
+static PENDING_WRITES: AtomicU64 = AtomicU64::new(0);
+
+fn pending_extension() -> String {
+    let ticket = PENDING_WRITES.fetch_add(1, Ordering::Relaxed);
+    format!("part-{}-{ticket}", std::process::id())
 }
 
 fn file_name_for(key: &str) -> String {
@@ -58,9 +65,13 @@ pub fn write(directory: &Path, key: &str, data: &str) -> Result<(), String> {
     }
     std::fs::create_dir_all(directory).map_err(|error| error.to_string())?;
     let target = entry_path(directory, key);
-    let temporary = target.with_extension("part");
+    let temporary = target.with_extension(pending_extension());
     std::fs::write(&temporary, data).map_err(|error| error.to_string())?;
-    std::fs::rename(&temporary, &target).map_err(|error| error.to_string())
+    let renamed = std::fs::rename(&temporary, &target).map_err(|error| error.to_string());
+    if renamed.is_err() {
+        let _ = std::fs::remove_file(&temporary);
+    }
+    renamed
 }
 
 pub fn prune(directory: &Path, max_files: usize, max_bytes: u64) {
@@ -163,6 +174,24 @@ mod tests {
         prune(root.path(), MAX_CACHE_FILES, one_file);
         assert!(entry_path(root.path(), "key-4").exists());
         assert!(!entry_path(root.path(), "key-3").exists());
+    }
+
+    #[test]
+    fn concurrent_writes_of_one_key_do_not_share_a_pending_file() {
+        let root = TempDir::new().unwrap();
+        let data = "data:image/png;base64,AAAA";
+        std::thread::scope(|scope| {
+            for _ in 0..8 {
+                scope.spawn(|| write(root.path(), "shared", data).unwrap());
+            }
+        });
+        assert_eq!(read(root.path(), "shared").as_deref(), Some(data));
+        let leftovers = std::fs::read_dir(root.path())
+            .unwrap()
+            .filter_map(Result::ok)
+            .filter(|entry| entry.file_name().to_string_lossy().contains("part-"))
+            .count();
+        assert_eq!(leftovers, 0);
     }
 
     #[test]
