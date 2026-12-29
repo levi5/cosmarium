@@ -223,20 +223,6 @@
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
-.tag-color--custom {
-  position: relative;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  color: #fff;
-  background: conic-gradient(#ff776b, #e2b34c, #9bdc58, #3b9eff, #9b7cff, #ff776b);
-}
-.tag-color--custom input[type='color'] {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-}
 .tag-dialog__actions {
   display: flex;
   flex-wrap: wrap;

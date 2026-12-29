@@ -5,6 +5,7 @@
     .file-context-menu,
     .background-context-menu,
     .dropdown,
+    .color-picker__panel,
     .titlebar,
     .sidebar,
     .status-bar,
@@ -19,7 +20,8 @@
   -webkit-backdrop-filter: blur(var(--mat-blur)) saturate(var(--mat-sat));
 }
 
-:root:is([data-material='mica'], [data-material='acrylic']) :is(.dialog-panel, .context-menu, .file-context-menu, .background-context-menu, .dropdown) {
+:root:is([data-material='mica'], [data-material='acrylic'])
+  :is(.dialog-panel, .context-menu, .file-context-menu, .background-context-menu, .dropdown, .color-picker__panel) {
   background-image: linear-gradient(var(--mat-tint), var(--mat-tint)), var(--mat-background);
   background-attachment: fixed;
   border-color: color-mix(in srgb, var(--mat-border) 55%, transparent);
@@ -175,6 +177,7 @@
       .file-context-menu,
       .background-context-menu,
       .dropdown,
+      .color-picker__panel,
       .drive-overview__card,
       .quick-access__grid button,
       .space-column,

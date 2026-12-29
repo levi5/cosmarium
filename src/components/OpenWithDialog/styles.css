@@ -126,8 +126,10 @@
   scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
-  padding: 4px;
+  padding: 6px 4px;
   margin-right: -8px;
+  scroll-snap-type: y proximity;
+  scroll-padding-block: 6px;
 }
 
 .open-with-dialog__apps::-webkit-scrollbar {
@@ -154,25 +156,26 @@
   flex-shrink: 0;
   gap: 11px;
   padding: 10px;
-  border: 1px solid var(--line);
+  scroll-snap-align: start;
+  border: 1px solid transparent;
   border-radius: 8px;
   background: var(--field-bg);
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition:
-    background 0.15s,
-    border-color 0.15s;
+  transition: background 0.15s;
 }
 
 .open-with-dialog__apps button.is-default {
-  border-color: var(--accent-line);
   background: var(--selected);
 }
 
 .open-with-dialog__apps button:hover:not(:disabled) {
-  border-color: var(--line-strong);
   background: var(--hover);
+}
+
+.open-with-dialog button:focus {
+  outline: none;
 }
 
 .open-with-dialog button:focus-visible {
@@ -270,8 +273,8 @@
   margin-top: 8px;
   padding: 4px 8px;
   color: var(--muted);
-  background: transparent;
-  border: 1px solid var(--line);
+  background: var(--focus-bg);
+  border: 1px solid transparent;
   border-radius: 6px;
   font-size: 11px;
   cursor: pointer;

@@ -30,6 +30,59 @@ function mix(first: string, second: string, amount: number): string {
     .join('')}`
 }
 
+export type Hsl = { hue: number; saturation: number; lightness: number }
+
+export function normalizeHex(input: string): string | null {
+  const trimmed = input.trim()
+  const value = trimmed.startsWith('#') ? trimmed : `#${trimmed}`
+  if (/^#[0-9a-f]{3}$/i.test(value)) {
+    const [red, green, blue] = value.slice(1)
+    return `#${red}${red}${green}${green}${blue}${blue}`.toLowerCase()
+  }
+  return HEX_COLOR.test(value) ? value.toLowerCase() : null
+}
+
+export function hexToHsl(hex: string): Hsl {
+  const normalized = normalizeHex(hex) ?? '#000000'
+  const [red, green, blue] = channels(normalized).map((channel) => channel / 255)
+  const max = Math.max(red, green, blue)
+  const min = Math.min(red, green, blue)
+  const span = max - min
+  const lightness = (max + min) / 2
+  if (span === 0) return { hue: 0, saturation: 0, lightness: lightness * 100 }
+  const saturation = span / (1 - Math.abs(2 * lightness - 1))
+  const sector = max === red ? ((green - blue) / span) % 6 : max === green ? (blue - red) / span + 2 : (red - green) / span + 4
+  return { hue: (((sector * 60) % 360) + 360) % 360, saturation: saturation * 100, lightness: lightness * 100 }
+}
+
+export function hslToHex({ hue, saturation, lightness }: Hsl): string {
+  const saturated = Math.min(Math.max(saturation, 0), 100) / 100
+  const light = Math.min(Math.max(lightness, 0), 100) / 100
+  const chroma = (1 - Math.abs(2 * light - 1)) * saturated
+  const sector = (((hue % 360) + 360) % 360) / 60
+  const second = chroma * (1 - Math.abs((sector % 2) - 1))
+  const [red, green, blue] =
+    sector < 1
+      ? [chroma, second, 0]
+      : sector < 2
+        ? [second, chroma, 0]
+        : sector < 3
+          ? [0, chroma, second]
+          : sector < 4
+            ? [0, second, chroma]
+            : sector < 5
+              ? [second, 0, chroma]
+              : [chroma, 0, second]
+  const offset = light - chroma / 2
+  return `#${[red, green, blue]
+    .map((channel) =>
+      Math.round((channel + offset) * 255)
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')}`
+}
+
 export function accentTextColor(color: string): '#20242d' | '#ffffff' | '#000000' {
   if (!HEX_COLOR.test(color)) return '#20242d'
   const darkContrast = contrastRatio(color, '#20242d')

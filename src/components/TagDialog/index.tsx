@@ -5,6 +5,7 @@ import { createTranslator } from '../../lib/i18n'
 import type { Tag } from '../../lib/organizer'
 import { usePreferences } from '../../lib/preferences'
 import { Button } from '../base/Button'
+import { ColorPicker } from '../base/ColorPicker'
 import { Icon, type IconName } from '../base/Icon'
 import './styles.css'
 import { Dialog } from '../base/Dialog'
@@ -220,15 +221,7 @@ export function TagDialog({
                 aria-label={item}
               />
             ))}
-            <label
-              className={`tag-color tag-color--custom ${isCustomColor ? 'selected' : ''}`}
-              style={isCustomColor ? { background: color } : undefined}
-              title={translateText('customColor')}
-              aria-label={translateText('customColor')}
-            >
-              {!isCustomColor && <Icon name="plus" size={12} />}
-              <input type="color" value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : TAG_COLORS[0]} onChange={(event) => setColor(event.target.value)} />
-            </label>
+            <ColorPicker value={isCustomColor ? color : TAG_COLORS[0]} selected={isCustomColor} onChange={setColor} />
           </div>
         </div>
         <fieldset className="tag-dialog__icons">

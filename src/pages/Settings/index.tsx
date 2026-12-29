@@ -1,3 +1,4 @@
+import { ColorPicker } from '../../components/base/ColorPicker'
 import { Icon } from '../../components/base/Icon'
 import { Switch } from '../../components/base/Switch'
 import { ShortcutSettings } from '../../components/ShortcutSettings'
@@ -107,22 +108,15 @@ export function Settings() {
               {accent === option && <Icon name="check" size={13} />}
             </button>
           ))}
-          <label
-            className={`accent-dot accent-dot--custom ${accent === 'custom' ? 'selected' : ''}`}
-            title={translateText('customColor')}
-            aria-label={translateText('customColor')}
-            style={accent === 'custom' ? { background: customAccent } : undefined}
-          >
-            {accent === 'custom' ? <Icon name="check" size={13} /> : <Icon name="plus" size={13} />}
-            <input
-              type="color"
-              value={customAccent}
-              onChange={(event) => {
-                setCustomAccent(event.target.value)
-                setAccent('custom')
-              }}
-            />
-          </label>
+          <ColorPicker
+            className="accent-picker"
+            value={customAccent}
+            selected={accent === 'custom'}
+            onChange={(hex) => {
+              setCustomAccent(hex)
+              setAccent('custom')
+            }}
+          />
         </div>
       </div>
       <div className="settings-card">

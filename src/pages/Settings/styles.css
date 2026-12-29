@@ -81,10 +81,16 @@
   background: #9bdc58;
 }
 
-.accent-dot--custom {
-  position: relative;
-  overflow: hidden;
-  background: conic-gradient(#ff776b, #e2b34c, #9bdc58, #3b9eff, #9b7cff, #ff776b);
+/* the custom accent uses the shared ColorPicker swatch */
+.accent-picker .color-picker__swatch {
+  width: 28px;
+  height: 28px;
+  color: var(--on-accent);
+  transition: transform 0.15s ease;
+}
+
+.accent-picker .color-picker__swatch:hover {
+  transform: scale(1.15);
 }
 
 .material-options {
@@ -267,13 +273,6 @@
   color: var(--text);
   border-color: var(--accent-line);
   box-shadow: 0 0 0 2px var(--accent-soft);
-}
-
-.accent-dot--custom input[type='color'] {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
 }
 
 .accent-dot:hover {
