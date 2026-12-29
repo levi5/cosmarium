@@ -74,7 +74,10 @@ export function PaneMenus(p: Props) {
             quickAccess: t('addQuickAccess'),
             tag: t('addTag'),
             compressTo: t('compressTo'),
+            compress: t('compress'),
             extractHere: t('extractHere'),
+            moreActions: t('moreActions'),
+            backToMenu: t('backToMenu'),
             properties: t('properties'),
             showDetailsPane: t('showDetailsPane')
           }}

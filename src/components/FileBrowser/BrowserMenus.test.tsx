@@ -57,9 +57,14 @@ it('hides creation from the background menu in compact recents, where there is n
   expect(screen.queryByRole('menuitem', { name: 'New file' })).toBeNull()
 })
 
-it.each(['file', 'directory'] as const)('offers details directly in the selected %s menu', (kind) => {
+function openSubmenu(name: string) {
+  fireEvent.click(screen.getByRole('menuitem', { name }))
+}
+
+it.each(['file', 'directory'] as const)('offers details inside more actions of the selected %s menu', (kind) => {
   const browser = controller(kind)
   render(<BrowserMenus browser={browser} />)
+  openSubmenu('More actions')
   const toggle = screen.getByRole('menuitemcheckbox', { name: 'Show details pane' })
   expect(toggle.getAttribute('aria-checked')).toBe('false')
   fireEvent.click(toggle)
@@ -70,6 +75,7 @@ it.each(['file', 'directory'] as const)('offers details directly in the selected
 it('allows hiding an already open details pane from the item menu', () => {
   const browser = controller('file', true)
   render(<BrowserMenus browser={browser} />)
+  openSubmenu('More actions')
   const toggle = screen.getByRole('menuitemcheckbox', { name: 'Show details pane' })
   expect(toggle.getAttribute('aria-checked')).toBe('true')
   fireEvent.click(toggle)
@@ -78,6 +84,7 @@ it('allows hiding an already open details pane from the item menu', () => {
 
 it('does not offer a nonfunctional details toggle in compact recents', () => {
   render(<BrowserMenus browser={controller('file', false, true)} />)
+  openSubmenu('More actions')
   expect(screen.queryByRole('menuitemcheckbox', { name: 'Show details pane' })).toBeNull()
 })
 
@@ -89,6 +96,7 @@ it('compresses the selection from the item menu in every supported format', () =
   ] as const) {
     const browser = controller('file')
     render(<BrowserMenus browser={browser} />)
+    openSubmenu('Compress')
     fireEvent.click(screen.getByRole('menuitem', { name: label }))
     expect(browser.setArchiveRequest).toHaveBeenCalledWith({
       mode: 'compress',
@@ -98,6 +106,15 @@ it('compresses the selection from the item menu in every supported format', () =
     expect(browser.setMenu).toHaveBeenCalledWith(null)
     cleanup()
   }
+})
+
+it('returns from a submenu to the first level actions', () => {
+  render(<BrowserMenus browser={controller('file')} />)
+  openSubmenu('Compress')
+  expect(screen.getByRole('menuitem', { name: 'Compress to .zip' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Back' }))
+  expect(screen.queryByRole('menuitem', { name: 'Compress to .zip' })).toBeNull()
+  expect(screen.getByRole('menuitem', { name: 'Cut' })).toBeTruthy()
 })
 
 it('offers extraction only for archives the backend can open', () => {
