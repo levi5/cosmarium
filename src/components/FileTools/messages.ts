@@ -4,8 +4,9 @@ const messages = {
   'pt-BR': {
     tools: 'Ferramentas',
     terminal: 'Abrir terminal aqui',
-    compress: 'Compactar ZIP',
-    extract: 'Extrair ZIP',
+    compress: 'Compactar',
+    extract: 'Extrair',
+    format: 'Formato',
     batchRename: 'Renomear em lote',
     duplicates: 'Encontrar duplicados',
     split: 'Painel duplo',
@@ -48,13 +49,14 @@ const messages = {
     cancelled: 'Cancelada',
     remaining: 'restantes',
     advice: 'Verifique as permissões, o espaço livre e se os arquivos continuam disponíveis.',
-    searchHelp: 'ext:pdf size:1mb maxsize:10mb after:2026-01-01 before:2026-12-31 content:palavra type:folder depth:8'
+    searchHelp: 'tag:trabalho ext:pdf size:1mb maxsize:10mb after:2026-01-01 before:2026-12-31 content:palavra type:folder depth:8'
   },
   en: {
     tools: 'Tools',
     terminal: 'Open terminal here',
-    compress: 'Create ZIP',
-    extract: 'Extract ZIP',
+    compress: 'Create archive',
+    extract: 'Extract archive',
+    format: 'Format',
     batchRename: 'Batch rename',
     duplicates: 'Find duplicates',
     split: 'Dual pane',
@@ -97,7 +99,7 @@ const messages = {
     cancelled: 'Cancelled',
     remaining: 'remaining',
     advice: 'Check permissions, available space and whether the files are still available.',
-    searchHelp: 'ext:pdf size:1mb maxsize:10mb after:2026-01-01 before:2026-12-31 content:word type:folder depth:8'
+    searchHelp: 'tag:work ext:pdf size:1mb maxsize:10mb after:2026-01-01 before:2026-12-31 content:word type:folder depth:8'
   }
 }
 

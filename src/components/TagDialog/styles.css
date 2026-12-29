@@ -273,3 +273,29 @@
     transform: none;
   }
 }
+.tag-dialog__targets {
+  margin-left: auto;
+  margin-right: 10px;
+  padding: 2px 8px;
+  color: var(--muted);
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: 999px;
+  font-size: 11px;
+}
+.tag-dialog__existing .tag-chip__state {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin-left: 2px;
+  color: var(--tag-color);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tag-color) 28%, transparent);
+  font-size: 10px;
+  line-height: 1;
+}
+.tag-dialog__existing .tag-chip--all .tag-chip__assign,
+.tag-dialog__existing .tag-chip--some .tag-chip__assign {
+  background: color-mix(in srgb, var(--tag-color) 12%, transparent);
+}

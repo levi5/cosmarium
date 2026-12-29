@@ -5,4 +5,5 @@ pub mod recent;
 pub mod search_jobs;
 pub mod search_match;
 pub mod stats;
+pub mod thumbnail_cache;
 pub mod walk;

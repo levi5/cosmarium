@@ -67,6 +67,8 @@ type Organizer = {
   updateTag: (tagId: string, patch: Partial<Omit<Tag, 'id'>>) => void
   assignTag: (path: string, tagId: string) => void
   unassignTag: (path: string, tagId: string) => void
+  assignTagToPaths: (paths: string[], tagId: string) => void
+  unassignTagFromPaths: (paths: string[], tagId: string) => void
   relocateEntry: (from: string, to: string) => void
   removeTag: (tagId: string) => void
   addQuickAccess: (item: QuickAccessItem) => void
@@ -188,6 +190,26 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
       return { ...current, [path]: next }
     })
   }, [])
+  const assignTagToPaths = useCallback<Organizer['assignTagToPaths']>((paths, tagId) => {
+    if (paths.length === 0) return
+    setTaggedPaths((current) => {
+      const next = { ...current }
+      for (const path of paths) next[path] = [...new Set([...(current[path] || []), tagId])]
+      return next
+    })
+  }, [])
+  const unassignTagFromPaths = useCallback<Organizer['unassignTagFromPaths']>((paths, tagId) => {
+    if (paths.length === 0) return
+    setTaggedPaths((current) => {
+      const next = { ...current }
+      for (const path of paths) {
+        const kept = (current[path] || []).filter((id) => id !== tagId)
+        if (kept.length === 0) delete next[path]
+        else next[path] = kept
+      }
+      return next
+    })
+  }, [])
   const relocateEntry = useCallback(
     (from: string, to: string) => {
       movePin(from, to)
@@ -254,6 +276,8 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
       updateTag,
       assignTag,
       unassignTag,
+      assignTagToPaths,
+      unassignTagFromPaths,
       relocateEntry,
       removeTag,
       addQuickAccess,
@@ -276,6 +300,8 @@ export function OrganizerProvider({ children }: { children: React.ReactNode }) {
       updateTag,
       assignTag,
       unassignTag,
+      assignTagToPaths,
+      unassignTagFromPaths,
       relocateEntry,
       removeTag,
       addQuickAccess,

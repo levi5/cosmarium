@@ -1,7 +1,7 @@
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { PreviewPane } from '../../components/PreviewPane'
 import { PropertiesDialog } from '../../components/PropertiesDialog'
-import { TagDialog } from '../../components/TagDialog'
+import { type TagAssignment, TagDialog } from '../../components/TagDialog'
 import { previewType } from '../../lib/format'
 import { createTranslator } from '../../lib/i18n'
 import { useOrganizer } from '../../lib/organizer'
@@ -11,10 +11,16 @@ import type { Inspection } from './useInspection'
 
 export function InspectionDialogs({ inspection: i, language }: { inspection: Inspection; language: Language }) {
   const t = createTranslator(language)
-  const { tags, createTag, updateTag, assignTag, unassignTag, removeTag } = useOrganizer()
+  const { tags, taggedPaths, createTag, updateTag, assignTagToPaths, unassignTagFromPaths, removeTag } = useOrganizer()
   const previewKind = i.preview ? previewType(i.preview) : null
-  const tagTarget = i.tagTarget
+  const tagTargets = i.tagTargets
   const deleteTagId = i.deleteTagId
+  const targetPaths = tagTargets.map((entry) => entry.path)
+  const assignmentOf = (tagId: string): TagAssignment => {
+    const matches = targetPaths.filter((path) => (taggedPaths[path] ?? []).includes(tagId)).length
+    return matches === 0 ? 'none' : matches === targetPaths.length ? 'all' : 'some'
+  }
+  const closeTags = () => i.setTagTargets([])
   return (
     <>
       {i.openWithTarget && <OpenWithDialog entry={i.openWithTarget} language={language} onClose={() => i.setOpenWithTarget(null)} />}
@@ -41,9 +47,11 @@ export function InspectionDialogs({ inspection: i, language }: { inspection: Ins
           onClose={() => i.setPropertiesTarget(null)}
         />
       )}
-      {i.tagTarget && (
+      {tagTargets.length > 0 && (
         <TagDialog
           tags={tags}
+          targetSummary={tagTargets.length > 1 ? t('statusSelectedMany').replace('{count}', String(tagTargets.length)) : tagTargets[0].name}
+          assignmentOf={assignmentOf}
           labels={{
             create: t('createTag'),
             edit: t('editTag'),
@@ -54,20 +62,18 @@ export function InspectionDialogs({ inspection: i, language }: { inspection: Ins
             unassignTag: t('removeTag'),
             deleteTagConfirm: t('deleteTagEverywhere')
           }}
-          onClose={() => i.setTagTarget(null)}
+          onClose={closeTags}
           onAssign={(tagId) => {
-            if (tagTarget) assignTag(tagTarget.path, tagId)
-            i.setTagTarget(null)
+            assignTagToPaths(targetPaths, tagId)
+            if (targetPaths.length === 1) closeTags()
           }}
-          onUnassign={(tagId) => {
-            if (tagTarget) unassignTag(tagTarget.path, tagId)
-          }}
+          onUnassign={(tagId) => unassignTagFromPaths(targetPaths, tagId)}
           onDeleteTag={i.setDeleteTagId}
           onUpdate={(tagId, tag) => updateTag(tagId, tag)}
           onCreate={(tag) => {
             const created = createTag(tag)
-            if (tagTarget) assignTag(tagTarget.path, created.id)
-            i.setTagTarget(null)
+            assignTagToPaths(targetPaths, created.id)
+            if (targetPaths.length === 1) closeTags()
           }}
         />
       )}

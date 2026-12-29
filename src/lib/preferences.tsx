@@ -19,6 +19,7 @@ type Preferences = {
   showHidden: boolean
   showRecent: boolean
   rememberLastLocation: boolean
+  rememberFolderView: boolean
   setTheme: (theme: Theme) => void
   setAccent: (accent: Accent) => void
   setCustomAccent: (color: string) => void
@@ -29,6 +30,7 @@ type Preferences = {
   setShowHidden: (show: boolean) => void
   setShowRecent: (show: boolean) => void
   setRememberLastLocation: (remember: boolean) => void
+  setRememberFolderView: (remember: boolean) => void
 }
 
 type StorageParser<T> = (stored: string | null) => T
@@ -96,6 +98,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [showHidden, setShowHidden] = useStoredState(STORAGE.showHidden, asBoolean(false))
   const [showRecent, setShowRecent] = useStoredState(STORAGE.showRecent, asBoolean(true))
   const [rememberLastLocation, setRememberLastLocation] = useStoredState(STORAGE.rememberLastLocation, asBoolean(true))
+  const [rememberFolderView, setRememberFolderView] = useStoredState(STORAGE.rememberFolderView, asBoolean(true))
 
   useEffect(() => applyTheme(theme), [theme])
   useEffect(() => applyMaterial(material), [material])
@@ -114,6 +117,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         showHidden,
         showRecent,
         rememberLastLocation,
+        rememberFolderView,
         setTheme,
         setAccent,
         setCustomAccent,
@@ -123,7 +127,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         setIconSize,
         setShowHidden,
         setShowRecent,
-        setRememberLastLocation
+        setRememberLastLocation,
+        setRememberFolderView
       }}
     >
       {children}

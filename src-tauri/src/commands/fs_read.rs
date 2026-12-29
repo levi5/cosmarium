@@ -3,11 +3,13 @@ use crate::filesystem::entries::{self, FileEntry, SearchQuery};
 use crate::filesystem::recent::{self, RecentQuery};
 use crate::filesystem::search_jobs::SearchJobs;
 use crate::filesystem::stats::{self, FolderStats, MAX_STATS_ENTRIES};
+use crate::filesystem::thumbnail_cache::{self, ThumbnailCache};
 use crate::platform::locations;
 use crate::platform::media_server::MediaServer;
 use crate::platform::paths::parent_of;
 use crate::platform::volumes::{self, Volume};
 use std::collections::HashMap;
+use std::path::PathBuf;
 use tauri::Manager;
 
 #[tauri::command]
@@ -155,4 +157,42 @@ mod preview_tests {
         .is_err());
         assert!(!scope.is_allowed(&secret));
     }
+}
+
+fn thumbnail_directory<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Result<PathBuf, String> {
+    app.path()
+        .app_cache_dir()
+        .map(|directory| directory.join("thumbnails"))
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn read_thumbnail<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    key: String,
+) -> Result<Option<String>, String> {
+    let directory = thumbnail_directory(&app)?;
+    off_thread(move || Ok(thumbnail_cache::read(&directory, &key))).await
+}
+
+#[tauri::command]
+pub async fn write_thumbnail<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    key: String,
+    data: String,
+) -> Result<(), String> {
+    let directory = thumbnail_directory(&app)?;
+    let prune = app.state::<ThumbnailCache>().should_prune();
+    off_thread(move || {
+        thumbnail_cache::write(&directory, &key, &data)?;
+        if prune {
+            thumbnail_cache::prune(
+                &directory,
+                thumbnail_cache::MAX_CACHE_FILES,
+                thumbnail_cache::MAX_CACHE_BYTES,
+            );
+        }
+        Ok(())
+    })
+    .await
 }

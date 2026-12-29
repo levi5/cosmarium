@@ -7,10 +7,13 @@ import type { FileBrowserController } from './useFileBrowser'
 
 afterEach(cleanup)
 
-function controller(kind: FileEntry['kind'], detailsPane = false, compact = false) {
+function controller(kind: FileEntry['kind'], detailsPane = false, compact = false, name = 'item') {
+  const entry = { path: `/docs/${name}`, name, kind }
   return {
     compact,
-    menu: { entry: { path: '/docs/item', name: 'item', kind }, anchorX: 0, anchorY: 0 },
+    menu: { entry, anchorX: 0, anchorY: 0 },
+    targetsFor: () => [entry],
+    setArchiveRequest: vi.fn(),
     backgroundMenu: null,
     t: createTranslator('en'),
     workspace: { currentPath: '/docs', refresh: vi.fn() },
@@ -76,4 +79,38 @@ it('allows hiding an already open details pane from the item menu', () => {
 it('does not offer a nonfunctional details toggle in compact recents', () => {
   render(<BrowserMenus browser={controller('file', false, true)} />)
   expect(screen.queryByRole('menuitemcheckbox', { name: 'Show details pane' })).toBeNull()
+})
+
+it('compresses the selection from the item menu in every supported format', () => {
+  for (const [label, format] of [
+    ['Compress to .zip', 'zip'],
+    ['Compress to .tar.gz', 'tar.gz'],
+    ['Compress to .tar', 'tar']
+  ] as const) {
+    const browser = controller('file')
+    render(<BrowserMenus browser={browser} />)
+    fireEvent.click(screen.getByRole('menuitem', { name: label }))
+    expect(browser.setArchiveRequest).toHaveBeenCalledWith({
+      mode: 'compress',
+      entries: [{ path: '/docs/item', name: 'item', kind: 'file' }],
+      format
+    })
+    expect(browser.setMenu).toHaveBeenCalledWith(null)
+    cleanup()
+  }
+})
+
+it('offers extraction only for archives the backend can open', () => {
+  const archive = controller('file', false, false, 'bundle.tar.gz')
+  render(<BrowserMenus browser={archive} />)
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Extract here' }))
+  expect(archive.setArchiveRequest).toHaveBeenCalledWith({ mode: 'extract', entries: [{ path: '/docs/bundle.tar.gz', name: 'bundle.tar.gz', kind: 'file' }] })
+  cleanup()
+
+  render(<BrowserMenus browser={controller('file', false, false, 'notes.txt')} />)
+  expect(screen.queryByRole('menuitem', { name: 'Extract here' })).toBeNull()
+  cleanup()
+
+  render(<BrowserMenus browser={controller('directory', false, false, 'bundle.zip')} />)
+  expect(screen.queryByRole('menuitem', { name: 'Extract here' })).toBeNull()
 })

@@ -106,6 +106,7 @@ web/            GitHub Pages site built with React and Vite
 ### 🧭 Browsing
 
 - Browse, sort, search and preview files
+- View mode and sorting remembered per folder, for the last 300 folders, with the latest choice becoming the default for folders that have none. The behaviour can be turned off in **Preferences**, which also clears what was stored.
 - Tabbed browsing
 - Dual-pane browsing with independent navigation and transfers between panes
 - Filesystem watching for live refresh
@@ -117,9 +118,9 @@ web/            GitHub Pages site built with React and Vite
 
 - Pinned quick access and custom shortcuts
 - Spaces that group pinned folders and files into switchable sets, each with a searchable icon from a 67-icon set and one of six colours, reorderable, with `Ctrl+1` to `Ctrl+9` to jump straight to one. Pinned files open in their application, and pins follow the entries they point to when those are renamed or moved.
-- Colored tags on files and folders, each with a colour and either an icon from the shared icon set or one of the legacy symbols. Tag lists are searchable by name, accents included.
+- Colored tags on files and folders, each with a colour and either an icon from the shared icon set or one of the legacy symbols. Tag lists are searchable by name, accents included. Tags can be applied to a whole selection at once, where the dialog shows which tags all, some or none of the selected entries carry, and searched with `tag:`.
 - Sidebar sections that gather items by tag, by hand-dropped paths and by a text, wildcard or regex filter. A section belongs to the space that created it and can be widened to every space. The sections are searchable inline, by section name or item name, and long sections grow fifty items at a time.
-- Saved searches and recursive filters for size, modification date and text content
+- Saved searches and recursive filters for size, modification date, tag and text content
 - Named virtual folders backed by search rules, without moving or duplicating files
 - Locally saved workspaces restoring tabs, active tab, search, sorting, view, hidden-file visibility and primary pane layout, including the secondary folder
 
@@ -130,7 +131,7 @@ web/            GitHub Pages site built with React and Vite
 - Drag and drop to move entries between folders
 - Recycle bin with restore and empty
 - Undo for destructive operations
-- ZIP creation and extraction without silently overwriting existing files
+- ZIP, TAR and TAR.GZ creation and extraction without silently overwriting existing files, from the toolbar tools or straight from the right-click menu, which offers one entry per format and extraction for the archives it can open
 - Batch rename with replacement, prefixes, numbering and a preview
 - Content-based duplicate detection with SHA-256 (read-only)
 - Concurrent transfers with in-session pause/resume, cancellation, speed and remaining time. Each notification offers pause, resume and cancel; closing it only hides the notice and leaves the transfer running, reachable again from the status bar.
@@ -139,7 +140,7 @@ web/            GitHub Pages site built with React and Vite
 ### 🎬 Media and previews
 
 - PDF preview rendered with PDF.js and audio playback
-- Image, first-page PDF and video-frame thumbnails, generated for visible items with two concurrent jobs and a bounded in-memory cache. Video support depends on the native WebView codecs; unsupported files keep their icons. Generated thumbnails are discarded when the app closes.
+- Image, first-page PDF and video-frame thumbnails, generated for visible items with two concurrent jobs and a bounded in-memory cache. Video support depends on the native WebView codecs; unsupported files keep their icons. Rendered thumbnails are also kept in the application cache folder, keyed by path, size and modification time, so reopening a folder reuses them instead of decoding the files again. GIF and SVG files are shown as they are.
 - Media previews and thumbnails are streamed over an authorized loopback HTTP endpoint, so audio and video also work on Linux where WebKitGTK cannot decode Tauri's `asset:` scheme.
 
 ### 🔌 System integration
@@ -156,14 +157,19 @@ Searches include subfolders by default, up to eight levels. Combine a file name 
 report ext:pdf size:1mb maxsize:10mb after:2026-01-01 before:2026-12-31
 content:invoice ext:txt depth:4
 type:folder hidden:true
+tag:work tag:urgent,review
+tag:"in progress" content:"purchase order"
 ```
 
 Dates use UTC day boundaries. Content search scans UTF-8 text files up to 2 MiB. Results are limited to 5,000 entries. Saved searches retain both the query and its root folder.
 
+Tag names ignore case and accents. Comma-separated names in one `tag:` filter match any of them, while repeated `tag:` filters must all match. Values with spaces go in double quotes, as in `tag:"in progress"`. Tags are stored locally, so tag filters narrow the results the search returns.
+
 ## 🛡️ Operation safety
 
 - Media previews start with an empty asset-protocol scope. Only supported, readable regular files requested for preview or thumbnails are authorized, by canonical path, for the current application session. Authorized media is streamed from a token-protected HTTP server bound to `127.0.0.1` with byte-range support.
-- ZIP extraction rejects path traversal and symbolic links, and is limited to 100,000 entries and 20 GiB of extracted content. Existing output folders are never replaced.
+- Archive extraction rejects path traversal, symbolic links and any entry that is not a regular file or folder, and is limited to 100,000 entries and 20 GiB of extracted content. Existing output folders are never replaced. The same limits apply to ZIP, TAR and TAR.GZ.
+- The thumbnail cache only stores image data URLs of up to 2 MiB, and is trimmed back to 4,000 files and 256 MiB, dropping the least recently used entries first.
 - Batch renames validate the full plan first, reject existing targets and attempt rollback on failure. Cyclic renames are not supported.
 - Transfers do not follow symbolic links. Replacement copies are staged before recycling an existing destination. A failed directory copy never triggers deletion of its source tree.
 - Move cleanup verifies copied contents and preserves new source files. Undo sends copied or created items to the recycle bin instead of permanently deleting them.
@@ -179,7 +185,7 @@ pnpm test
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-Tests cover search filters, inline and batch rename previews, modal focus, binary previews, transfer state and notification controls, parallel transfers, ZIP safety, duplicate detection, copy/move undo, cancellation and pause/resume, spaces and their pins, and the refusal to eject anything that is not a removable drive. Native terminal launch, real device ejection and platform-specific integration still require desktop smoke testing.
+Tests cover search filters including tags and quoted values, inline and batch rename previews, modal focus, binary previews, transfer state and notification controls, parallel transfers, ZIP, TAR and TAR.GZ safety, the thumbnail cache and its pruning, per-folder view memory, bulk tagging, duplicate detection, copy/move undo, cancellation and pause/resume, spaces and their pins, and the refusal to eject anything that is not a removable drive. Native terminal launch, real device ejection and platform-specific integration still require desktop smoke testing.
 
 ## 🔄 Continuous integration
 

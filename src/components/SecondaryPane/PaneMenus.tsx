@@ -9,7 +9,9 @@ import { BackgroundContextMenu } from '../BackgroundContextMenu'
 import type { EntryActions } from '../EntryDialogs/useEntryActions'
 import type { Inspection } from '../EntryDialogs/useInspection'
 import { FileContextMenu } from '../FileContextMenu'
+import type { ArchiveRequest } from '../FileBrowser/useFileBrowser'
 import { toolsApi } from '../FileTools/api'
+import { isExtractable } from '../FileTools/formats'
 
 type Anchor = { anchorX: number; anchorY: number }
 type Props = {
@@ -31,6 +33,8 @@ type Props = {
   onCopy: (mode: 'copy' | 'cut', entry: FileEntry) => void
   onDelete: (entry: FileEntry) => void
   onTrash: (entry: FileEntry) => void
+  targetsFor: (entry?: FileEntry) => FileEntry[]
+  onArchive: (request: ArchiveRequest) => void
   onPaste: (dest: string) => void
   canPaste: boolean
   onRefresh: () => void
@@ -52,6 +56,7 @@ export function PaneMenus(p: Props) {
           {...p.menu}
           canPreview={Boolean(previewType(p.menu.entry))}
           canPaste={p.canPaste}
+          canExtract={p.menu.entry.kind === 'file' && isExtractable(p.menu.entry.name)}
           labels={{
             open: t('open'),
             openWith: t('openWith'),
@@ -68,6 +73,8 @@ export function PaneMenus(p: Props) {
             copyPath: t('copyPath'),
             quickAccess: t('addQuickAccess'),
             tag: t('addTag'),
+            compressTo: t('compressTo'),
+            extractHere: t('extractHere'),
             properties: t('properties'),
             showDetailsPane: t('showDetailsPane')
           }}
@@ -91,7 +98,9 @@ export function PaneMenus(p: Props) {
             if (p.menu) void copyText(p.menu.entry.path).catch(p.onError)
           })}
           onQuickAccess={run(() => p.menu && addQuickAccess({ path: p.menu.entry.path, name: p.menu.entry.name, kind: p.menu.entry.kind }))}
-          onTag={run(() => p.menu && p.inspection.setTagTarget(p.menu.entry))}
+          onTag={run(() => p.menu && p.inspection.setTagTargets(p.targetsFor(p.menu.entry)))}
+          onCompress={(format) => run(() => p.menu && p.onArchive({ mode: 'compress', entries: p.targetsFor(p.menu.entry), format }))()}
+          onExtract={run(() => p.menu && p.onArchive({ mode: 'extract', entries: [p.menu.entry] }))}
           onProperties={run(() => p.menu && p.inspection.setPropertiesTarget(p.menu.entry))}
           detailsPane={p.detailsPane}
           onToggleDetailsPane={run(p.onToggleDetailsPane)}

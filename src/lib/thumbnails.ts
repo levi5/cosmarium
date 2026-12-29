@@ -1,7 +1,9 @@
 import { fileExtension, hasExtension, IMAGE_EXTENSIONS, VIDEO_EXTENSIONS } from '../constants/files'
 import { filesystem } from '../services/tauri/filesystem'
 import type { FileEntry } from '../types/explorer'
-import { pdfThumbnail, videoThumbnail } from './thumbnailRenderers'
+import { imageThumbnail, pdfThumbnail, videoThumbnail } from './thumbnailRenderers'
+
+const ANIMATED_OR_VECTOR_EXTENSIONS = ['gif', 'svg']
 
 const CACHE_LIMIT = 200
 const cache = new Map<string, string>()
@@ -66,6 +68,37 @@ export function requestThumbnail(entry: FileEntry, signal: AbortSignal): Promise
   })
 }
 
+function remember(key: string, source: string) {
+  cache.set(key, source)
+  if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value as string)
+}
+
+function keepsItsOwnFormat(name: string) {
+  return hasExtension(name, ANIMATED_OR_VECTOR_EXTENSIONS)
+}
+
+function renderThumbnail(entry: FileEntry, source: string, signal: AbortSignal): Promise<string> {
+  if (hasExtension(entry.name, IMAGE_EXTENSIONS))
+    return keepsItsOwnFormat(entry.name) ? Promise.resolve(source) : imageThumbnail(source, signal).catch(() => source)
+  return fileExtension(entry.name) === 'pdf' ? pdfThumbnail(source, signal) : videoThumbnail(source, signal)
+}
+
+async function readStoredThumbnail(key: string): Promise<string | null> {
+  try {
+    return await filesystem.readThumbnail(key)
+  } catch {
+    return null
+  }
+}
+
+async function storeThumbnail(key: string, data: string): Promise<void> {
+  try {
+    await filesystem.writeThumbnail(key, data)
+  } catch {
+    return
+  }
+}
+
 function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
     const abort = () => {
@@ -101,14 +134,12 @@ function generateThumbnail(entry: FileEntry, key: string, signal: AbortSignal): 
       signal.addEventListener('abort', abort, { once: true })
       const timer = setTimeout(() => controller.abort(new DOMException('Thumbnail timed out', 'TimeoutError')), 15000)
       const generate = async () => {
-        const source = await filesystem.prepareMediaPreview(entry.path)
+        const [stored, source] = await Promise.all([readStoredThumbnail(key), filesystem.prepareMediaPreview(entry.path)])
         controller.signal.throwIfAborted()
-        const result = hasExtension(entry.name, IMAGE_EXTENSIONS)
-          ? source
-          : await (fileExtension(entry.name) === 'pdf' ? pdfThumbnail(source, controller.signal) : videoThumbnail(source, controller.signal))
+        const result = stored ?? (await renderThumbnail(entry, source, controller.signal))
         controller.signal.throwIfAborted()
-        cache.set(key, result)
-        if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value as string)
+        if (!stored && result.startsWith('data:image/')) void storeThumbnail(key, result)
+        remember(key, result)
         return result
       }
       void abortable(generate(), controller.signal)

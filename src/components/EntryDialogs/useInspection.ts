@@ -5,7 +5,7 @@ export function useInspection() {
   const [preview, setPreview] = useState<FileEntry | null>(null)
   const [openWithTarget, setOpenWithTarget] = useState<FileEntry | null>(null)
   const [propertiesTarget, setPropertiesTarget] = useState<FileEntry | null>(null)
-  const [tagTarget, setTagTarget] = useState<FileEntry | null>(null)
+  const [tagTargets, setTagTargets] = useState<FileEntry[]>([])
   const [deleteTagId, setDeleteTagId] = useState<string | null>(null)
   return {
     preview,
@@ -14,11 +14,11 @@ export function useInspection() {
     setPreview,
     propertiesTarget,
     setPropertiesTarget,
-    tagTarget,
-    setTagTarget,
+    tagTargets,
+    setTagTargets,
     deleteTagId,
     setDeleteTagId,
-    hasDialog: Boolean(preview || openWithTarget || propertiesTarget || tagTarget || deleteTagId)
+    hasDialog: Boolean(preview || openWithTarget || propertiesTarget || tagTargets.length || deleteTagId)
   }
 }
 

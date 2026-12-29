@@ -1,10 +1,14 @@
+import { lazy, Suspense } from 'react'
 import { ConflictDialog } from '../ConflictDialog'
 import { NameCorrectionDialog } from '../ConflictDialog/NameCorrectionDialog'
 import { EntryDialogs } from '../EntryDialogs'
 import { InspectionDialogs } from '../EntryDialogs/InspectionDialogs'
 import { Productivity } from '../Productivity'
 import { TransferRehearsal } from '../Productivity/TransferRehearsal'
+import { toolMessages } from '../FileTools/messages'
 import type { FileBrowserController } from './useFileBrowser'
+
+const ArchiveDialog = lazy(() => import('../FileTools/ArchiveDialog').then((module) => ({ default: module.ArchiveDialog })))
 
 export function BrowserDialogs({ browser: b }: { browser: FileBrowserController }) {
   const { t, transfers: x } = b
@@ -38,6 +42,19 @@ export function BrowserDialogs({ browser: b }: { browser: FileBrowserController 
       {x.rehearsalState && (
         <TransferRehearsal plan={x.rehearsalState} language={b.preferences.language} onConfirm={x.confirmRehearsal} onClose={() => x.setRehearsalState(null)} />
       )}
+      {b.archiveRequest && b.archiveRequest.entries.length > 0 && (
+        <Suspense fallback={null}>
+          <ArchiveDialog
+            mode={b.archiveRequest.mode}
+            entries={b.archiveRequest.entries}
+            initialFormat={b.archiveRequest.format}
+            destination={b.workspace.currentPath}
+            labels={toolMessages(b.preferences.language)}
+            onClose={() => b.setArchiveRequest(null)}
+            onComplete={() => void b.workspace.refresh()}
+          />
+        </Suspense>
+      )}
       <EntryDialogs actions={b.actions} language={b.preferences.language} />
       <InspectionDialogs inspection={b.inspection} language={b.preferences.language} />
       {x.conflictState && (
@@ -52,6 +69,7 @@ export function BrowserDialogs({ browser: b }: { browser: FileBrowserController 
             keepBoth: t('keepBoth'),
             applyToAll: t('applyToAll'),
             cancel: t('cancel'),
+            close: t('close'),
             cont: t('cont')
           }}
           onConfirm={(resolutions) => {

@@ -1,5 +1,6 @@
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { STORAGE } from '../../constants/storage'
+import type { ViewMode } from '../../constants/view'
 import { useFileTransfers } from '../../hooks/useFileTransfers'
 import { useFolderSizes } from '../../hooks/useFolderSizes'
 import { useRecentEntries } from '../../hooks/useRecentEntries'
@@ -16,15 +17,18 @@ import { applySelectionRange, selectionRange } from '../../lib/selection'
 import { isActivatableTarget } from '../../lib/shortcuts'
 import { useClipboardStore } from '../../stores/clipboardStore'
 import { useExplorerStore } from '../../stores/explorerStore'
+import { effectiveFolderView, useFolderViewStore } from '../../stores/folderViewStore'
 import type { SavedWorkspace, WorkspaceSnapshot } from '../../stores/productivityStore'
 import { useRecentStore } from '../../stores/recentStore'
 import { useSelectionStore } from '../../stores/selectionStore'
-import type { FileEntry } from '../../types/explorer'
+import type { FileEntry, SortDirection, SortKey } from '../../types/explorer'
+import type { ArchiveFormat } from '../FileTools/formats'
 import { useEntryActions } from '../EntryDialogs/useEntryActions'
 import { useInspection } from '../EntryDialogs/useInspection'
 import { useFileSearch } from '../SavedSearches/useFileSearch'
 
 type Anchor = { anchorX: number; anchorY: number }
+export type ArchiveRequest = { mode: 'compress' | 'extract'; entries: FileEntry[]; format?: ArchiveFormat }
 type MenuState = Anchor & { entry: FileEntry }
 const NO_ROOTS: string[] = []
 const NO_TAGS: Tag[] = []
@@ -42,9 +46,24 @@ export function useFileBrowser(compact: boolean) {
   const recordRecent = useRecentStore((state) => state.record)
   const clipboard = useClipboardStore()
   const t = useMemo(() => createTranslator(language), [language])
-  const [view, setView] = useStoredChoice(STORAGE.fileView, ['list', 'grid', 'details', 'compact'] as const, 'list')
-  const [sortKey, setSortKey] = useStoredChoice(STORAGE.sortKey, ['name', 'modified', 'accessed', 'type', 'size'] as const, 'name')
-  const [sortDirection, setSortDirection] = useStoredChoice(STORAGE.sortDirection, ['asc', 'desc'] as const, 'asc')
+  const [defaultView, setDefaultView] = useStoredChoice(STORAGE.fileView, ['list', 'grid', 'details', 'compact'] as const, 'list')
+  const [defaultSortKey, setDefaultSortKey] = useStoredChoice(STORAGE.sortKey, ['name', 'modified', 'accessed', 'type', 'size'] as const, 'name')
+  const [defaultSortDirection, setDefaultSortDirection] = useStoredChoice(STORAGE.sortDirection, ['asc', 'desc'] as const, 'asc')
+  const rememberFolder = useFolderViewStore((state) => state.remember)
+  const folderView = useFolderViewStore((state) => (preferences.rememberFolderView ? state.folders[currentPath] : undefined))
+  const { view, sortKey, sortDirection } = effectiveFolderView({ view: defaultView, sortKey: defaultSortKey, sortDirection: defaultSortDirection }, folderView)
+  const setView = (next: ViewMode) => {
+    setDefaultView(next)
+    if (preferences.rememberFolderView) rememberFolder(currentPath, { view: next })
+  }
+  const setSortKey = (next: SortKey) => {
+    setDefaultSortKey(next)
+    if (preferences.rememberFolderView) rememberFolder(currentPath, { sortKey: next })
+  }
+  const setSortDirection = (next: SortDirection) => {
+    setDefaultSortDirection(next)
+    if (preferences.rememberFolderView) rememberFolder(currentPath, { sortDirection: next })
+  }
   const [detailsValue, setDetailsValue] = useStoredChoice(STORAGE.detailsPane, ['true', 'false'] as const, 'false')
   const detailsPane = detailsValue === 'true'
   const setDetailsPane = (show: boolean) => setDetailsValue(show ? 'true' : 'false')
@@ -61,6 +80,7 @@ export function useFileBrowser(compact: boolean) {
   const [secondaryPath, setSecondaryPath] = useState('')
   const [paneRevision, setPaneRevision] = useState(0)
   const [productivityOpen, setProductivityOpen] = useState(false)
+  const [archiveRequest, setArchiveRequest] = useState<ArchiveRequest | null>(null)
   const snapshotWorkspace = (): WorkspaceSnapshot => ({
     paths: workspace.tabs.map((tab) => tab.path),
     activeIndex: Math.max(
@@ -78,9 +98,11 @@ export function useFileBrowser(compact: boolean) {
   })
   const restoreWorkspace = ({ snapshot: s }: SavedWorkspace) => {
     useExplorerStore.getState().restoreWorkspace(s.paths, s.activeIndex)
-    setView(s.view)
-    setSortKey(s.sortKey)
-    setSortDirection(s.sortDirection)
+    setDefaultView(s.view)
+    setDefaultSortKey(s.sortKey)
+    setDefaultSortDirection(s.sortDirection)
+    const restoredPath = s.paths[s.activeIndex]
+    if (preferences.rememberFolderView && restoredPath) rememberFolder(restoredPath, { view: s.view, sortKey: s.sortKey, sortDirection: s.sortDirection })
     setQuery(s.query)
     search.refresh()
     setDetailsPane(s.detailsPane)
@@ -126,8 +148,8 @@ export function useFileBrowser(compact: boolean) {
     () =>
       compact
         ? sortByRecency(recents.entries)
-        : sortEntries(filterEntries(search.searchResults ?? entries, search.parsedQuery), sortKey, sortDirection, sizeIndex),
-    [compact, recents.entries, search.searchResults, entries, search.parsedQuery, sortKey, sortDirection, sizeIndex]
+        : sortEntries(filterEntries(search.searchResults ?? entries, search.parsedQuery, tagsOf), sortKey, sortDirection, sizeIndex),
+    [compact, recents.entries, search.searchResults, entries, search.parsedQuery, sortKey, sortDirection, sizeIndex, tagsOf]
   )
   const selectedSet = useMemo(() => new Set(selected), [selected])
   const targetsFor = (entry?: FileEntry): FileEntry[] => {
@@ -201,6 +223,7 @@ export function useFileBrowser(compact: boolean) {
       transfers.rehearsalState ||
       transfers.nameCorrectionState ||
       productivityOpen ||
+      archiveRequest ||
       inspection.hasDialog ||
       menu ||
       backgroundMenu
@@ -282,6 +305,8 @@ export function useFileBrowser(compact: boolean) {
     paneRevision,
     productivityOpen,
     setProductivityOpen,
+    archiveRequest,
+    setArchiveRequest,
     snapshotWorkspace,
     restoreWorkspace,
     folderSizes,

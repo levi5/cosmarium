@@ -1,6 +1,7 @@
 import { useContextMenu } from '../../hooks/useContextMenu'
 import { useMenuPosition } from '../../hooks/useMenuPosition'
 import type { FileEntry } from '../../lib/files'
+import { ARCHIVE_FORMATS, type ArchiveFormat } from '../FileTools/formats'
 import { Icon } from '../base/Icon'
 import './styles.css'
 import { Portal } from '../base/Portal'
@@ -21,6 +22,8 @@ type Labels = {
   copyPath: string
   quickAccess: string
   tag: string
+  compressTo: string
+  extractHere: string
   properties: string
   showDetailsPane?: string
 }
@@ -31,6 +34,7 @@ type Props = {
   anchorY: number
   canPreview: boolean
   canPaste: boolean
+  canExtract: boolean
   labels: Labels
   onOpen: () => void
   onOpenWith: () => void
@@ -47,6 +51,8 @@ type Props = {
   onCopyPath: () => void
   onQuickAccess: () => void
   onTag: () => void
+  onCompress: (format: ArchiveFormat) => void
+  onExtract: () => void
   onProperties: () => void
   detailsPane?: boolean
   onToggleDetailsPane?: () => void
@@ -59,6 +65,7 @@ export function FileContextMenu({
   anchorY,
   canPreview,
   canPaste,
+  canExtract,
   labels,
   onOpen,
   onOpenWith,
@@ -75,6 +82,8 @@ export function FileContextMenu({
   onCopyPath,
   onQuickAccess,
   onTag,
+  onCompress,
+  onExtract,
   onProperties,
   detailsPane = false,
   onToggleDetailsPane,
@@ -194,6 +203,19 @@ export function FileContextMenu({
           <Icon name="tag" size={14} />
           {labels.tag}
         </button>
+        <div className="file-context-menu__divider" />
+        {ARCHIVE_FORMATS.map((format) => (
+          <button type="button" key={format} onClick={run(() => onCompress(format))}>
+            <Icon name="archive" size={14} />
+            {labels.compressTo.replace('{format}', `.${format}`)}
+          </button>
+        ))}
+        {canExtract && (
+          <button type="button" onClick={run(onExtract)}>
+            <Icon name="download" size={14} />
+            {labels.extractHere}
+          </button>
+        )}
         <div className="file-context-menu__divider" />
         {onToggleDetailsPane && labels.showDetailsPane && (
           <button type="button" role="menuitemcheckbox" aria-checked={detailsPane} onClick={run(onToggleDetailsPane)}>

@@ -210,6 +210,88 @@ fn zip_rejects_path_traversal_and_cleans_only_its_output() {
 }
 
 #[test]
+fn tar_and_tar_gz_round_trip_preserves_contents_and_empty_directories() {
+    for name in ["bundle.tar", "bundle.tar.gz", "bundle.tgz"] {
+        let root = TempDir::new().unwrap();
+        std::fs::create_dir_all(root.path().join("input/empty")).unwrap();
+        std::fs::write(root.path().join("input/test.txt"), b"hello").unwrap();
+        let archived =
+            archive::compress(&[path(&root, "input")], root.path().to_str().unwrap(), name)
+                .unwrap();
+        archive::extract(&archived, root.path().to_str().unwrap(), "output").unwrap();
+        assert_eq!(
+            std::fs::read(root.path().join("output/input/test.txt")).unwrap(),
+            b"hello",
+            "{name}"
+        );
+        assert!(root.path().join("output/input/empty").is_dir(), "{name}");
+    }
+}
+
+#[test]
+fn archives_reject_unknown_formats_without_creating_a_file() {
+    let root = TempDir::new().unwrap();
+    std::fs::write(root.path().join("file.txt"), b"data").unwrap();
+    assert!(archive::compress(
+        &[path(&root, "file.txt")],
+        root.path().to_str().unwrap(),
+        "bundle.rar"
+    )
+    .is_err());
+    assert!(!root.path().join("bundle.rar").exists());
+    assert!(archive::extract(
+        &path(&root, "file.txt"),
+        root.path().to_str().unwrap(),
+        "output"
+    )
+    .is_err());
+    assert!(!root.path().join("output").exists());
+}
+
+#[test]
+fn tar_extraction_rejects_path_traversal_and_links() {
+    let root = TempDir::new().unwrap();
+    let escaping = std::fs::File::create(root.path().join("escape.tar")).unwrap();
+    let mut builder = tar::Builder::new(escaping);
+    let mut header = tar::Header::new_gnu();
+    header.set_size(6);
+    header.set_mode(0o644);
+    header.set_entry_type(tar::EntryType::Regular);
+    let escaping_name = b"../escape.txt";
+    header.as_gnu_mut().unwrap().name[..escaping_name.len()].copy_from_slice(escaping_name);
+    header.set_cksum();
+    builder.append(&header, &b"unsafe"[..]).unwrap();
+    builder.finish().unwrap();
+    assert!(archive::extract(
+        &path(&root, "escape.tar"),
+        root.path().to_str().unwrap(),
+        "output"
+    )
+    .is_err());
+    assert!(!root.path().join("escape.txt").exists());
+    assert!(!root.path().join("output").exists());
+
+    let linked = std::fs::File::create(root.path().join("link.tar")).unwrap();
+    let mut builder = tar::Builder::new(linked);
+    let mut header = tar::Header::new_gnu();
+    header.set_size(0);
+    header.set_mode(0o777);
+    header.set_entry_type(tar::EntryType::Symlink);
+    header.set_path("passwd").unwrap();
+    header.set_link_name("/etc/passwd").unwrap();
+    header.set_cksum();
+    builder.append(&header, &b""[..]).unwrap();
+    builder.finish().unwrap();
+    assert!(archive::extract(
+        &path(&root, "link.tar"),
+        root.path().to_str().unwrap(),
+        "linked"
+    )
+    .is_err());
+    assert!(!root.path().join("linked").exists());
+}
+
+#[test]
 fn batch_rename_validates_every_target_before_mutating() {
     let root = TempDir::new().unwrap();
     std::fs::write(root.path().join("a.txt"), b"a").unwrap();

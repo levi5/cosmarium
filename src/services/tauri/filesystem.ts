@@ -67,6 +67,8 @@ export const filesystem = {
   takeStartupPath: () => invoke<PendingStartupPath | null>('take_startup_path'),
   getFolderStats: (path: string) => invoke<FolderStats>('get_folder_stats', { path }),
   getFolderSizes: (paths: string[]) => invoke<Record<string, FolderStats>>('get_folder_sizes', { paths }),
+  readThumbnail: (key: string) => invoke<string | null>('read_thumbnail', { key }),
+  writeThumbnail: (key: string, data: string) => invoke<void>('write_thumbnail', { key, data }),
   watchDirectory: (path: string) => invoke('watch_directory', { path }),
   unwatchDirectory: (path: string) => invoke('unwatch_directory', { path })
 }

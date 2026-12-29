@@ -3,6 +3,7 @@ import { useExplorerStore } from '../../stores/explorerStore'
 import { BackgroundContextMenu } from '../BackgroundContextMenu'
 import { FileContextMenu } from '../FileContextMenu'
 import { toolsApi } from '../FileTools/api'
+import { isExtractable } from '../FileTools/formats'
 import type { FileBrowserController } from './useFileBrowser'
 
 export function BrowserMenus({ browser: b }: { browser: FileBrowserController }) {
@@ -40,6 +41,7 @@ export function BrowserMenus({ browser: b }: { browser: FileBrowserController })
           anchorY={menu.anchorY}
           canPreview={Boolean(previewType(menu.entry))}
           canPaste={clipboard.paths.length > 0}
+          canExtract={menu.entry.kind === 'file' && isExtractable(menu.entry.name)}
           labels={{
             open: t('open'),
             openWith: t('openWith'),
@@ -56,6 +58,8 @@ export function BrowserMenus({ browser: b }: { browser: FileBrowserController })
             copyPath: t('copyPath'),
             quickAccess: t('addQuickAccess'),
             tag: t('addTag'),
+            compressTo: t('compressTo'),
+            extractHere: t('extractHere'),
             properties: t('properties'),
             showDetailsPane: t('showDetailsPane')
           }}
@@ -72,7 +76,9 @@ export function BrowserMenus({ browser: b }: { browser: FileBrowserController })
           onTrash={fileAction(() => b.requestDelete(menu.entry))}
           onDelete={fileAction(() => b.requestDelete(menu.entry, true))}
           onCopyPath={fileAction(() => void copyText(menu.entry.path))}
-          onTag={fileAction(() => inspection.setTagTarget(menu.entry))}
+          onTag={fileAction(() => inspection.setTagTargets(b.targetsFor(menu.entry)))}
+          onCompress={(format) => fileAction(() => b.setArchiveRequest({ mode: 'compress', entries: b.targetsFor(menu.entry), format }))()}
+          onExtract={fileAction(() => b.setArchiveRequest({ mode: 'extract', entries: [menu.entry] }))}
           onQuickAccess={fileAction(() => b.organizer.addQuickAccess({ path: menu.entry.path, name: menu.entry.name, kind: menu.entry.kind }))}
           onProperties={fileAction(() => inspection.setPropertiesTarget(menu.entry))}
           detailsPane={b.detailsPane}

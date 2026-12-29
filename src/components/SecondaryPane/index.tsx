@@ -1,6 +1,6 @@
 import { listen } from '@tauri-apps/api/event'
 import { _try } from 'funcio'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type { ViewMode } from '../../constants/view'
 import { useFolderSizes } from '../../hooks/useFolderSizes'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
@@ -27,7 +27,10 @@ import { inlineRenameState } from '../EntryDialogs/inlineRename'
 import { useEntryActions } from '../EntryDialogs/useEntryActions'
 import { useInspection } from '../EntryDialogs/useInspection'
 import { FileTable } from '../FileBrowser/FileTable'
+import type { ArchiveRequest } from '../FileBrowser/useFileBrowser'
 import { toolMessages } from '../FileTools/messages'
+
+const ArchiveDialog = lazy(() => import('../FileTools/ArchiveDialog').then((module) => ({ default: module.ArchiveDialog })))
 import { PaneMenus } from './PaneMenus'
 import { PaneToolbar } from './PaneToolbar'
 import { useDirectoryPane } from './useDirectoryPane'
@@ -156,7 +159,8 @@ export function SecondaryPane({
     const clipboard = await refreshFileClipboard()
     await transfer(clipboard.paths, dest, clipboard.mode === 'cut')
   }
-  const hasOverlay = actions.hasDialog || inspection.hasDialog || menu || backgroundMenu
+  const [archiveRequest, setArchiveRequest] = useState<ArchiveRequest | null>(null)
+  const hasOverlay = actions.hasDialog || inspection.hasDialog || menu || backgroundMenu || archiveRequest
   const transferActions = [
     { icon: 'copy', direction: 'arrow', label: stacked ? labels.copyDown : labels.copyRight, sources: primarySources, dest: path, cut: false },
     { icon: 'cut', direction: 'arrow', label: stacked ? labels.moveDown : labels.moveRight, sources: primarySources, dest: path, cut: true },
@@ -165,7 +169,7 @@ export function SecondaryPane({
   ] as const
   return (
     <section
-      className="secondary-pane"
+      className="secondary-pane is-drop-surface"
       data-native-drop-path={path}
       aria-label={labels.split}
       onKeyDown={(event) => {
@@ -363,12 +367,27 @@ export function SecondaryPane({
         onOpen={open}
         onCopy={copy}
         onTrash={(entry) => actions.setDeleteTargets(targets(entry))}
+        targetsFor={targets}
+        onArchive={setArchiveRequest}
         onDelete={(entry) => actions.setPermanentDeleteTargets(targets(entry))}
         onPaste={(dest) => void paste(dest)}
         canPaste={clipboard.paths.length > 0 && !busy}
         onRefresh={() => void refresh()}
         onError={(reason) => setFailure(errorMessage(reason))}
       />
+      {archiveRequest && archiveRequest.entries.length > 0 && (
+        <Suspense fallback={null}>
+          <ArchiveDialog
+            mode={archiveRequest.mode}
+            entries={archiveRequest.entries}
+            initialFormat={archiveRequest.format}
+            destination={path}
+            labels={toolMessages(language)}
+            onClose={() => setArchiveRequest(null)}
+            onComplete={() => void refresh()}
+          />
+        </Suspense>
+      )}
       <EntryDialogs actions={actions} language={language} />
       <InspectionDialogs inspection={inspection} language={language} />
     </section>

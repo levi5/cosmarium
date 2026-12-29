@@ -351,3 +351,21 @@
     radial-gradient(60% 60% at 20% 25%, #8f7ce6 0%, transparent 70%), radial-gradient(60% 60% at 85% 30%, #6bb4d8 0%, transparent 70%),
     radial-gradient(60% 60% at 50% 95%, #e08fae 0%, transparent 70%);
 }
+.folder-view-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.settings-link {
+  padding: 5px 10px;
+  color: var(--muted);
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.settings-link:hover {
+  color: var(--text);
+  border-color: var(--accent-line);
+}

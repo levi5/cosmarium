@@ -175,3 +175,41 @@ describe('tag sections', () => {
     expect(pathsForSection(result.current.tagSections[0], result.current.tagIndex)).toEqual(['/kept.txt'])
   })
 })
+
+describe('bulk tagging', () => {
+  beforeEach(() => localStorage.clear())
+  afterEach(cleanup)
+
+  it('tags and untags many paths in a single update', () => {
+    const { result } = renderHook(() => useOrganizer(), { wrapper: OrganizerProvider })
+    let tagId = ''
+    act(() => {
+      tagId = result.current.createTag({ name: 'Work', color: '#ffffff', emoji: '📁' }).id
+    })
+    act(() => result.current.assignTagToPaths(['/a.txt', '/b.txt', '/a.txt'], tagId))
+    expect(result.current.taggedPaths).toEqual({ '/a.txt': [tagId], '/b.txt': [tagId] })
+
+    act(() => result.current.unassignTagFromPaths(['/a.txt', '/b.txt'], tagId))
+    expect(result.current.taggedPaths).toEqual({})
+  })
+
+  it('keeps other tags when one is removed from a selection', () => {
+    const { result } = renderHook(() => useOrganizer(), { wrapper: OrganizerProvider })
+    let first = ''
+    let second = ''
+    act(() => {
+      first = result.current.createTag({ name: 'Work', color: '#ffffff', emoji: '📁' }).id
+      second = result.current.createTag({ name: 'Urgent', color: '#000000', emoji: '✦' }).id
+    })
+    act(() => result.current.assignTagToPaths(['/a.txt', '/b.txt'], first))
+    act(() => result.current.assignTagToPaths(['/a.txt'], second))
+    act(() => result.current.unassignTagFromPaths(['/a.txt', '/b.txt'], first))
+    expect(result.current.taggedPaths).toEqual({ '/a.txt': [second] })
+  })
+
+  it('ignores empty selections', () => {
+    const { result } = renderHook(() => useOrganizer(), { wrapper: OrganizerProvider })
+    act(() => result.current.assignTagToPaths([], 'tag'))
+    expect(result.current.taggedPaths).toEqual({})
+  })
+})

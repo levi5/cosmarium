@@ -33,6 +33,33 @@ describe('search queries', () => {
     expect(filterEntries(entries, parseQuery('size:50 maxsize:500'))).toEqual([])
     expect(filterEntries(entries, parseQuery('size:50 maxsize:500 hidden:true'))).toEqual([entries[2]])
   })
+  it('parses tag filters, folding accents and case', () => {
+    expect(parseQuery('tag:Trabalho tag:urgente,revisão').tagGroups).toEqual([['trabalho'], ['urgente', 'revisao']])
+    expect(parseQuery('tag:').tagGroups).toBeUndefined()
+    expect(parseQuery('tag:').text).toBe('tag:')
+  })
+  it('keeps quoted values together for tags, content and free text', () => {
+    expect(parseQuery('tag:"em progresso" content:"nota fiscal" "meu arquivo"')).toMatchObject({
+      tagGroups: [['em progresso']],
+      content: 'nota fiscal',
+      text: 'meu arquivo'
+    })
+  })
+  it('requires one tag per group and all groups to match', () => {
+    const entries = [entry('a.txt', 1), entry('b.txt', 1), entry('c.txt', 1)]
+    const tags: Record<string, { name: string }[]> = {
+      '/tmp/a.txt': [{ name: 'Trabalho' }, { name: 'Urgente' }],
+      '/tmp/b.txt': [{ name: 'trabalho' }],
+      '/tmp/c.txt': [{ name: 'Pessoal' }]
+    }
+    const tagsOf = (path: string) => tags[path] ?? []
+    expect(filterEntries(entries, parseQuery('tag:trabalho'), tagsOf).map((item) => item.name)).toEqual(['a.txt', 'b.txt'])
+    expect(filterEntries(entries, parseQuery('tag:trabalho tag:urgente'), tagsOf).map((item) => item.name)).toEqual(['a.txt'])
+    expect(filterEntries(entries, parseQuery('tag:pessoal,urgente'), tagsOf).map((item) => item.name)).toEqual(['a.txt', 'c.txt'])
+  })
+  it('matches nothing when tags are requested without a tag source', () => {
+    expect(filterEntries([entry('a.txt', 1)], parseQuery('tag:trabalho'))).toEqual([])
+  })
   it('keeps directories first and sorts names naturally without mutating input', () => {
     const entries = [entry('10.txt', 10), entry('2.txt', 2), entry('folder', 0, 100, 'directory')]
     expect(sortEntries(entries, 'name', 'asc').map((item) => item.name)).toEqual(['folder', '2.txt', '10.txt'])

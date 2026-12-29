@@ -31,8 +31,9 @@ export function useFileSearch(query: string, root: string, showHidden: boolean, 
     setResults(null)
     setError(null)
     const timer = window.setTimeout(() => {
+      const { tagGroups: _tagGroups, ...backendQuery } = parsedQuery
       filesystem
-        .searchEntries({ ...parsedQuery, root, limit: 5000 }, controller.signal)
+        .searchEntries({ ...backendQuery, root, limit: 5000 }, controller.signal)
         .then(
           (results) => {
             if (!cancelled) setResults(results)

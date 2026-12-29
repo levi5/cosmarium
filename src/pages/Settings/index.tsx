@@ -3,6 +3,7 @@ import { Switch } from '../../components/base/Switch'
 import { ShortcutSettings } from '../../components/ShortcutSettings'
 import { createTranslator } from '../../lib/i18n'
 import { type Accent, type IconSize, type Material, type Theme, usePreferences } from '../../lib/preferences'
+import { useFolderViewStore } from '../../stores/folderViewStore'
 import './styles.css'
 
 const accents: Accent[] = ['violet', 'blue', 'coral', 'lime']
@@ -21,6 +22,7 @@ export function Settings() {
     showHidden,
     showRecent,
     rememberLastLocation,
+    rememberFolderView,
     setTheme,
     setAccent,
     setCustomAccent,
@@ -30,8 +32,11 @@ export function Settings() {
     setIconSize,
     setShowHidden,
     setShowRecent,
-    setRememberLastLocation
+    setRememberLastLocation,
+    setRememberFolderView
   } = usePreferences()
+  const savedFolderViews = useFolderViewStore((state) => state.order.length)
+  const forgetAllFolderViews = useFolderViewStore((state) => state.forgetAll)
   const translateText = createTranslator(language)
   return (
     <section className="settings-page">
@@ -171,6 +176,27 @@ export function Settings() {
           <small>{translateText('rememberLastLocationDesc')}</small>
         </div>
         <Switch checked={rememberLastLocation} aria-label={translateText('rememberLastLocation')} onChange={setRememberLastLocation} />
+      </div>
+      <div className="settings-card">
+        <div className="setting-label">
+          <span>{translateText('rememberFolderView')}</span>
+          <small>{translateText('rememberFolderViewDesc')}</small>
+        </div>
+        <div className="folder-view-actions">
+          {savedFolderViews > 0 && (
+            <button type="button" className="settings-link" onClick={forgetAllFolderViews}>
+              {translateText('forgetFolderViews')}
+            </button>
+          )}
+          <Switch
+            checked={rememberFolderView}
+            aria-label={translateText('rememberFolderView')}
+            onChange={(next) => {
+              setRememberFolderView(next)
+              if (!next) forgetAllFolderViews()
+            }}
+          />
+        </div>
       </div>
       <div className="settings-card">
         <div className="setting-label">
