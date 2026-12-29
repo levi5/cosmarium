@@ -160,4 +160,5 @@ export type ParsedQuery = {
   content?: string
   maxDepth: number
   includeHidden: boolean
+  tagGroups?: string[][]
 }

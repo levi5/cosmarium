@@ -1,29 +1,13 @@
 .open-with-backdrop {
-  position: fixed;
-  inset: 0;
   z-index: 35;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: var(--overlay);
-  animation: fade-in 0.15s ease-out;
 }
 
 .open-with-dialog {
-  box-sizing: border-box;
+  --dialog-width: 500px;
   display: flex;
   flex-direction: column;
-  width: min(500px, 100%);
-  max-height: calc(100dvh - 40px);
   min-height: 0;
   overflow: hidden;
-  padding: 24px;
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  box-shadow: 0 24px 80px #00000055;
-  animation: dialog-in 0.18s ease-out;
 }
 
 .open-with-dialog > :not(.open-with-dialog__apps) {
@@ -34,32 +18,13 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 22px;
-}
-
-.open-with-dialog__heading-icon,
-.open-with-dialog__file-icon,
-.open-with-dialog__app-icon {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: 11px;
-  background: var(--card-bg);
-  color: var(--muted);
-}
-
-.open-with-dialog__heading-icon {
-  color: var(--accent-fg);
-  background: var(--accent-soft);
+  margin-bottom: 14px;
 }
 
 .open-with-dialog h2 {
-  margin: 0 0 5px;
-  font-size: 18px;
+  margin: 0 0 4px;
+  font-size: 15px;
   font-weight: 600;
-  letter-spacing: -0.4px;
 }
 
 .open-with-dialog__header p {
@@ -69,34 +34,19 @@
   line-height: 1.5;
 }
 
-.open-with-dialog__close {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
+.open-with-dialog__header .dialog-close {
   margin-left: auto;
-  border: 0;
-  border-radius: 7px;
-  color: var(--muted);
-  background: transparent;
-  cursor: pointer;
-}
-
-.open-with-dialog__close:hover {
-  background: var(--hover);
-  color: var(--text);
 }
 
 .open-with-dialog__file {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px;
-  margin-bottom: 18px;
-  border: 1px solid var(--card-border);
-  border-radius: 12px;
-  background: var(--card-bg);
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field-bg);
 }
 
 .open-with-dialog__file > div {
@@ -127,7 +77,7 @@
   gap: 9px;
   padding: 0 12px;
   border: 1px solid var(--field-border);
-  border-radius: 9px;
+  border-radius: 8px;
   color: var(--muted);
   background: var(--field-bg);
 }
@@ -157,7 +107,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 18px 2px 10px;
+  margin: 14px 2px 8px;
   color: var(--muted);
   font-size: 11px;
   font-weight: 500;
@@ -175,8 +125,26 @@
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
-  padding: 4px 8px 4px 4px;
+  scrollbar-color: var(--line-strong) transparent;
+  padding: 6px 4px;
+  margin-right: -8px;
+  scroll-snap-type: y proximity;
+  scroll-padding-block: 6px;
+}
+
+.open-with-dialog__apps::-webkit-scrollbar {
+  width: 8px;
+}
+
+.open-with-dialog__apps::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+
+.open-with-dialog__apps::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .open-with-dialog__apps button {
@@ -188,25 +156,26 @@
   flex-shrink: 0;
   gap: 11px;
   padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: transparent;
+  scroll-snap-align: start;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--field-bg);
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition:
-    background 0.15s,
-    border-color 0.15s;
+  transition: background 0.15s;
 }
 
 .open-with-dialog__apps button.is-default {
-  border-color: var(--accent-line);
-  background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
+  background: var(--selected);
 }
 
 .open-with-dialog__apps button:hover:not(:disabled) {
-  border-color: var(--accent-line);
-  background: var(--accent-soft);
+  background: var(--hover);
+}
+
+.open-with-dialog button:focus {
+  outline: none;
 }
 
 .open-with-dialog button:focus-visible {
@@ -220,9 +189,14 @@
 }
 
 .open-with-dialog__app-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  background: var(--press);
+  border-radius: 7px;
+}
+
+.open-with-dialog .dialog-toggle {
+  margin-top: 14px;
 }
 
 .is-default .open-with-dialog__app-icon {
@@ -272,11 +246,11 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 12px;
+  padding: 10px 12px;
   margin-bottom: 10px;
   border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--card-bg);
+  border-radius: 8px;
+  background: var(--field-bg);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -290,39 +264,17 @@
   background: var(--hover);
 }
 
-.open-with-dialog__always {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 14px;
-}
-
-.open-with-dialog__always-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--text);
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.open-with-dialog__always-toggle input {
-  width: 15px;
-  height: 15px;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
 .open-with-dialog__unpin {
   display: flex;
   align-items: center;
   gap: 5px;
+  align-self: flex-start;
   flex-shrink: 0;
+  margin-top: 8px;
   padding: 4px 8px;
   color: var(--muted);
   background: transparent;
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: 6px;
   font-size: 11px;
   cursor: pointer;
@@ -338,8 +290,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 22px;
-  padding-top: 16px;
+  margin-top: 16px;
+  padding-top: 14px;
   border-top: 1px solid var(--line);
 }
 
@@ -358,11 +310,11 @@
 
 @media (max-width: 420px) {
   .open-with-dialog {
-    padding: 18px;
-    border-radius: 14px;
+    --dialog-padding: 14px;
+    --dialog-radius: 11px;
   }
 
-  .open-with-dialog__heading-icon,
+  .open-with-dialog .dialog-icon--accent,
   .open-with-dialog__app-arrow {
     display: none;
   }
@@ -374,12 +326,8 @@
 
 @media (max-height: 600px) {
   .open-with-backdrop {
-    padding: 10px;
-  }
-
-  .open-with-dialog {
-    max-height: calc(100dvh - 20px);
-    padding: 14px 18px;
+    --dialog-gutter: 10px;
+    --dialog-padding: 14px;
   }
 
   .open-with-dialog__header {
@@ -408,11 +356,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .open-with-backdrop,
-  .open-with-dialog {
-    animation: none;
-  }
-
   .open-with-dialog__apps button {
     transition: none;
   }

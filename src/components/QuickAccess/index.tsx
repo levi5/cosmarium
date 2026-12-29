@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Icon } from '../base/Icon'
 import { FileIcon } from '../FileIcon'
 import '../FileIcon/styles.css'
+import { useMissingPaths } from '../../hooks/useMissingPaths'
 import { useOpenPin } from '../../hooks/useOpenPin'
 import { useFileWorkspace } from '../../lib/files'
 import { createTranslator } from '../../lib/i18n'
@@ -30,11 +31,13 @@ export function QuickAccess() {
   useEffect(() => {
     writeStorage(STORAGE.quickAccessExpanded, String(expanded))
   }, [expanded])
+  const missingPins = useMissingPaths(quickAccess.map((pin) => pin.path))
   if (!systemLocations) return null
   const defaultItems: SpacePin[] = locations
     .map(([location, label]) => ({ path: systemLocations[location], name: translateText(label), kind: 'directory' as const }))
     .filter((item) => !hiddenQuickAccess.includes(item.path))
   const items = _Array.uniqBy<SpacePin, string>((pin) => pin.path, [...defaultItems, ...quickAccess])
+  const missing = missingPins
   return (
     <section className="quick-access">
       <button type="button" className="quick-access__heading" onClick={() => setExpanded((current) => !current)} aria-expanded={expanded}>
@@ -44,8 +47,13 @@ export function QuickAccess() {
       {expanded && (
         <div className="quick-access__grid">
           {items.map((item) => (
-            <div className="quick-access__item" key={item.path}>
-              <button type="button" className="quick-access__open" title={item.path} onClick={() => void openPin(item)}>
+            <div className={`quick-access__item${missing.has(item.path) ? ' is-missing' : ''}`} key={item.path}>
+              <button
+                type="button"
+                className="quick-access__open"
+                title={missing.has(item.path) ? translateText('pinMissing').replace('{name}', item.name) : item.path}
+                onClick={() => void openPin(item)}
+              >
                 <span className="quick-access__icon">
                   <FileIcon entry={{ name: item.name, kind: item.kind ?? 'directory' }} size={iconSize} />
                 </span>

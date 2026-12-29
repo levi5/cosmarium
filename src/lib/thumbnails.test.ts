@@ -8,7 +8,13 @@ const pdf = vi.hoisted(() => ({
   getDocument: vi.fn()
 }))
 vi.mock('@tauri-apps/api/core', () => ({ convertFileSrc: (path: string) => `asset://${path}` }))
-vi.mock('../services/tauri/filesystem', () => ({ filesystem: { prepareMediaPreview: vi.fn(async (path: string) => path) } }))
+vi.mock('../services/tauri/filesystem', () => ({
+  filesystem: {
+    prepareMediaPreview: vi.fn(async (path: string) => path),
+    readThumbnail: vi.fn(async () => null),
+    writeThumbnail: vi.fn(async () => undefined)
+  }
+}))
 vi.mock('pdfjs-dist', () => ({ getDocument: pdf.getDocument, GlobalWorkerOptions: {} }))
 
 afterEach(() => {
@@ -176,4 +182,32 @@ it('caches image authorization and rejects cancelled requests even on cache hits
   controller.abort()
   await expect(requestThumbnail(image, controller.signal)).rejects.toBeTruthy()
   expect(prepare.mock.calls.length - before).toBe(1)
+})
+
+it('reuses a thumbnail stored on disk instead of rendering the file again', async () => {
+  vi.mocked(filesystem.readThumbnail).mockResolvedValueOnce('data:image/jpeg;base64,stored')
+  const before = vi.mocked(pdf.getDocument).mock.calls.length
+  expect(await requestThumbnail(entry('stored.pdf', 7), new AbortController().signal)).toBe('data:image/jpeg;base64,stored')
+  expect(vi.mocked(pdf.getDocument).mock.calls.length).toBe(before)
+  expect(filesystem.writeThumbnail).not.toHaveBeenCalled()
+})
+
+it('stores rendered thumbnails on disk, but never a plain media URL', async () => {
+  const getPage = vi
+    .fn()
+    .mockResolvedValue({ getViewport: ({ scale }: { scale: number }) => ({ width: 600 * scale, height: 800 * scale }), render: pdf.render })
+  pdf.getDocument.mockReturnValue({ promise: Promise.resolve({ getPage }), destroy: pdf.destroy })
+  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/jpeg;base64,fresh')
+  await requestThumbnail(entry('fresh.pdf', 9), new AbortController().signal)
+  expect(filesystem.writeThumbnail).toHaveBeenCalledWith(expect.stringContaining('/fresh.pdf'), 'data:image/jpeg;base64,fresh')
+
+  vi.mocked(filesystem.writeThumbnail).mockClear()
+  expect(await requestThumbnail(entry('plain.png', 9), new AbortController().signal)).toBe('/plain.png')
+  expect(filesystem.writeThumbnail).not.toHaveBeenCalled()
+})
+
+it('keeps working when the disk cache is unavailable', async () => {
+  vi.mocked(filesystem.readThumbnail).mockRejectedValueOnce(new Error('no cache dir'))
+  vi.mocked(filesystem.writeThumbnail).mockRejectedValueOnce(new Error('read-only'))
+  expect(await requestThumbnail(entry('resilient.png', 11), new AbortController().signal)).toBe('/resilient.png')
 })

@@ -1,6 +1,8 @@
 import type { FileEntry, ParsedQuery, SortDirection, SortKey } from '../types/explorer'
+import { foldText } from './format'
 
 type EntryPredicate = (entry: FileEntry) => boolean
+export type TagLookup = (path: string) => readonly { name: string }[]
 type EntryKind = ParsedQuery['kind']
 type SpecificKind = Exclude<EntryKind, 'all'>
 
@@ -52,7 +54,17 @@ function parseHiddenFlag(value: string): boolean {
   return normalized !== 'false' && normalized !== '0'
 }
 
+function parseTagNames(value: string): string[] {
+  return [...new Set(value.split(',').map((name) => foldText(name.trim())))].filter(Boolean)
+}
+
 function applyFilterToken(result: ParsedQuery, key: string, value: string): boolean {
+  if (key === 'tag' || key === 'tags') {
+    const names = parseTagNames(value)
+    if (names.length === 0) return false
+    result.tagGroups = [...(result.tagGroups ?? []), names]
+    return true
+  }
   if (key === 'content') {
     result.content = value
     return Boolean(value)
@@ -102,17 +114,21 @@ function applyFilterToken(result: ParsedQuery, key: string, value: string): bool
   return false
 }
 
+function unquote(value: string): string {
+  return value.length > 1 && value.startsWith('"') && value.endsWith('"') ? value.slice(1, -1) : value
+}
+
 export function parseQuery(input: string, showHidden = false): ParsedQuery {
   const result = emptyQuery(showHidden)
   const free: string[] = []
 
-  for (const token of input.split(/\s+/)) {
+  for (const token of input.match(/(?:[^\s"]|"[^"]*")+/g) ?? []) {
     const separator = token.indexOf(':')
-    const isFilter = separator > 0
+    const isFilter = separator > 0 && !token.startsWith('"')
     const key = isFilter ? token.slice(0, separator).toLowerCase() : ''
-    const value = isFilter ? token.slice(separator + 1) : ''
+    const value = isFilter ? unquote(token.slice(separator + 1)) : ''
     if (isFilter && applyFilterToken(result, key, value)) continue
-    free.push(token)
+    free.push(unquote(token))
   }
 
   result.text = free.join(' ').trim()
@@ -124,10 +140,18 @@ function lowercaseExtension(name: string): string {
   return index > 0 ? name.slice(index + 1).toLowerCase() : ''
 }
 
-function buildPredicates(query: ParsedQuery): EntryPredicate[] {
+function tagPredicate(groups: string[][], tagsOf: TagLookup): EntryPredicate {
+  return (entry) => {
+    const names = tagsOf(entry.path).map((tag) => foldText(tag.name))
+    return groups.every((group) => group.some((wanted) => names.includes(wanted)))
+  }
+}
+
+function buildPredicates(query: ParsedQuery, tagsOf?: TagLookup): EntryPredicate[] {
   const needle = query.text.toLowerCase()
   const predicates: EntryPredicate[] = []
 
+  if (query.tagGroups?.length) predicates.push(tagsOf ? tagPredicate(query.tagGroups, tagsOf) : () => false)
   if (!query.includeHidden) predicates.push((entry) => !entry.hidden)
   if (query.kind !== 'all') predicates.push(KIND_MATCHERS[query.kind])
   if (query.extensions.length > 0) {
@@ -144,8 +168,18 @@ function buildPredicates(query: ParsedQuery): EntryPredicate[] {
   return predicates
 }
 
-export function filterEntries(entries: FileEntry[], query: ParsedQuery): FileEntry[] {
-  const predicates = buildPredicates(query)
+export function matchingTagPaths(groups: string[][], taggedPaths: Record<string, string[]>, nameOf: (tagId: string) => string | undefined): string[] {
+  if (groups.length === 0) return []
+  const matches: string[] = []
+  for (const [path, ids] of Object.entries(taggedPaths)) {
+    const names = ids.map((id) => foldText(nameOf(id) ?? ''))
+    if (groups.every((group) => group.some((wanted) => names.includes(wanted)))) matches.push(path)
+  }
+  return matches.sort((left, right) => left.localeCompare(right))
+}
+
+export function filterEntries(entries: FileEntry[], query: ParsedQuery, tagsOf?: TagLookup): FileEntry[] {
+  const predicates = buildPredicates(query, tagsOf)
   return entries.filter((entry) => predicates.every((matches) => matches(entry)))
 }
 
@@ -179,10 +213,16 @@ function directoryRank(entry: FileEntry): number {
   return entry.kind === KIND_DIRECTORY ? 0 : 1
 }
 
-export function sortEntries(entries: FileEntry[], key: SortKey, direction: SortDirection, folderSizes: Readonly<Record<string, number>> = {}): FileEntry[] {
+export function sortEntries(
+  entries: FileEntry[],
+  key: SortKey,
+  direction: SortDirection,
+  folderSizes: Readonly<Record<string, number>> = {},
+  foldersFirst = true
+): FileEntry[] {
   const sign = direction === 'asc' ? 1 : -1
   return [...entries].sort((left, right) => {
-    const folderOrder = directoryRank(left) - directoryRank(right)
+    const folderOrder = foldersFirst ? directoryRank(left) - directoryRank(right) : 0
     return folderOrder !== 0 ? folderOrder : compareEntries(left, right, key, folderSizes) * sign
   })
 }

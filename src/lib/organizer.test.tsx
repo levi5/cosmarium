@@ -2,7 +2,7 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { STORAGE } from '../constants/storage'
 import { initialSpaces, useSpaceStore } from '../stores/spaceStore'
-import { buildTagIndex, manualPathsForSection, OrganizerProvider, pathsForSection, useOrganizer } from './organizer'
+import { buildTagIndex, manualPathsForSection, MAX_METADATA_BATCHES, OrganizerProvider, pathsForSection, useOrganizer } from './organizer'
 
 describe('quick access pins', () => {
   beforeEach(() => {
@@ -173,5 +173,129 @@ describe('tag sections', () => {
     expect(result.current.tagSections[0].paths).toEqual([])
     act(() => result.current.addToSection('legacy', ['/kept.txt']))
     expect(pathsForSection(result.current.tagSections[0], result.current.tagIndex)).toEqual(['/kept.txt'])
+  })
+})
+
+describe('bulk tagging', () => {
+  beforeEach(() => localStorage.clear())
+  afterEach(cleanup)
+
+  it('tags and untags many paths in a single update', () => {
+    const { result } = renderHook(() => useOrganizer(), { wrapper: OrganizerProvider })
+    let tagId = ''
+    act(() => {
+      tagId = result.current.createTag({ name: 'Work', color: '#ffffff', emoji: '📁' }).id
+    })
+    act(() => result.current.assignTagToPaths(['/a.txt', '/b.txt', '/a.txt'], tagId))
+    expect(result.current.taggedPaths).toEqual({ '/a.txt': [tagId], '/b.txt': [tagId] })
+
+    act(() => result.current.unassignTagFromPaths(['/a.txt', '/b.txt'], tagId))
+    expect(result.current.taggedPaths).toEqual({})
+  })
+
+  it('keeps other tags when one is removed from a selection', () => {
+    const { result } = renderHook(() => useOrganizer(), { wrapper: OrganizerProvider })
+    let first = ''
+    let second = ''
+    act(() => {
+      first = result.current.createTag({ name: 'Work', color: '#ffffff', emoji: '📁' }).id
+      second = result.current.createTag({ name: 'Urgent', color: '#000000', emoji: '✦' }).id
+    })
+    act(() => result.current.assignTagToPaths(['/a.txt', '/b.txt'], first))
+    act(() => result.current.assignTagToPaths(['/a.txt'], second))
+    act(() => result.current.unassignTagFromPaths(['/a.txt', '/b.txt'], first))
+    expect(result.current.taggedPaths).toEqual({ '/a.txt': [second] })
+  })
+
+  it('ignores empty selections', () => {
+    const { result } = renderHook(() => useOrganizer(), { wrapper: OrganizerProvider })
+    act(() => result.current.assignTagToPaths([], 'tag'))
+    expect(result.current.taggedPaths).toEqual({})
+  })
+})
+
+describe('metadata lifecycle', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useSpaceStore.setState(initialSpaces())
+  })
+  afterEach(cleanup)
+
+  function withTaggedTree() {
+    const { result } = renderHook(() => useOrganizer(), { wrapper: OrganizerProvider })
+    let tagId = ''
+    act(() => {
+      tagId = result.current.createTag({ name: 'Work', color: '#ffffff', emoji: '📁' }).id
+    })
+    act(() => {
+      result.current.assignTagToPaths(['/docs', '/docs/report.pdf', '/keep.txt'], tagId)
+      result.current.addQuickAccess({ path: '/docs/report.pdf', name: 'report.pdf', kind: 'file' })
+      result.current.saveTagSection({ name: 'Manual', tagIds: [], paths: ['/docs/report.pdf', '/keep.txt'] })
+    })
+    return { result, tagId }
+  }
+
+  it('archives tags, pins and section items of a deleted folder, including its contents', () => {
+    const { result, tagId } = withTaggedTree()
+    act(() => result.current.archiveEntries(['/docs']))
+
+    expect(result.current.taggedPaths).toEqual({ '/keep.txt': [tagId] })
+    expect(result.current.quickAccess).toEqual([])
+    expect(result.current.tagSections[0].paths).toEqual(['/keep.txt'])
+  })
+
+  it('brings the metadata back when the entry is restored from the trash', () => {
+    const { result, tagId } = withTaggedTree()
+    act(() => result.current.archiveEntries(['/docs']))
+    act(() => result.current.restoreArchivedEntries(['/docs']))
+
+    expect(result.current.taggedPaths).toEqual({ '/docs': [tagId], '/docs/report.pdf': [tagId], '/keep.txt': [tagId] })
+    expect(result.current.quickAccess).toEqual([{ path: '/docs/report.pdf', name: 'report.pdf', kind: 'file' }])
+    expect(result.current.tagSections[0].paths).toEqual(['/keep.txt', '/docs/report.pdf'])
+  })
+
+  it('undoes the last deletion without touching older ones', () => {
+    const { result, tagId } = withTaggedTree()
+    act(() => result.current.archiveEntries(['/keep.txt']))
+    act(() => result.current.archiveEntries(['/docs']))
+    act(() => result.current.restoreLastArchive())
+
+    expect(result.current.taggedPaths).toEqual({ '/docs': [tagId], '/docs/report.pdf': [tagId] })
+
+    act(() => result.current.restoreLastArchive())
+    expect(result.current.taggedPaths['/keep.txt']).toEqual([tagId])
+  })
+
+  it('does not resurrect metadata for a new file created at a deleted path', () => {
+    const { result } = withTaggedTree()
+    act(() => result.current.archiveEntries(['/docs/report.pdf']))
+    act(() => result.current.restoreArchivedEntries(['/unrelated.txt']))
+    expect(result.current.taggedPaths['/docs/report.pdf']).toBeUndefined()
+  })
+
+  it('moves tags, pins and section items of a renamed folder along with its contents', () => {
+    const { result, tagId } = withTaggedTree()
+    act(() => result.current.relocateEntry('/docs', '/archive'))
+
+    expect(result.current.taggedPaths).toEqual({ '/archive': [tagId], '/archive/report.pdf': [tagId], '/keep.txt': [tagId] })
+    expect(result.current.quickAccess).toEqual([{ path: '/archive/report.pdf', name: 'report.pdf', kind: 'file' }])
+    expect(result.current.tagSections[0].paths).toEqual(['/archive/report.pdf', '/keep.txt'])
+  })
+
+  it('keeps the archive bounded', () => {
+    const { result } = renderHook(() => useOrganizer(), { wrapper: OrganizerProvider })
+    let tagId = ''
+    act(() => {
+      tagId = result.current.createTag({ name: 'Work', color: '#ffffff', emoji: '📁' }).id
+    })
+    for (let index = 0; index <= MAX_METADATA_BATCHES; index++) {
+      act(() => result.current.assignTag(`/file-${index}.txt`, tagId))
+      act(() => result.current.archiveEntries([`/file-${index}.txt`]))
+    }
+    act(() => result.current.restoreArchivedEntries(['/file-0.txt']))
+    expect(result.current.taggedPaths['/file-0.txt']).toBeUndefined()
+
+    act(() => result.current.restoreArchivedEntries([`/file-${MAX_METADATA_BATCHES}.txt`]))
+    expect(result.current.taggedPaths[`/file-${MAX_METADATA_BATCHES}.txt`]).toEqual([tagId])
   })
 })

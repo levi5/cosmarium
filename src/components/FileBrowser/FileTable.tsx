@@ -171,7 +171,7 @@ export function FileTable({
     <div
       ref={scrollRef}
       data-native-drop-path={currentPath}
-      className={`file-table file-table--${view} ${showSize ? '' : 'file-table--no-size'} ${useWindowing ? 'file-table--windowed' : ''}`}
+      className={`file-table is-drop-surface file-table--${view} ${showSize ? '' : 'file-table--no-size'} ${useWindowing ? 'file-table--windowed' : ''}`}
       style={
         isGrid
           ? ({ '--grid-icon-size': `${ICON_PX[iconSize]}px`, gridTemplateRows } as React.CSSProperties)

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { accentForegroundColor, accentTextColor, contrastRatio } from './colors'
+import { accentForegroundColor, accentTextColor, contrastRatio, hexToHsl, hslToHex, normalizeHex } from './colors'
 
 it.each(['#9b7cff', '#3b9eff', '#ff776b', '#9bdc58', '#ffffff', '#FFFF00'])('uses dark text for the light accent %s', (color) => {
   expect(accentTextColor(color)).toBe('#20242d')
@@ -50,4 +50,24 @@ it('keeps an already legible accent unchanged', () => {
 it('provides valid theme-aware fallback foregrounds', () => {
   expect(accentForegroundColor('invalid', 'dark')).toBe('#ffffff')
   expect(accentForegroundColor('invalid', 'light')).toBe('#20242d')
+})
+
+it.each(['#9b7cff', '#3b9eff', '#ff776b', '#9bdc58', '#000000', '#ffffff', '#777777', '#112233'])('round-trips %s through HSL', (color) => {
+  expect(hslToHex(hexToHsl(color))).toBe(color.toLowerCase())
+})
+
+it('expands short hex and rejects anything else', () => {
+  expect(normalizeHex('#abc')).toBe('#aabbcc')
+  expect(normalizeHex('112233')).toBe('#112233')
+  expect(normalizeHex(' #11AA33 ')).toBe('#11aa33')
+  expect(normalizeHex('#gg0011')).toBeNull()
+  expect(normalizeHex('')).toBeNull()
+})
+
+it('reads the hue, saturation and lightness of a colour', () => {
+  expect(hexToHsl('#ff0000').hue).toBeCloseTo(0)
+  expect(hexToHsl('#ff0000').saturation).toBeCloseTo(100)
+  expect(hexToHsl('#00ff00').hue).toBeCloseTo(120)
+  expect(hexToHsl('#808080').saturation).toBe(0)
+  expect(hexToHsl('#000000').lightness).toBe(0)
 })

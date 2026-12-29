@@ -41,7 +41,7 @@ export function PreviewPane({ entry, type, language, title, labels, onClose }: P
 
   return (
     <Dialog backdropClass="preview-backdrop" dismissLabel={`${title}: ${entry.name}`} onClose={onClose}>
-      <section className="preview-pane">
+      <section className="dialog-panel preview-pane">
         <div className="preview-pane__top">
           <div className="preview-pane__heading">
             <p>{title}</p>

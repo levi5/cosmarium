@@ -14,6 +14,7 @@ import './global/material.css'
 import './global/material-light.css'
 import './global/notifications.css'
 import './global/material-surfaces.css'
+import './global/drop-target.css'
 
 const container = document.getElementById('root')
 

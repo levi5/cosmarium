@@ -14,6 +14,10 @@ export type ShortcutId =
   | 'cut'
   | 'paste'
   | 'selectAll'
+  | 'invertSelection'
+  | 'clearSelection'
+  | 'tag'
+  | 'compress'
   | 'delete'
   | 'deletePermanently'
   | 'rename'
@@ -66,6 +70,8 @@ export const SHORTCUTS: ShortcutDef[] = [
   { id: 'focusPath', group: 'navigation', label: 'goToPath', defaultCombo: 'ctrl+l', allowInInput: true },
 
   { id: 'selectAll', group: 'files', label: 'selectAll', defaultCombo: 'ctrl+a' },
+  { id: 'invertSelection', group: 'files', label: 'invertSelection', defaultCombo: 'ctrl+i' },
+  { id: 'clearSelection', group: 'files', label: 'clearSelection', defaultCombo: 'ctrl+shift+a' },
   { id: 'copy', group: 'files', label: 'copy', defaultCombo: 'ctrl+c' },
   { id: 'cut', group: 'files', label: 'cut', defaultCombo: 'ctrl+x' },
   { id: 'paste', group: 'files', label: 'paste', defaultCombo: 'ctrl+v' },
@@ -77,6 +83,8 @@ export const SHORTCUTS: ShortcutDef[] = [
   { id: 'properties', group: 'files', label: 'properties', defaultCombo: 'alt+enter', needsTarget: true },
   { id: 'newFolder', group: 'files', label: 'newFolder', defaultCombo: 'ctrl+shift+n' },
   { id: 'newFile', group: 'files', label: 'newFile', defaultCombo: 'ctrl+alt+n' },
+  { id: 'tag', group: 'files', label: 'tagSelected', defaultCombo: 'ctrl+shift+g', needsTarget: true },
+  { id: 'compress', group: 'files', label: 'compressSelected', defaultCombo: 'ctrl+alt+c', needsTarget: true },
   { id: 'toggleHidden', group: 'files', label: 'showHidden', defaultCombo: 'ctrl+h' },
   { id: 'toggleDetailsPane', group: 'files', label: 'showDetailsPane', defaultCombo: 'ctrl+e' },
   { id: 'cycleView', group: 'files', label: 'cycleView', defaultCombo: 'ctrl+g' },

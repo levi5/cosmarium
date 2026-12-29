@@ -12,7 +12,9 @@ const dnd = vi.hoisted(() => ({ payload: { paths: ['/home/user/projects'], copy:
 vi.mock('../../lib/files', () => ({ useFileWorkspace: () => workspace }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../../lib/dnd', () => ({ getDragPayload: () => dnd.payload, isInternalDrag: () => true }))
-vi.mock('../../services/tauri/filesystem', () => ({ filesystem: { listDirectory: vi.fn(), openWithDefault: vi.fn() } }))
+vi.mock('../../services/tauri/filesystem', () => ({
+  filesystem: { listDirectory: vi.fn(), openWithDefault: vi.fn(), missingPaths: vi.fn(async () => []) }
+}))
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -51,7 +53,7 @@ it('pins a dropped file as a file so it opens with its application', async () =>
   await waitFor(() => expect(useSpaceStore.getState().spaces[0].pins).toEqual([{ path: '/home/user/report.pdf', name: 'report.pdf', kind: 'file' }]))
 
   fireEvent.click(screen.getByRole('button', { name: /report.pdf/ }))
-  expect(filesystem.openWithDefault).toHaveBeenCalledWith('/home/user/report.pdf')
+  await waitFor(() => expect(filesystem.openWithDefault).toHaveBeenCalledWith('/home/user/report.pdf'))
   expect(workspace.navigateTo).not.toHaveBeenCalled()
   dnd.payload = { paths: ['/home/user/projects'], copy: false }
 })

@@ -6,6 +6,7 @@ const stylesheets = [
   'src/global/tokens.css',
   'src/global/reset.css',
   'src/components/base/Button/styles.css',
+  'src/components/base/Dialog/styles.css',
   'src/components/TagDialog/styles.css',
   'src/components/Sidebar/styles.css',
   'src/global/material.css',
@@ -20,7 +21,7 @@ beforeEach(() => {
   document.head.append(styles)
   document.body.innerHTML = `
     <div class="dialog-backdrop tag-backdrop">
-      <form class="tag-dialog tag-section-dialog">
+      <form class="dialog-panel tag-dialog tag-section-dialog">
         <div class="tag-section-field"><input id="name" /></div>
         <fieldset class="tag-section-filter">
           <div class="tag-section-filter__row"><span class="tag-section-select"><select id="mode"></select></span><input id="filter" /></div>
@@ -54,8 +55,15 @@ it.each([
 ])('takes the dialog surface from the theme and material in %s / %s', (theme, material) => {
   document.documentElement.dataset.theme = theme
   document.documentElement.dataset.material = material
-  const expected = computedCssValue('background', material === 'solid' ? 'var(--surface)' : 'color-mix(in srgb, var(--mat-veil-hex) 96%, transparent)')
-  expect(dialog().background).toBe(expected)
+  expect(dialog().backgroundColor).toBe(computedCssValue('background-color', material === 'solid' ? 'var(--surface)' : 'var(--mat-veil)'))
+  if (material === 'solid') {
+    expect(dialog().getPropertyValue('background-image') || 'none').toBe('none')
+  } else {
+    expect(dialog().getPropertyValue('background-image')).toBe(
+      computedCssValue('background-image', 'linear-gradient(var(--mat-tint), var(--mat-tint)), var(--mat-background)')
+    )
+    expect(dialog().getPropertyValue('background-attachment')).toBe('fixed')
+  }
   expect(dialog().getPropertyValue('backdrop-filter') || 'none').toBe(
     material === 'solid' ? 'none' : computedCssValue('backdrop-filter', 'blur(var(--mat-blur)) saturate(var(--mat-sat))')
   )

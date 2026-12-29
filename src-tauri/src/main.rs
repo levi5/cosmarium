@@ -85,6 +85,7 @@ fn main() {
         .manage(UndoStack::new())
         .manage(WatcherState::new())
         .manage(filesystem::search_jobs::SearchJobs::default())
+        .manage(filesystem::thumbnail_cache::ThumbnailCache::default())
         .manage(StartupState::new())
         .invoke_handler(tauri::generate_handler![
             commands::clipboard::read_file_clipboard,
@@ -103,6 +104,10 @@ fn main() {
             commands::fs_read::prepare_media_preview,
             commands::fs_read::get_folder_stats,
             commands::fs_read::get_folder_sizes,
+            commands::fs_read::entries_for_paths,
+            commands::fs_read::missing_paths,
+            commands::fs_read::read_thumbnail,
+            commands::fs_read::write_thumbnail,
             crate::platform::launch::take_startup_path,
             commands::fs_write::create_directory,
             commands::fs_write::create_file,

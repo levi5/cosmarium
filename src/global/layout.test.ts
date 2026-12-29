@@ -6,11 +6,14 @@ afterEach(() => sheet?.remove())
 
 it.each(['PromptDialog', 'ConfirmDialog', 'TagDialog', 'PropertiesDialog'])('keeps %s scrollable within short viewports', (component) => {
   sheet = document.createElement('style')
-  sheet.textContent = readFileSync(`src/components/${component}/styles.css`, 'utf8')
+  sheet.textContent = [`src/components/${component}/styles.css`, 'src/components/base/Dialog/styles.css'].map((path) => readFileSync(path, 'utf8')).join('\n')
   document.head.append(sheet)
+  const ruleFor = (selector: string) =>
+    Array.from(sheet?.sheet?.cssRules ?? []).find((item): item is CSSStyleRule => item instanceof CSSStyleRule && item.selectorText === selector)
   const selector = `.${component.replace(/[A-Z]/g, (letter, index) => `${index ? '-' : ''}${letter.toLowerCase()}`)}`
-  const rule = Array.from(sheet.sheet?.cssRules ?? []).find((item): item is CSSStyleRule => item instanceof CSSStyleRule && item.selectorText === selector)
-  expect(rule?.style.getPropertyValue('max-height')).toContain('100dvh')
+  const rule = ruleFor(selector)
+  const maxHeight = rule?.style.getPropertyValue('max-height') || ruleFor('.dialog-panel')?.style.getPropertyValue('max-height')
+  expect(maxHeight).toContain('100dvh')
   expect(rule?.style.getPropertyValue('overflow-y') || rule?.style.getPropertyValue('overflow')).toBe('auto')
 })
 

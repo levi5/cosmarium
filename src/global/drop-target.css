@@ -1,0 +1,58 @@
+:root {
+  --drop-fill: color-mix(in srgb, var(--accent) 16%, transparent);
+  --drop-ring: color-mix(in srgb, var(--accent-line) 65%, transparent);
+}
+
+.is-drop-target,
+.is-native-drop-target {
+  position: relative;
+  color: var(--text);
+  background-color: var(--drop-fill);
+  outline: none;
+  transition: background-color 150ms ease;
+}
+
+.is-drop-target::after,
+.is-native-drop-target::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--drop-ring);
+  border-radius: inherit;
+  pointer-events: none;
+  animation: drop-target-in 180ms cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+
+@keyframes drop-target-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.is-drop-surface {
+  transition: background-color 240ms ease;
+}
+
+.is-drop-surface.is-drop-target,
+.is-drop-surface.is-native-drop-target {
+  background-color: var(--drop-fill);
+  background-image: none;
+  box-shadow: none;
+  animation: none;
+}
+
+.is-drop-surface.is-drop-target::after,
+.is-drop-surface.is-native-drop-target::after {
+  content: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-drop-target::after {
+    animation: none;
+  }
+}

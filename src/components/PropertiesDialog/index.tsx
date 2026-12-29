@@ -64,7 +64,7 @@ export function PropertiesDialog({ entry, folderLabel, language, labels, onClose
 
   return (
     <Dialog backdropClass="properties-backdrop" dismissLabel={labels.cancel} onClose={onClose}>
-      <div className="properties-dialog" role="dialog" aria-modal="true" aria-label={labels.title}>
+      <div className="dialog-panel properties-dialog" role="dialog" aria-modal="true" aria-label={labels.title}>
         <div className="properties-dialog__head">
           <FileIcon entry={entry} size="medium" />
           <div>

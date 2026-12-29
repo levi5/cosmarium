@@ -111,3 +111,38 @@ it('filters a long tag list down to the one being looked for', () => {
   expect(document.querySelectorAll('.tag-chip')).toHaveLength(0)
   expect(screen.getByText('Nenhuma etiqueta com esse nome.')).toBeTruthy()
 })
+
+it('shows how many entries are being tagged and which tags only some of them carry', () => {
+  const tags: Tag[] = [
+    { id: 'all', name: 'Todos', color: TAG_COLORS[0], emoji: '✦' },
+    { id: 'some', name: 'Alguns', color: TAG_COLORS[1], emoji: '✦' },
+    { id: 'none', name: 'Nenhum', color: TAG_COLORS[2], emoji: '✦' }
+  ]
+  const onAssign = vi.fn()
+  render(
+    <PreferencesProvider>
+      <TagDialog
+        tags={tags}
+        labels={labels}
+        targetSummary="3 itens selecionados"
+        assignmentOf={(tagId) => (tagId === 'all' ? 'all' : tagId === 'some' ? 'some' : 'none')}
+        onAssign={onAssign}
+        onUnassign={vi.fn()}
+        onDeleteTag={vi.fn()}
+        onCreate={vi.fn()}
+        onUpdate={vi.fn()}
+        onClose={vi.fn()}
+      />
+    </PreferencesProvider>
+  )
+
+  expect(screen.getByText('3 itens selecionados')).toBeTruthy()
+  expect(document.querySelectorAll('.tag-chip--all')).toHaveLength(1)
+  expect(document.querySelectorAll('.tag-chip--some')).toHaveLength(1)
+  expect(document.querySelectorAll('.tag-chip--none')).toHaveLength(1)
+
+  const someChip = document.querySelector<HTMLElement>('.tag-chip--some .tag-chip__assign')
+  if (!someChip) throw new Error('Missing chip')
+  fireEvent.click(someChip)
+  expect(onAssign).toHaveBeenCalledWith('some')
+})

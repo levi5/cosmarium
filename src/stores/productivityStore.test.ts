@@ -71,7 +71,7 @@ it('rejects empty names, roots and rules and bounds saved collections', () => {
   store.saveWorkspace('', snapshot())
   expect(useProductivityStore.getState().folders).toEqual([])
   expect(useProductivityStore.getState().workspaces).toEqual([])
-  for (let i = 0; i < 52; i++) store.saveFolder(String(i), '/docs', 'ext:pdf')
+  for (let index = 0; index < 52; index++) store.saveFolder(String(index), '/docs', 'ext:pdf')
   expect(useProductivityStore.getState().folders).toHaveLength(50)
   expect(useProductivityStore.getState().folders[0].name).toBe('2')
 })

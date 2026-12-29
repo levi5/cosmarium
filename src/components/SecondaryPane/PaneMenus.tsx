@@ -10,6 +10,7 @@ import type { EntryActions } from '../EntryDialogs/useEntryActions'
 import type { Inspection } from '../EntryDialogs/useInspection'
 import { FileContextMenu } from '../FileContextMenu'
 import { toolsApi } from '../FileTools/api'
+import { type ArchiveFormat, isExtractable } from '../FileTools/formats'
 
 type Anchor = { anchorX: number; anchorY: number }
 type Props = {
@@ -31,116 +32,144 @@ type Props = {
   onCopy: (mode: 'copy' | 'cut', entry: FileEntry) => void
   onDelete: (entry: FileEntry) => void
   onTrash: (entry: FileEntry) => void
+  targetsFor: (entry?: FileEntry) => FileEntry[]
+  onCompress: (entries: FileEntry[], format: ArchiveFormat) => void
+  onExtract: (entry: FileEntry) => void
   onPaste: (dest: string) => void
   canPaste: boolean
   onRefresh: () => void
   onError: (reason: unknown) => void
+  canSelect: boolean
+  hasSelection: boolean
+  onSelectAll: () => void
+  onInvertSelection: () => void
+  onClearSelection: () => void
+  onCompressFolder: (format: ArchiveFormat) => void
 }
 
-export function PaneMenus(p: Props) {
-  const t = createTranslator(p.language)
+export function PaneMenus(props: Props) {
+  const translate = createTranslator(props.language)
   const { addQuickAccess } = useOrganizer()
   const createTab = useExplorerStore((state) => state.createTab)
   const run = (action: () => void) => () => {
-    p.onClose()
+    props.onClose()
     action()
   }
   return (
     <>
-      {p.menu && (
+      {props.menu && (
         <FileContextMenu
-          {...p.menu}
-          canPreview={Boolean(previewType(p.menu.entry))}
-          canPaste={p.canPaste}
+          {...props.menu}
+          canPreview={Boolean(previewType(props.menu.entry))}
+          canPaste={props.canPaste}
+          canExtract={props.menu.entry.kind === 'file' && isExtractable(props.menu.entry.name)}
           labels={{
-            open: t('open'),
-            openWith: t('openWith'),
-            openInNewTab: t('openInNewTab'),
-            openTerminal: t('openTerminal'),
-            openTerminalRoot: t('openTerminalRoot'),
-            preview: t('preview'),
-            cut: t('cut'),
-            copy: t('copy'),
-            paste: t('paste'),
-            rename: t('rename'),
-            delete_: t('deletePermanently'),
-            moveToTrash: t('moveToTrash'),
-            copyPath: t('copyPath'),
-            quickAccess: t('addQuickAccess'),
-            tag: t('addTag'),
-            properties: t('properties'),
-            showDetailsPane: t('showDetailsPane')
+            open: translate('open'),
+            openWith: translate('openWith'),
+            openInNewTab: translate('openInNewTab'),
+            openTerminal: translate('openTerminal'),
+            openTerminalRoot: translate('openTerminalRoot'),
+            preview: translate('preview'),
+            cut: translate('cut'),
+            copy: translate('copy'),
+            paste: translate('paste'),
+            rename: translate('rename'),
+            delete_: translate('deletePermanently'),
+            moveToTrash: translate('moveToTrash'),
+            copyPath: translate('copyPath'),
+            quickAccess: translate('addQuickAccess'),
+            tag: translate('addTag'),
+            compressTo: translate('compressTo'),
+            compress: translate('compress'),
+            extractHere: translate('extractHere'),
+            moreActions: translate('moreActions'),
+            backToMenu: translate('backToMenu'),
+            properties: translate('properties'),
+            showDetailsPane: translate('showDetailsPane')
           }}
-          onOpen={run(() => p.menu && p.onOpen(p.menu.entry))}
-          onOpenWith={run(() => p.menu && p.inspection.setOpenWithTarget(p.menu.entry))}
-          onOpenInNewTab={run(() => p.menu && createTab(p.menu.entry.path))}
+          onOpen={run(() => props.menu && props.onOpen(props.menu.entry))}
+          onOpenWith={run(() => props.menu && props.inspection.setOpenWithTarget(props.menu.entry))}
+          onOpenInNewTab={run(() => props.menu && createTab(props.menu.entry.path))}
           onOpenTerminal={run(() => {
-            if (p.menu) void toolsApi.openTerminal(p.menu.entry.path).catch(p.onError)
+            if (props.menu) void toolsApi.openTerminal(props.menu.entry.path).catch(props.onError)
           })}
           onOpenTerminalRoot={run(() => {
-            if (p.menu) void toolsApi.openTerminal(p.menu.entry.path, true).catch(p.onError)
+            if (props.menu) void toolsApi.openTerminal(props.menu.entry.path, true).catch(props.onError)
           })}
-          onPreview={run(() => p.menu && p.inspection.setPreview(p.menu.entry))}
-          onCut={run(() => p.menu && p.onCopy('cut', p.menu.entry))}
-          onCopy={run(() => p.menu && p.onCopy('copy', p.menu.entry))}
-          onPaste={run(() => p.menu && p.onPaste(p.menu.entry.path))}
-          onRename={run(() => p.menu && p.actions.doRename(p.menu.entry))}
-          onDelete={run(() => p.menu && p.onDelete(p.menu.entry))}
-          onTrash={run(() => p.menu && p.onTrash(p.menu.entry))}
+          onPreview={run(() => props.menu && props.inspection.setPreview(props.menu.entry))}
+          onCut={run(() => props.menu && props.onCopy('cut', props.menu.entry))}
+          onCopy={run(() => props.menu && props.onCopy('copy', props.menu.entry))}
+          onPaste={run(() => props.menu && props.onPaste(props.menu.entry.path))}
+          onRename={run(() => props.menu && props.actions.doRename(props.menu.entry))}
+          onDelete={run(() => props.menu && props.onDelete(props.menu.entry))}
+          onTrash={run(() => props.menu && props.onTrash(props.menu.entry))}
           onCopyPath={run(() => {
-            if (p.menu) void copyText(p.menu.entry.path).catch(p.onError)
+            if (props.menu) void copyText(props.menu.entry.path).catch(props.onError)
           })}
-          onQuickAccess={run(() => p.menu && addQuickAccess({ path: p.menu.entry.path, name: p.menu.entry.name, kind: p.menu.entry.kind }))}
-          onTag={run(() => p.menu && p.inspection.setTagTarget(p.menu.entry))}
-          onProperties={run(() => p.menu && p.inspection.setPropertiesTarget(p.menu.entry))}
-          detailsPane={p.detailsPane}
-          onToggleDetailsPane={run(p.onToggleDetailsPane)}
-          onClose={p.onClose}
+          onQuickAccess={run(() => props.menu && addQuickAccess({ path: props.menu.entry.path, name: props.menu.entry.name, kind: props.menu.entry.kind }))}
+          onTag={run(() => props.menu && props.inspection.setTagTargets(props.targetsFor(props.menu.entry)))}
+          onCompress={(format) => run(() => props.menu && props.onCompress(props.targetsFor(props.menu.entry), format))()}
+          onExtract={run(() => props.menu && props.onExtract(props.menu.entry))}
+          onProperties={run(() => props.menu && props.inspection.setPropertiesTarget(props.menu.entry))}
+          detailsPane={props.detailsPane}
+          onToggleDetailsPane={run(props.onToggleDetailsPane)}
+          onClose={props.onClose}
         />
       )}
-      {p.backgroundMenu && (
+      {props.backgroundMenu && (
         <BackgroundContextMenu
-          {...p.backgroundMenu}
-          canPaste={p.canPaste}
-          showHidden={p.showHidden}
-          view={p.view}
-          detailsPane={p.detailsPane}
-          canShowDetailsPane={p.canShowDetailsPane}
+          {...props.backgroundMenu}
+          canPaste={props.canPaste}
+          canSelect={props.canSelect}
+          hasSelection={props.hasSelection}
+          showHidden={props.showHidden}
+          view={props.view}
+          detailsPane={props.detailsPane}
+          canShowDetailsPane={props.canShowDetailsPane}
           labels={{
-            newFolder: t('newFolder'),
-            newFile: t('newFile'),
-            paste: t('paste'),
-            refresh: t('refresh'),
-            copyCurrentPath: t('copyCurrentPath'),
-            openTerminal: t('openTerminal'),
-            openTerminalRoot: t('openTerminalRoot'),
-            grid: t('gridView'),
-            list: t('listView'),
-            details: t('details'),
-            compact: t('compact'),
-            showHidden: t('showHidden'),
-            showDetailsPane: t('showDetailsPane')
+            newFolder: translate('newFolder'),
+            newFile: translate('newFile'),
+            paste: translate('paste'),
+            refresh: translate('refresh'),
+            copyCurrentPath: translate('copyCurrentPath'),
+            openTerminal: translate('openTerminal'),
+            openTerminalRoot: translate('openTerminalRoot'),
+            grid: translate('gridView'),
+            list: translate('listView'),
+            details: translate('details'),
+            compact: translate('compact'),
+            showHidden: translate('showHidden'),
+            showDetailsPane: translate('showDetailsPane'),
+            selectAll: translate('selectAll'),
+            invertSelection: translate('invertSelection'),
+            clearSelection: translate('clearSelection'),
+            compressFolder: translate('compressFolder'),
+            compressTo: translate('compressTo')
           }}
-          onNewFolder={run(() => void p.actions.startCreate('folder'))}
-          onNewFile={run(() => void p.actions.startCreate('file'))}
-          onPaste={run(() => p.onPaste(p.path))}
-          onRefresh={run(p.onRefresh)}
+          onNewFolder={run(() => void props.actions.startCreate('folder'))}
+          onNewFile={run(() => void props.actions.startCreate('file'))}
+          onPaste={run(() => props.onPaste(props.path))}
+          onSelectAll={run(props.onSelectAll)}
+          onInvertSelection={run(props.onInvertSelection)}
+          onClearSelection={run(props.onClearSelection)}
+          onCompressFolder={(format) => run(() => props.onCompressFolder(format))()}
+          onRefresh={run(props.onRefresh)}
           onCopyCurrentPath={run(() => {
-            void copyText(p.path).catch(p.onError)
+            void copyText(props.path).catch(props.onError)
           })}
           onOpenTerminal={run(() => {
-            void toolsApi.openTerminal(p.path).catch(p.onError)
+            void toolsApi.openTerminal(props.path).catch(props.onError)
           })}
           onOpenTerminalRoot={run(() => {
-            void toolsApi.openTerminal(p.path, true).catch(p.onError)
+            void toolsApi.openTerminal(props.path, true).catch(props.onError)
           })}
-          onGrid={run(() => p.setView('grid'))}
-          onList={run(() => p.setView('list'))}
-          onDetails={run(() => p.setView('details'))}
-          onCompact={run(() => p.setView('compact'))}
-          onToggleHidden={run(p.onToggleHidden)}
-          onToggleDetailsPane={run(p.onToggleDetailsPane)}
-          onClose={p.onClose}
+          onGrid={run(() => props.setView('grid'))}
+          onList={run(() => props.setView('list'))}
+          onDetails={run(() => props.setView('details'))}
+          onCompact={run(() => props.setView('compact'))}
+          onToggleHidden={run(props.onToggleHidden)}
+          onToggleDetailsPane={run(props.onToggleDetailsPane)}
+          onClose={props.onClose}
         />
       )}
     </>

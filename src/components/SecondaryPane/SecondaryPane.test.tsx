@@ -27,7 +27,7 @@ vi.mock('../../hooks/useFolderSizes', () => ({ useFolderSizes: () => ({}) }))
 vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn(async () => () => {}) }))
 vi.mock('../PreviewPane', () => ({ PreviewPane: () => null }))
 vi.mock('../PropertiesDialog', () => ({ PropertiesDialog: () => null }))
-vi.mock('../FileTools/api', () => ({ toolsApi: { openTerminal: vi.fn(async () => {}) } }))
+vi.mock('../FileTools/api', () => ({ toolsApi: { openTerminal: vi.fn(async () => {}), compress: vi.fn(async () => ''), extract: vi.fn(async () => '') } }))
 vi.mock('../../services/tauri/filesystem', () => ({
   filesystem: {
     listDirectory: vi.fn(),
@@ -42,30 +42,33 @@ vi.mock('../../services/tauri/filesystem', () => ({
     openWithDefault: vi.fn(),
     listApplications: vi.fn(),
     openWithApplication: vi.fn(),
-    readTextPreview: vi.fn()
+    readTextPreview: vi.fn(),
+    missingPaths: vi.fn(),
+    entriesForPaths: vi.fn(),
+    getParent: vi.fn()
   }
 }))
 vi.mock('../FileBrowser/FileTable', async () => {
   const { InlineRename } = await import('../FileBrowser/InlineRename')
   return {
-    FileTable: (p: ComponentProps<typeof FileTable>) => (
-      <div data-testid="files" data-view={p.view}>
-        {p.rows.map((row) =>
-          p.rename?.path === row.entry.path ? (
+    FileTable: (tableProps: ComponentProps<typeof FileTable>) => (
+      <div data-testid="files" data-view={tableProps.view}>
+        {tableProps.rows.map((row) =>
+          tableProps.rename?.path === row.entry.path ? (
             <InlineRename
               key={row.entry.path}
-              state={p.rename}
+              state={tableProps.rename}
               originalName={row.entry.name}
               kind={row.entry.kind}
-              siblings={p.rows.map((item) => item.entry.name)}
+              siblings={tableProps.rows.map((item) => item.entry.name)}
             />
           ) : (
             <button
               type="button"
               key={row.entry.path}
               aria-pressed={row.isSelected}
-              onClick={(event) => p.onSelect(event, row.entry)}
-              onContextMenu={(event) => p.onContextMenu(event, row.entry)}
+              onClick={(event) => tableProps.onSelect(event, row.entry)}
+              onContextMenu={(event) => tableProps.onContextMenu(event, row.entry)}
             >
               {row.entry.name}
               {row.tags.map((tag) => ` [${tag.name}]`).join('')}
@@ -84,6 +87,7 @@ beforeEach(() => {
   vi.mocked(filesystem.listDirectory).mockResolvedValue([file])
   vi.mocked(filesystem.getFolderStats).mockResolvedValue({ files: 0, dirs: 0, size: 0, truncated: false })
   vi.mocked(filesystem.readTextPreview).mockResolvedValue({ text: 'hello', isText: true, truncated: false, size: 5 })
+  vi.mocked(filesystem.missingPaths).mockImplementation(async (paths: string[]) => paths)
   localStorage.clear()
 })
 
@@ -143,6 +147,7 @@ it.each(['file', 'directory'] as const)('selects a right-clicked %s and opens de
   const item = screen.getByRole('button', { name: 'note.txt' })
   fireEvent.contextMenu(item)
   expect(item.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Mais ações' }))
   fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Mostrar painel de detalhes' }))
   const details = await screen.findByRole('complementary', { name: 'Painel de detalhes' })
   expect(within(details).getByText('note.txt')).toBeTruthy()
@@ -235,6 +240,7 @@ it.each([
   vi.mocked(filesystem.listDirectory).mockResolvedValue([file, folder])
   await setup()
   fireEvent.contextMenu(screen.getByRole('button', { name: 'folder' }))
+  fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Mais ações' }))
   fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: label }))
   expect(toolsApi.openTerminal).toHaveBeenCalledWith(folder.path, ...(asRoot ? [true] : []))
   expect(screen.queryByRole('menu')).toBeNull()
@@ -249,6 +255,7 @@ it('does not offer terminal actions on files', async () => {
 it('creates and displays tags for secondary entries', async () => {
   await setup()
   fireEvent.contextMenu(screen.getByRole('button', { name: 'note.txt' }))
+  fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Mais ações' }))
   fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Adicionar etiqueta' }))
   fireEvent.change(within(screen.getByRole('dialog')).getByRole('textbox'), { target: { value: 'Work' } })
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Salvar' }))
@@ -316,6 +323,7 @@ it('cancels permanent deletion from the context menu', async () => {
   fireEvent.contextMenu(screen.getByRole('button', { name: 'note.txt' }))
   const menu = screen.getByRole('menu')
   expect(within(menu).getByText('Mover para a lixeira')).toBeTruthy()
+  fireEvent.click(within(menu).getByRole('menuitem', { name: 'Mais ações' }))
   fireEvent.click(within(menu).getByText('Excluir permanentemente'))
   fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Cancelar' })[0])
   expect(screen.queryByRole('dialog')).toBeNull()
@@ -425,4 +433,51 @@ it('updates transfer labels and toolbar orientation when panels become stacked',
   expect(toolbar.getAttribute('aria-orientation')).toBe('horizontal')
   expect(screen.getByRole('button', { name: 'Copiar do painel superior para o inferior' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Copiar do painel esquerdo para o direito' })).toBeNull()
+})
+
+it('inverts and clears the selection from its own background menu', async () => {
+  const other = { ...file, name: 'other.txt', path: '/secondary/other.txt' }
+  vi.mocked(filesystem.listDirectory).mockResolvedValue([file, other])
+  const { region } = await setup()
+  fireEvent.click(screen.getByRole('button', { name: 'note.txt' }))
+
+  fireEvent.contextMenu(region)
+  fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Inverter seleção' }))
+  expect(screen.getByRole('button', { name: 'note.txt' }).getAttribute('aria-pressed')).toBe('false')
+  expect(screen.getByRole('button', { name: 'other.txt' }).getAttribute('aria-pressed')).toBe('true')
+
+  fireEvent.contextMenu(region)
+  fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Limpar seleção' }))
+  expect(screen.getByRole('button', { name: 'other.txt' }).getAttribute('aria-pressed')).toBe('false')
+})
+
+it('compresses a selected entry straight from the menu, without asking for a name', async () => {
+  await setup()
+  fireEvent.contextMenu(screen.getByRole('button', { name: 'note.txt' }))
+  fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Compactar' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Compactar em .zip' }))
+
+  await waitFor(() => expect(toolsApi.compress).toHaveBeenCalledWith(['/secondary/note.txt'], '/secondary', 'note.txt.zip'))
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('compresses the folder it is showing into the folder above it', async () => {
+  vi.mocked(filesystem.entriesForPaths).mockResolvedValue([{ ...file, name: 'secondary', path: '/secondary', kind: 'directory' }])
+  vi.mocked(filesystem.getParent).mockResolvedValue('/')
+  const { region } = await setup()
+
+  fireEvent.contextMenu(region)
+  fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Compactar esta pasta' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Compactar em .tar' }))
+
+  await waitFor(() => expect(toolsApi.compress).toHaveBeenCalledWith(['/secondary'], '/', 'secondary.tar'))
+})
+
+it('remembers the view chosen for a folder in the pane', async () => {
+  const { region } = await setup()
+  fireEvent.contextMenu(region)
+  fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Grade' }))
+
+  expect(screen.getByTestId('files').dataset.view).toBe('grid')
+  await waitFor(() => expect(JSON.parse(localStorage.getItem('cosmarium.folder-views') ?? '{}').state.folders['/secondary']).toEqual({ view: 'grid' }))
 })

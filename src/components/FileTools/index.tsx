@@ -6,6 +6,7 @@ import { Dropdown } from '../base/Dropdown'
 import { Icon } from '../base/Icon'
 import { IconButton } from '../base/IconButton'
 import { toolsApi } from './api'
+import { isExtractable } from './formats'
 import { toolMessages } from './messages'
 import { ToolDialog } from './ToolDialog'
 import { useTask } from './useTask'
@@ -33,7 +34,7 @@ export function FileTools({ entries, path, language, split, onSplit, onChanged, 
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const { error, busy, run } = useTask()
   const close = () => setAction(null)
-  const canExtract = entries.length === 1 && entries[0].kind === 'file' && /\.zip$/i.test(entries[0].name)
+  const canExtract = entries.length === 1 && entries[0].kind === 'file' && isExtractable(entries[0].name)
   const openAction = (next: Action) => {
     setAnchor(null)
     setAction(next)

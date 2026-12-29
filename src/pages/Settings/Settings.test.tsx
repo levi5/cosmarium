@@ -55,22 +55,31 @@ it('applies the picked preset accent to the theme variables and marks it as sele
   expect(localStorage.getItem(STORAGE.accent)).toBe('blue')
 })
 
-it('adopts a custom colour chosen in the colour picker', () => {
+it('adopts a custom colour typed into the colour picker', () => {
   const { container } = renderSettings()
-  const picker = container.querySelector<HTMLInputElement>('input[type="color"]')
-  if (!picker) throw new Error('colour picker not rendered')
-
-  fireEvent.change(picker, { target: { value: '#112233' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Cor personalizada' }))
+  fireEvent.change(screen.getByLabelText('Hex'), { target: { value: '#112233' } })
 
   expect(accentVariable('--accent')).toBe('#112233')
   expect(accentVariable('--accent-soft')).toBe('#11223324')
   expect(localStorage.getItem(STORAGE.accent)).toBe('custom')
   expect(localStorage.getItem(STORAGE.customAccent)).toBe('#112233')
 
-  const custom = container.querySelector('.accent-dot--custom')
+  const custom = container.querySelector<HTMLElement>('.accent-picker .color-picker__swatch')
   expect(custom?.className).toContain('selected')
-  expect((custom as HTMLElement | null)?.style.background).toBe('rgb(17, 34, 51)')
+  expect(custom?.style.background).toBe('rgb(17, 34, 51)')
   expect(screen.getByRole('button', { name: 'violet' }).className).not.toContain('selected')
+})
+
+it('adopts a custom colour dragged on the picker sliders', () => {
+  renderSettings()
+  fireEvent.click(screen.getByRole('button', { name: 'Cor personalizada' }))
+  fireEvent.change(screen.getByLabelText('Matiz'), { target: { value: '120' } })
+  fireEvent.change(screen.getByLabelText('Saturação'), { target: { value: '100' } })
+  fireEvent.change(screen.getByLabelText('Luminosidade'), { target: { value: '50' } })
+
+  expect(localStorage.getItem(STORAGE.accent)).toBe('custom')
+  expect(accentVariable('--accent')).toBe('#00ff00')
 })
 
 it('ignores a malformed custom colour and falls back to the violet preset', () => {

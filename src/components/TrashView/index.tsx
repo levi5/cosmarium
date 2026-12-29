@@ -1,7 +1,8 @@
-import { listen } from '@tauri-apps/api/event'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { errorMessage } from '../../lib/format'
+import { useTauriEvent } from '../../hooks/useTauriEvent'
 import { createTranslator } from '../../lib/i18n'
+import { useOrganizer } from '../../lib/organizer'
 import { usePreferences } from '../../lib/preferences'
 import { applySelectionRange, selectionRange } from '../../lib/selection'
 import { filesystem } from '../../services/tauri/filesystem'
@@ -33,6 +34,7 @@ type Props = {
 
 export function TrashView({ labels, onChanged }: Props) {
   const { language } = usePreferences()
+  const { restoreArchivedEntries } = useOrganizer()
   const [items, setItems] = useState<TrashEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [failure, setFailure] = useState<string | null>(null)
@@ -43,49 +45,41 @@ export function TrashView({ labels, onChanged }: Props) {
   const [notice, setNotice] = useState<{ title: string; message: string } | null>(null)
   const translateText = useMemo(() => createTranslator(language), [language])
 
-  useEffect(() => {
-    let cancelled = false
-    let unlisten: (() => void) | undefined
-
-    const load = () => {
-      setLoading(true)
-      filesystem
-        .trashList()
-        .then((result) => {
-          if (cancelled) return
-          setItems(result)
-          setFailure(null)
-        })
-        .catch((reason) => {
-          if (!cancelled) setFailure(errorMessage(reason))
-        })
-        .finally(() => {
-          if (!cancelled) setLoading(false)
-        })
-    }
-
-    load()
-    listen<string>('cosmarium://fs-changed', () => {
-      if (!cancelled) load()
-    })
-      .then((off) => {
-        if (cancelled) off()
-        else unlisten = off
+  const alive = useRef(true)
+  const load = useCallback(() => {
+    setLoading(true)
+    filesystem
+      .trashList()
+      .then((result) => {
+        if (!alive.current) return
+        setItems(result)
+        setFailure(null)
       })
-      .catch(() => {})
-
-    return () => {
-      cancelled = true
-      unlisten?.()
-    }
+      .catch((reason) => {
+        if (alive.current) setFailure(errorMessage(reason))
+      })
+      .finally(() => {
+        if (alive.current) setLoading(false)
+      })
   }, [])
+
+  useEffect(() => {
+    alive.current = true
+    load()
+    return () => {
+      alive.current = false
+    }
+  }, [load])
+  useTauriEvent<string>('cosmarium://fs-changed', load)
 
   const handleRestore = async () => {
     const ids = selected
+    const restoredPaths = items.filter((item) => ids.includes(item.id)).map((item) => item.original_path)
     setRestoreOpen(false)
     setSelected([])
     try {
       await filesystem.restoreTrashItems(ids)
+      restoreArchivedEntries(restoredPaths)
       onChanged()
     } catch (reason) {
       setNotice({ title: labels.restoreTitle, message: errorMessage(reason) })

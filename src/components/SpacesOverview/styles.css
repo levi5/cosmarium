@@ -126,6 +126,9 @@
   border-color: var(--accent-line);
   background: var(--selected-2);
 }
+.space-column.is-drop-target::after {
+  content: none;
+}
 .space-column__head {
   display: flex;
   align-items: center;

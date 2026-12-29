@@ -236,3 +236,22 @@ pub fn search_entries_cancellable(
     sort_default(&mut results);
     Ok(results)
 }
+
+pub const MAX_PATH_LOOKUP: usize = 10_000;
+
+pub fn entries_for_paths(paths: &[String]) -> Vec<FileEntry> {
+    paths
+        .iter()
+        .take(MAX_PATH_LOOKUP)
+        .filter_map(|path| entry_from_path(Path::new(path)).ok())
+        .collect()
+}
+
+pub fn missing_paths(paths: &[String]) -> Vec<String> {
+    paths
+        .iter()
+        .take(MAX_PATH_LOOKUP)
+        .filter(|path| Path::new(path).symlink_metadata().is_err())
+        .cloned()
+        .collect()
+}

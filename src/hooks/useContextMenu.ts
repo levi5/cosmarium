@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useRef } from 'react'
 
-export function useContextMenu(ref: RefObject<HTMLDivElement>, onClose: () => void, anchor?: HTMLElement | null) {
+export function useContextMenu(ref: RefObject<HTMLDivElement | null>, onClose: () => void, anchor?: HTMLElement | null) {
   const closeRef = useRef(onClose)
   closeRef.current = onClose
   useEffect(() => {

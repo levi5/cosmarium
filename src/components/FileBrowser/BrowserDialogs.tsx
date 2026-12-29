@@ -6,61 +6,67 @@ import { Productivity } from '../Productivity'
 import { TransferRehearsal } from '../Productivity/TransferRehearsal'
 import type { FileBrowserController } from './useFileBrowser'
 
-export function BrowserDialogs({ browser: b }: { browser: FileBrowserController }) {
-  const { t, transfers: x } = b
+export function BrowserDialogs({ browser }: { browser: FileBrowserController }) {
+  const { translate, transfers } = browser
   return (
     <>
-      {x.nameCorrectionState && (
+      {transfers.nameCorrectionState && (
         <NameCorrectionDialog
-          changes={x.nameCorrectionState.scan.name_changes ?? []}
-          language={b.preferences.language}
-          onConfirm={() => void x.confirmNameCorrection()}
-          onClose={() => x.setNameCorrectionState(null)}
+          changes={transfers.nameCorrectionState.scan.name_changes ?? []}
+          language={browser.preferences.language}
+          onConfirm={() => void transfers.confirmNameCorrection()}
+          onClose={() => transfers.setNameCorrectionState(null)}
         />
       )}
-      {b.productivityOpen && (
+      {browser.productivityOpen && (
         <Productivity
-          language={b.preferences.language}
-          root={b.workspace.currentPath}
-          query={b.query}
-          snapshot={b.snapshotWorkspace}
-          onWorkspace={b.restoreWorkspace}
+          language={browser.preferences.language}
+          root={browser.workspace.currentPath}
+          query={browser.query}
+          snapshot={browser.snapshotWorkspace}
+          onWorkspace={browser.restoreWorkspace}
           onFolder={(folder) => {
-            b.workspace.navigateTo(folder.root)
-            b.setQuery(folder.query)
-            b.search.refresh()
-            b.setSelected([])
-            b.setActiveEntry(null)
+            browser.workspace.navigateTo(folder.root)
+            browser.setQuery(folder.query)
+            browser.search.refresh()
+            browser.setSelected([])
+            browser.setActiveEntry(null)
           }}
-          onClose={() => b.setProductivityOpen(false)}
+          onClose={() => browser.setProductivityOpen(false)}
         />
       )}
-      {x.rehearsalState && (
-        <TransferRehearsal plan={x.rehearsalState} language={b.preferences.language} onConfirm={x.confirmRehearsal} onClose={() => x.setRehearsalState(null)} />
+      {transfers.rehearsalState && (
+        <TransferRehearsal
+          plan={transfers.rehearsalState}
+          language={browser.preferences.language}
+          onConfirm={transfers.confirmRehearsal}
+          onClose={() => transfers.setRehearsalState(null)}
+        />
       )}
-      <EntryDialogs actions={b.actions} language={b.preferences.language} />
-      <InspectionDialogs inspection={b.inspection} language={b.preferences.language} />
-      {x.conflictState && (
+      <EntryDialogs actions={browser.actions} language={browser.preferences.language} />
+      <InspectionDialogs inspection={browser.inspection} language={browser.preferences.language} />
+      {transfers.conflictState && (
         <ConflictDialog
-          conflicts={x.conflictState.scan.conflicts}
-          fileCount={x.conflictState.scan.files}
+          conflicts={transfers.conflictState.scan.conflicts}
+          fileCount={transfers.conflictState.scan.files}
           labels={{
-            title: t('conflictTitle'),
-            message: t('conflictMessage'),
-            replace: t('replace'),
-            skip: t('skip'),
-            keepBoth: t('keepBoth'),
-            applyToAll: t('applyToAll'),
-            cancel: t('cancel'),
-            cont: t('cont')
+            title: translate('conflictTitle'),
+            message: translate('conflictMessage'),
+            replace: translate('replace'),
+            skip: translate('skip'),
+            keepBoth: translate('keepBoth'),
+            applyToAll: translate('applyToAll'),
+            cancel: translate('cancel'),
+            close: translate('close'),
+            cont: translate('cont')
           }}
           onConfirm={(resolutions) => {
-            const state = x.conflictState
+            const state = transfers.conflictState
             if (!state) return
-            x.setConflictState(null)
-            void x.runTransfer(state.sources, state.dest, state.cut, resolutions, state.fixNames)
+            transfers.setConflictState(null)
+            void transfers.runTransfer(state.sources, state.dest, state.cut, resolutions, state.fixNames)
           }}
-          onClose={() => x.setConflictState(null)}
+          onClose={() => transfers.setConflictState(null)}
         />
       )}
     </>

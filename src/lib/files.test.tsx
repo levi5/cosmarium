@@ -63,3 +63,20 @@ it('keeps the listing visible while automatic updates run in the background', as
   })
   expect(result.current.entries).toEqual([updated])
 })
+
+it('drops volumes that disappeared from the system while the app is open', async () => {
+  const stick = { name: 'Stick', mount_point: '/run/media/stick', total_space: 10, available_space: 5, removable: true }
+  vi.mocked(filesystem.getVolumes).mockResolvedValue([stick])
+  const { result } = renderHook(useFileWorkspace, { wrapper: FileWorkspaceProvider })
+  await waitFor(() => expect(result.current.volumes).toEqual([stick]))
+  const mounted = result.current.volumes
+  await act(async () => {
+    window.dispatchEvent(new Event('focus'))
+  })
+  expect(result.current.volumes).toBe(mounted)
+  vi.mocked(filesystem.getVolumes).mockResolvedValue([])
+  await act(async () => {
+    window.dispatchEvent(new Event('focus'))
+  })
+  await waitFor(() => expect(result.current.volumes).toEqual([]))
+})

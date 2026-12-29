@@ -1,5 +1,7 @@
+import { _try } from 'funcio'
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { STORAGE } from '../../constants/storage'
+import type { ViewMode } from '../../constants/view'
 import { useFileTransfers } from '../../hooks/useFileTransfers'
 import { useFolderSizes } from '../../hooks/useFolderSizes'
 import { useRecentEntries } from '../../hooks/useRecentEntries'
@@ -11,15 +13,19 @@ import { createTranslator } from '../../lib/i18n'
 import { openPath } from '../../lib/openEntry'
 import { type Tag, useOrganizer } from '../../lib/organizer'
 import { usePreferences } from '../../lib/preferences'
-import { filterEntries, sortByRecency, sortEntries } from '../../lib/search'
-import { applySelectionRange, selectionRange } from '../../lib/selection'
+import { folderArchiveTarget } from '../../lib/archiveTargets'
+import { filterEntries, matchingTagPaths, sortByRecency, sortEntries } from '../../lib/search'
+import { applySelectionRange, invertedSelection, selectionRange } from '../../lib/selection'
 import { isActivatableTarget } from '../../lib/shortcuts'
 import { useClipboardStore } from '../../stores/clipboardStore'
 import { useExplorerStore } from '../../stores/explorerStore'
+import { effectiveFolderView, useFolderViewStore } from '../../stores/folderViewStore'
 import type { SavedWorkspace, WorkspaceSnapshot } from '../../stores/productivityStore'
 import { useRecentStore } from '../../stores/recentStore'
 import { useSelectionStore } from '../../stores/selectionStore'
-import type { FileEntry } from '../../types/explorer'
+import type { FileEntry, SortDirection, SortKey } from '../../types/explorer'
+import type { ArchiveFormat } from '../FileTools/formats'
+import { compressEntries, extractEntry } from '../FileTools/run'
 import { useEntryActions } from '../EntryDialogs/useEntryActions'
 import { useInspection } from '../EntryDialogs/useInspection'
 import { useFileSearch } from '../SavedSearches/useFileSearch'
@@ -41,21 +47,40 @@ export function useFileBrowser(compact: boolean) {
   const setSelected = useSelectionStore((state) => state.setSelected)
   const recordRecent = useRecentStore((state) => state.record)
   const clipboard = useClipboardStore()
-  const t = useMemo(() => createTranslator(language), [language])
-  const [view, setView] = useStoredChoice(STORAGE.fileView, ['list', 'grid', 'details', 'compact'] as const, 'list')
-  const [sortKey, setSortKey] = useStoredChoice(STORAGE.sortKey, ['name', 'modified', 'accessed', 'type', 'size'] as const, 'name')
-  const [sortDirection, setSortDirection] = useStoredChoice(STORAGE.sortDirection, ['asc', 'desc'] as const, 'asc')
+  const translate = useMemo(() => createTranslator(language), [language])
+  const [defaultView, setDefaultView] = useStoredChoice(STORAGE.fileView, ['list', 'grid', 'details', 'compact'] as const, 'list')
+  const [defaultSortKey, setDefaultSortKey] = useStoredChoice(STORAGE.sortKey, ['name', 'modified', 'accessed', 'type', 'size'] as const, 'name')
+  const [defaultSortDirection, setDefaultSortDirection] = useStoredChoice(STORAGE.sortDirection, ['asc', 'desc'] as const, 'asc')
+  const rememberFolder = useFolderViewStore((state) => state.remember)
+  const folderView = useFolderViewStore((state) => (preferences.rememberFolderView ? state.folders[currentPath] : undefined))
+  const { view, sortKey, sortDirection } = effectiveFolderView({ view: defaultView, sortKey: defaultSortKey, sortDirection: defaultSortDirection }, folderView)
+  const setView = (next: ViewMode) => {
+    setDefaultView(next)
+    if (preferences.rememberFolderView) rememberFolder(currentPath, { view: next })
+  }
+  const setSortKey = (next: SortKey) => {
+    setDefaultSortKey(next)
+    if (preferences.rememberFolderView) rememberFolder(currentPath, { sortKey: next })
+  }
+  const setSortDirection = (next: SortDirection) => {
+    setDefaultSortDirection(next)
+    if (preferences.rememberFolderView) rememberFolder(currentPath, { sortDirection: next })
+  }
   const [detailsValue, setDetailsValue] = useStoredChoice(STORAGE.detailsPane, ['true', 'false'] as const, 'false')
   const detailsPane = detailsValue === 'true'
   const setDetailsPane = (show: boolean) => setDetailsValue(show ? 'true' : 'false')
   const [query, setQuery] = useState('')
-  const search = useFileSearch(query, currentPath, showHidden, !compact, entries)
+  const resolveTagPaths = useCallback(
+    (groups: string[][]) => matchingTagPaths(groups, taggedPaths, (tagId) => tags.find((tag) => tag.id === tagId)?.name),
+    [taggedPaths, tags]
+  )
+  const search = useFileSearch(query, currentPath, showHidden, !compact, entries, resolveTagPaths)
   const [menu, setMenu] = useState<MenuState | null>(null)
   const [backgroundMenu, setBackgroundMenu] = useState<Anchor | null>(null)
   const [activeEntry, setActiveEntry] = useState<FileEntry | null>(null)
   const inspection = useInspection()
   const actions = useEntryActions()
-  const transfers = useFileTransfers({ copying: t('copying'), moving: t('moving') }, actions.setNotice)
+  const transfers = useFileTransfers({ copying: translate('copying'), moving: translate('moving') }, actions.setNotice)
   const [recentsToken, setRecentsToken] = useState(0)
   const [split, setSplit] = useState(false)
   const [secondaryPath, setSecondaryPath] = useState('')
@@ -76,18 +101,21 @@ export function useFileBrowser(compact: boolean) {
     secondaryPath: secondaryPath || currentPath,
     showHidden
   })
-  const restoreWorkspace = ({ snapshot: s }: SavedWorkspace) => {
-    useExplorerStore.getState().restoreWorkspace(s.paths, s.activeIndex)
-    setView(s.view)
-    setSortKey(s.sortKey)
-    setSortDirection(s.sortDirection)
-    setQuery(s.query)
+  const restoreWorkspace = ({ snapshot }: SavedWorkspace) => {
+    useExplorerStore.getState().restoreWorkspace(snapshot.paths, snapshot.activeIndex)
+    setDefaultView(snapshot.view)
+    setDefaultSortKey(snapshot.sortKey)
+    setDefaultSortDirection(snapshot.sortDirection)
+    const restoredPath = snapshot.paths[snapshot.activeIndex]
+    if (preferences.rememberFolderView && restoredPath)
+      rememberFolder(restoredPath, { view: snapshot.view, sortKey: snapshot.sortKey, sortDirection: snapshot.sortDirection })
+    setQuery(snapshot.query)
     search.refresh()
-    setDetailsPane(s.detailsPane)
-    setSplit(s.split)
-    setSecondaryPath(s.secondaryPath)
+    setDetailsPane(snapshot.detailsPane)
+    setSplit(snapshot.split)
+    setSecondaryPath(snapshot.secondaryPath)
     setPaneRevision((value) => value + 1)
-    setShowHidden(s.showHidden)
+    setShowHidden(snapshot.showHidden)
     setSelected([])
     setActiveEntry(null)
   }
@@ -126,8 +154,8 @@ export function useFileBrowser(compact: boolean) {
     () =>
       compact
         ? sortByRecency(recents.entries)
-        : sortEntries(filterEntries(search.searchResults ?? entries, search.parsedQuery), sortKey, sortDirection, sizeIndex),
-    [compact, recents.entries, search.searchResults, entries, search.parsedQuery, sortKey, sortDirection, sizeIndex]
+        : sortEntries(filterEntries(search.searchResults ?? entries, search.parsedQuery, tagsOf), sortKey, sortDirection, sizeIndex, preferences.foldersFirst),
+    [compact, recents.entries, search.searchResults, entries, search.parsedQuery, sortKey, sortDirection, sizeIndex, tagsOf, preferences.foldersFirst]
   )
   const selectedSet = useMemo(() => new Set(selected), [selected])
   const targetsFor = (entry?: FileEntry): FileEntry[] => {
@@ -151,7 +179,7 @@ export function useFileBrowser(compact: boolean) {
   const open = (entry: FileEntry) => {
     recordRecent({ path: entry.path, name: entry.name, kind: entry.kind })
     if (entry.kind === 'directory') navigateTo(entry.path)
-    else void openPath(entry.path).catch((reason) => actions.setNotice({ title: t('openSystem'), message: errorMessage(reason) }))
+    else void openPath(entry.path).catch((reason) => actions.setNotice({ title: translate('openSystem'), message: errorMessage(reason) }))
   }
   const select = (event: MouseEvent<HTMLElement>, entry: FileEntry) => {
     const additive = event.ctrlKey || event.metaKey
@@ -188,6 +216,40 @@ export function useFileBrowser(compact: boolean) {
     setQuery('')
     void actions.startCreate(kind)
   }
+  const selectAll = () => setSelected(visibleEntries.map((entry) => entry.path))
+  const clearSelection = () => {
+    setSelected([])
+    setActiveEntry(null)
+  }
+  const invertSelection = () =>
+    setSelected(
+      invertedSelection(
+        visibleEntries.map((entry) => entry.path),
+        selected
+      )
+    )
+  const reportTool = (title: string, reason: unknown) => actions.setNotice({ title, message: errorMessage(reason) })
+  const compress = async (entries: FileEntry[], format: ArchiveFormat, destination = currentPath) => {
+    if (!entries.length) return
+    const done = await _try.async(() => compressEntries(entries, destination, format))
+    done.match({ right: () => void workspace.refresh(), left: (reason) => reportTool(translate('compress'), reason) })
+  }
+  const extract = async (entry: FileEntry) => {
+    const done = await _try.async(() => extractEntry(entry, currentPath))
+    done.match({ right: () => void workspace.refresh(), left: (reason) => reportTool(translate('extractHere'), reason) })
+  }
+  const compressCurrentFolder = async (format: ArchiveFormat) => {
+    const target = await _try.async(() => folderArchiveTarget(currentPath))
+    await target.match({
+      right: ({ entry, destination }) => compress([entry], format, destination),
+      left: async (reason) => reportTool(translate('compress'), reason)
+    })
+  }
+  const tagSelection = () => {
+    const targets = targetsFor()
+    if (targets.length) inspection.setTagTargets(targets)
+  }
+  const compressSelection = () => void compress(targetsFor(), 'zip')
   const requestDelete = (entry?: FileEntry, permanent = false) => {
     const targets = targetsFor(entry)
     if (targets.length) {
@@ -221,7 +283,11 @@ export function useFileBrowser(compact: boolean) {
       copy: () => copy('copy'),
       cut: () => copy('cut'),
       paste: () => void transfers.doPaste(currentPath),
-      selectAll: () => setSelected(visibleEntries.map((entry) => entry.path)),
+      selectAll,
+      invertSelection,
+      clearSelection,
+      tag: tagSelection,
+      compress: compressSelection,
       delete: () => requestDelete(),
       deletePermanently: () => requestDelete(undefined, true),
       rename: () => {
@@ -248,7 +314,7 @@ export function useFileBrowser(compact: boolean) {
     workspace,
     organizer,
     clipboard,
-    t,
+    translate,
     selected,
     setSelected,
     view,
@@ -295,6 +361,14 @@ export function useFileBrowser(compact: boolean) {
     openMenu,
     openBackgroundMenu,
     requestDelete,
+    selectAll,
+    invertSelection,
+    clearSelection,
+    compressCurrentFolder,
+    tagSelection,
+    compressSelection,
+    compress,
+    extract,
     isTrash: Boolean(locations?.trash && locations.trash !== locations.home && currentPath === locations.trash),
     busy: compact ? recents.loading && recents.entries.length === 0 : workspace.loading,
     failure: compact ? null : (search.searchError ?? workspace.error)

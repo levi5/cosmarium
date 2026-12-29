@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { errorMessage } from '../../lib/format'
 import { createTranslator } from '../../lib/i18n'
 import type { Language } from '../../lib/preferences'
@@ -8,10 +8,12 @@ import type { FileEntry } from '../../types/explorer'
 import { Button } from '../base/Button'
 import { Dialog } from '../base/Dialog'
 import { Icon } from '../base/Icon'
+import { Switch } from '../base/Switch'
 import './styles.css'
 
 export function OpenWithDialog({ entry, language, onClose }: { entry: FileEntry; language: Language; onClose: () => void }) {
-  const t = createTranslator(language)
+  const translate = createTranslator(language)
+  const alwaysLabelId = useId()
   const [apps, setApps] = useState<FileApplication[]>([])
   const [loading, setLoading] = useState(true)
   const [opening, setOpening] = useState(false)
@@ -61,22 +63,22 @@ export function OpenWithDialog({ entry, language, onClose }: { entry: FileEntry;
     }
   }
   return (
-    <Dialog backdropClass="open-with-backdrop" dismissLabel={t('cancel')} onClose={onClose}>
-      <section className="notification-surface open-with-dialog" aria-label={t('openWith')}>
+    <Dialog backdropClass="open-with-backdrop" dismissLabel={translate('cancel')} onClose={onClose}>
+      <section className="dialog-panel open-with-dialog" aria-label={translate('openWith')}>
         <header className="open-with-dialog__header">
-          <span className="open-with-dialog__heading-icon">
+          <span className="dialog-icon dialog-icon--accent">
             <Icon name="grid" size={20} />
           </span>
           <div>
-            <h2>{t('openWith')}</h2>
-            <p>{t('chooseApplication')}</p>
+            <h2>{translate('openWith')}</h2>
+            <p>{translate('chooseApplication')}</p>
           </div>
-          <button type="button" className="open-with-dialog__close" aria-label={t('close')} onClick={onClose}>
+          <button type="button" className="dialog-close" aria-label={translate('close')} onClick={onClose}>
             <Icon name="close" size={18} />
           </button>
         </header>
         <div className="open-with-dialog__file">
-          <span className="open-with-dialog__file-icon">
+          <span className="dialog-icon">
             <Icon name="file" size={24} />
           </span>
           <div>
@@ -93,20 +95,20 @@ export function OpenWithDialog({ entry, language, onClose }: { entry: FileEntry;
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={t('searchApplications')}
-              aria-label={t('searchApplications')}
+              placeholder={translate('searchApplications')}
+              aria-label={translate('searchApplications')}
               disabled={opening}
             />
           </label>
         )}
         <div className="open-with-dialog__list-heading">
-          <span>{t('compatibleApplications')}</span>
+          <span>{translate('compatibleApplications')}</span>
           {!loading && <span>{visibleApps.length}</span>}
         </div>
         {loading && (
           <div className="open-with-dialog__state" role="status">
             <Icon name="clock" size={22} />
-            <p>{t('loading')}</p>
+            <p>{translate('loading')}</p>
           </div>
         )}
         {error && (
@@ -118,13 +120,13 @@ export function OpenWithDialog({ entry, language, onClose }: { entry: FileEntry;
         {!loading && !error && !apps.length && (
           <div className="open-with-dialog__state">
             <Icon name="grid" size={24} />
-            <p>{t('noApplications')}</p>
+            <p>{translate('noApplications')}</p>
           </div>
         )}
         {!loading && apps.length > 0 && !visibleApps.length && (
           <div className="open-with-dialog__state" role="status">
             <Icon name="search" size={24} />
-            <p>{t('noMatchingApplications')}</p>
+            <p>{translate('noMatchingApplications')}</p>
           </div>
         )}
         <div className="open-with-dialog__apps" aria-busy={loading || opening}>
@@ -134,51 +136,55 @@ export function OpenWithDialog({ entry, language, onClose }: { entry: FileEntry;
                 type="button"
                 key={app.id}
                 className={[app.isDefault ? 'is-default' : '', app.id === pinnedApp ? 'is-pinned' : ''].filter(Boolean).join(' ') || undefined}
-                aria-label={[app.name, app.isDefault ? t('defaultApplication') : '', app.id === pinnedApp ? t('pinnedApplication') : '']
+                aria-label={[app.name, app.isDefault ? translate('defaultApplication') : '', app.id === pinnedApp ? translate('pinnedApplication') : '']
                   .filter(Boolean)
                   .join(' ')}
                 disabled={opening}
                 onClick={() => void open(app)}
               >
-                <span className="open-with-dialog__app-icon">
+                <span className="dialog-icon open-with-dialog__app-icon">
                   <Icon name={app.id === pinnedApp ? 'pin' : app.isDefault ? 'star' : 'grid'} size={20} />
                 </span>
                 <span className="open-with-dialog__app-name">{app.name}</span>
-                {app.id === pinnedApp && <small className="open-with-dialog__badge open-with-dialog__badge--pinned">{t('pinnedApplication')}</small>}
-                {app.isDefault && <small className="open-with-dialog__badge">{t('defaultApplication')}</small>}
+                {app.id === pinnedApp && <small className="open-with-dialog__badge open-with-dialog__badge--pinned">{translate('pinnedApplication')}</small>}
+                {app.isDefault && <small className="open-with-dialog__badge">{translate('defaultApplication')}</small>}
                 <span className="open-with-dialog__app-arrow">
                   <Icon name="arrow" size={16} />
                 </span>
               </button>
             ))}
         </div>
-        <div className="open-with-dialog__always">
-          <label className="open-with-dialog__always-toggle">
-            <input type="checkbox" checked={always} disabled={opening} onChange={(event) => setAlways(event.target.checked)} />
-            <span>{typeKey ? `${t('alwaysOpenWith')} (${typeKey})` : t('alwaysOpenWith')}</span>
-          </label>
-          {pinnedApp && (
-            <button
-              type="button"
-              className="open-with-dialog__unpin"
-              disabled={opening}
-              onClick={() => {
-                clearDefaultApp(typeKey)
-                setAlways(false)
-              }}
-            >
-              <Icon name="close" size={12} />
-              {t('clearPinnedApplication')}
-            </button>
-          )}
+        <div className={`dialog-toggle${always ? ' is-on' : ''}`}>
+          <span className="dialog-toggle__icon" aria-hidden="true">
+            <Icon name="pin" size={16} />
+          </span>
+          <span className="dialog-toggle__text">
+            <strong id={alwaysLabelId}>{translate('alwaysOpenWith')}</strong>
+            {typeKey && <small>{typeKey}</small>}
+          </span>
+          <Switch checked={always} disabled={opening} aria-labelledby={alwaysLabelId} onChange={setAlways} />
         </div>
+        {pinnedApp && (
+          <button
+            type="button"
+            className="open-with-dialog__unpin"
+            disabled={opening}
+            onClick={() => {
+              clearDefaultApp(typeKey)
+              setAlways(false)
+            }}
+          >
+            <Icon name="close" size={12} />
+            {translate('clearPinnedApplication')}
+          </button>
+        )}
         <footer className="open-with-dialog__actions">
           <span className="open-with-dialog__hint" role={opening ? 'status' : undefined}>
             <Icon name={opening ? 'clock' : 'info'} size={14} />
-            {t(opening ? 'openingApplication' : always ? 'alwaysOpenHint' : 'openWithHint')}
+            {translate(opening ? 'openingApplication' : always ? 'alwaysOpenHint' : 'openWithHint')}
           </span>
           <Button variant="ghost" onClick={onClose}>
-            {t('cancel')}
+            {translate('cancel')}
           </Button>
         </footer>
       </section>

@@ -13,6 +13,7 @@
   --active-strong: #ffffff2e;
   --tab-active-bg: color-mix(in srgb, var(--accent) 20%, var(--mat-veil));
   --card-bg: var(--mat-card);
+  --overlay: color-mix(in srgb, var(--mat-veil-hex) 62%, transparent);
   --card-border: var(--mat-border);
   --mat-background:
     radial-gradient(120% 90% at 12% 8%, color-mix(in srgb, var(--accent) 50%, #1d2030) 0%, transparent 55%),

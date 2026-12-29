@@ -41,8 +41,10 @@ pub struct Volume {
 }
 
 pub fn get_volumes() -> Vec<Volume> {
-    Disks::new_with_refreshed_list()
-        .list()
+    let Ok(disks) = Disks::new_with_refreshed_list() else {
+        return Vec::new();
+    };
+    disks
         .iter()
         .filter(|disk| {
             !is_container_volume(&disk.file_system().to_string_lossy(), disk.mount_point())

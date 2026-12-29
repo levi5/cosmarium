@@ -9,12 +9,12 @@ type Props = { path: string; language: Language; onNavigate: (path: string) => v
 
 export function PaneToolbar({ path, language, onNavigate, onUp, onRefresh, children }: Props) {
   const [input, setInput] = useState(path)
-  const t = createTranslator(language)
+  const translate = createTranslator(language)
   const labels = toolMessages(language)
   useEffect(() => setInput(path), [path])
   return (
     <div className="pane-toolbar">
-      <IconButton icon="up" label={t('goUp')} onClick={onUp} />
+      <IconButton icon="up" label={translate('goUp')} onClick={onUp} />
       <form
         className="breadcrumb pane-toolbar__location"
         onSubmit={(event) => {
@@ -26,7 +26,7 @@ export function PaneToolbar({ path, language, onNavigate, onUp, onRefresh, child
         <input className="breadcrumb__input" aria-label={labels.path} title={path} value={input} onChange={(event) => setInput(event.target.value)} />
         <IconButton icon="arrow" label={labels.path} type="submit" />
       </form>
-      <IconButton icon="refresh" label={t('refresh')} onClick={onRefresh} />
+      <IconButton icon="refresh" label={translate('refresh')} onClick={onRefresh} />
       {children}
     </div>
   )

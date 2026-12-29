@@ -9,6 +9,23 @@ function canvasFor(width: number, height: number) {
   return canvas
 }
 
+export async function imageThumbnail(source: string, signal: AbortSignal): Promise<string> {
+  if (typeof createImageBitmap !== 'function') throw new Error('Image thumbnails unavailable')
+  const response = await fetch(source, { signal })
+  if (!response.ok) throw new Error('Image thumbnail unavailable')
+  const bitmap = await createImageBitmap(await response.blob(), { imageOrientation: 'from-image' })
+  try {
+    signal.throwIfAborted()
+    const canvas = canvasFor(bitmap.width, bitmap.height)
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('Canvas unavailable')
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/jpeg', 0.8)
+  } finally {
+    bitmap.close()
+  }
+}
+
 export async function pdfThumbnail(source: string, signal: AbortSignal) {
   const { getDocument, GlobalWorkerOptions } = await import('pdfjs-dist')
   const { default: workerUrl } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')

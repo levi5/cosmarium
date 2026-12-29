@@ -81,10 +81,16 @@
   background: #9bdc58;
 }
 
-.accent-dot--custom {
-  position: relative;
-  overflow: hidden;
-  background: conic-gradient(#ff776b, #e2b34c, #9bdc58, #3b9eff, #9b7cff, #ff776b);
+/* the custom accent uses the shared ColorPicker swatch */
+.accent-picker .color-picker__swatch {
+  width: 28px;
+  height: 28px;
+  color: var(--on-accent);
+  transition: transform 0.15s ease;
+}
+
+.accent-picker .color-picker__swatch:hover {
+  transform: scale(1.15);
 }
 
 .material-options {
@@ -269,13 +275,6 @@
   box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
-.accent-dot--custom input[type='color'] {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
 .accent-dot:hover {
   transform: scale(1.15);
 }
@@ -350,4 +349,22 @@
   background:
     radial-gradient(60% 60% at 20% 25%, #8f7ce6 0%, transparent 70%), radial-gradient(60% 60% at 85% 30%, #6bb4d8 0%, transparent 70%),
     radial-gradient(60% 60% at 50% 95%, #e08fae 0%, transparent 70%);
+}
+.folder-view-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.settings-link {
+  padding: 5px 10px;
+  color: var(--muted);
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.settings-link:hover {
+  color: var(--text);
+  border-color: var(--accent-line);
 }

@@ -10,7 +10,7 @@ export function StatusBar() {
   const { entries } = useFileWorkspace()
   const { selected } = useSelectionStore()
   const { language } = usePreferences()
-  const t = createTranslator(language)
+  const translate = createTranslator(language)
   const { items, panelOpen, setPanelOpen } = useTransferStore()
   const count = Object.keys(items).length
   const active = Object.values(items).some((item) => !item.finished)
@@ -18,12 +18,12 @@ export function StatusBar() {
   return (
     <footer className="status-bar">
       <span>
-        {entries.length} {t('items')}
+        {entries.length} {translate('items')}
       </span>
       {selected.length > 0 && (
         <>
           <span className="status-bar__divider" />
-          <span>{t(selected.length === 1 ? 'statusSelectedOne' : 'statusSelectedMany').replace('{count}', String(selected.length))}</span>
+          <span>{translate(selected.length === 1 ? 'statusSelectedOne' : 'statusSelectedMany').replace('{count}', String(selected.length))}</span>
         </>
       )}
       {count > 0 && (

@@ -14,16 +14,16 @@ type Props = {
 }
 
 export function TransferRehearsal({ plan, language, onConfirm, onClose }: Props) {
-  const l = productivityMessages(language)
+  const messages = productivityMessages(language)
   return (
-    <ToolDialog title={l.preview} labels={toolMessages(language)} onClose={onClose}>
-      <p>{l.safe}</p>
+    <ToolDialog title={messages.preview} labels={toolMessages(language)} onClose={onClose}>
+      <p>{messages.safe}</p>
       <p>
-        <strong>{plan.cut ? l.move : l.copy}</strong> · {l.files}: {plan.scan.files} · {l.bytes}: {formatSize(plan.scan.bytes, language)} · {l.conflicts}:{' '}
-        {plan.scan.conflicts.length}
+        <strong>{plan.cut ? messages.move : messages.copy}</strong> · {messages.files}: {plan.scan.files} · {messages.bytes}:{' '}
+        {formatSize(plan.scan.bytes, language)} · {messages.conflicts}: {plan.scan.conflicts.length}
       </p>
       <p>
-        {l.destination}: {plan.dest}
+        {messages.destination}: {plan.dest}
       </p>
       <ul>
         {plan.sources.map((source) => (
@@ -32,11 +32,11 @@ export function TransferRehearsal({ plan, language, onConfirm, onClose }: Props)
           </li>
         ))}
       </ul>
-      <small>{l.caveat}</small>
+      <small>{messages.caveat}</small>
       <div className="tool-actions">
-        <Button onClick={onClose}>{l.cancel}</Button>
+        <Button onClick={onClose}>{messages.cancel}</Button>
         <Button variant="primary" onClick={onConfirm}>
-          {plan.scan.conflicts.length ? l.review : l.execute}
+          {plan.scan.conflicts.length ? messages.review : messages.execute}
         </Button>
       </div>
     </ToolDialog>

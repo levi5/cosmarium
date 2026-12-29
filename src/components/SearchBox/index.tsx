@@ -8,7 +8,7 @@ type Props = {
   placeholder: string
   clearLabel: string
   hint?: string
-  inputRef?: RefObject<HTMLInputElement>
+  inputRef?: RefObject<HTMLInputElement | null>
   onChange: (value: string) => void
 }
 

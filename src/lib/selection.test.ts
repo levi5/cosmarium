@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applySelectionRange, selectionRange } from './selection'
+import { applySelectionRange, invertedSelection, selectionRange } from './selection'
 
 const paths = ['/a', '/b', '/c', '/d', '/e']
 
@@ -20,4 +20,13 @@ describe('selection ranges', () => {
     expect(applySelectionRange(['/a'], ['/c', '/d'], true)).toEqual(['/a', '/c', '/d'])
     expect(applySelectionRange(['/c'], ['/c', '/d'], true)).toEqual(['/c', '/d'])
   })
+})
+
+it('inverts a selection within what is on screen', () => {
+  const visible = ['/a.txt', '/b.txt', '/c.txt']
+
+  expect(invertedSelection(visible, ['/b.txt'])).toEqual(['/a.txt', '/c.txt'])
+  expect(invertedSelection(visible, [])).toEqual(visible)
+  expect(invertedSelection(visible, visible)).toEqual([])
+  expect(invertedSelection(visible, ['/elsewhere.txt'])).toEqual(visible)
 })

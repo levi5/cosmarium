@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { getDragPayload, isInternalDrag, markDropTarget } from '../../lib/dnd'
+import { endDragHover, onDragDwell, trackDragHover } from '../../lib/dragDwell'
 import { useFileWorkspace } from '../../lib/files'
 import { createTranslator } from '../../lib/i18n'
 import { usePreferences } from '../../lib/preferences'
@@ -27,6 +28,15 @@ export function TabStrip() {
   const [menu, setMenu] = useState<TabMenu | null>(null)
   const requestDrop = usePendingDropStore((state) => state.request)
 
+  useEffect(
+    () =>
+      onDragDwell((target) => {
+        const hoveredTabId = target.dataset.tabId
+        if (hoveredTabId) setActiveTab(hoveredTabId)
+      }),
+    [setActiveTab]
+  )
+
   return (
     <div className="tab-strip">
       <div
@@ -44,8 +54,9 @@ export function TabStrip() {
             key={tab.id}
             aria-selected={tab.id === activeTabId}
             tabIndex={tab.id === activeTabId ? 0 : -1}
-            className={`app-tab ${tab.id === activeTabId ? 'is-active' : ''} ${tabDrag.dragging === index ? 'is-dragging' : ''} ${fileDropPath === tab.path ? 'is-file-drop' : ''}`}
+            className={`app-tab ${tab.id === activeTabId ? 'is-active' : ''} ${tabDrag.dragging === index ? 'is-dragging' : ''} ${fileDropPath === tab.path ? 'is-drop-target' : ''}`}
             style={tabDrag.styleFor(index)}
+            data-tab-id={tab.id}
             data-native-drop-path={locations?.trash !== locations?.home && tab.path === locations?.trash ? undefined : tab.path}
             onPointerDown={(event) => tabDrag.onPointerDown(event, index)}
             onClick={() => {
@@ -67,6 +78,7 @@ export function TabStrip() {
                 if (tab.path === currentPath) return
                 event.preventDefault()
                 markDropTarget(event, true)
+                trackDragHover(event.currentTarget)
                 if (fileDropPath !== tab.path) setFileDropPath(tab.path)
                 return
               }
@@ -74,10 +86,12 @@ export function TabStrip() {
               event.dataTransfer.dropEffect = 'move'
             }}
             onDragLeave={() => {
+              endDragHover()
               if (fileDropPath === tab.path) setFileDropPath(null)
             }}
             onDrop={(event) => {
               const payload = getDragPayload(event)
+              endDragHover()
               setFileDropPath(null)
               if (!payload) return
               if (tab.path === currentPath) return

@@ -1,24 +1,11 @@
 .tool-backdrop {
-  position: fixed;
-  inset: 0;
+  --dialog-gutter: 24px;
   z-index: 1000;
-  display: grid;
-  place-items: center;
-  background: var(--overlay);
-  padding: 24px;
-  isolation: isolate;
 }
 .tool-dialog {
-  box-sizing: border-box;
-  width: min(760px, 100%);
-  min-width: 0;
-  max-height: calc(100dvh - 48px);
+  --dialog-width: 760px;
   overflow: auto;
   padding: 24px;
-  border: 1px solid var(--field-border);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--text);
   display: grid;
   gap: 16px;
 }

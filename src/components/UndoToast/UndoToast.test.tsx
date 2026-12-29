@@ -66,7 +66,7 @@ it('applies the shared material to central notification dialogs too', () => {
   const { getByText } = render(
     <ConfirmDialog title="Aviso" message="Operação falhou" confirmLabel="OK" cancelLabel="Fechar" hideCancel onConfirm={() => {}} onClose={() => {}} />
   )
-  const surface = getByText('Aviso').closest('.notification-surface')
+  const surface = getByText('Aviso').closest('.dialog-panel')
   expect(surface).not.toBeNull()
   expect(getComputedStyle(surface as Element).getPropertyValue('backdrop-filter')).toBe(
     computedCssValue('backdrop-filter', 'blur(var(--mat-blur)) saturate(var(--mat-sat))')
