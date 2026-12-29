@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { useEffect, useRef } from 'react'
 import { nativeDropPayload, reportDragFailure } from '../lib/dnd'
+import { endDragHover, trackDragHover } from '../lib/dragDwell'
 import { usePendingDropStore } from '../stores/pendingDropStore'
 
 export function nativeDropTarget(x: number, y: number): HTMLElement | null {
@@ -26,20 +27,27 @@ export function useNativeFileDrop(onSectionDrop?: (sectionId: string, paths: str
       highlighted?.classList.remove('is-native-drop-target')
       highlighted = null
     }
+    const highlight = (target: HTMLElement | null) => {
+      highlighted = target
+      target?.classList.add('is-native-drop-target')
+    }
     getCurrentWebview()
       .onDragDropEvent(({ payload }) => {
         if (!alive) return
         clear()
-        if (payload.type === 'leave') return
+        if (payload.type === 'leave') {
+          endDragHover()
+          return
+        }
         const target = nativeDropTarget(payload.position.x, payload.position.y)
+        trackDragHover(payload.type === 'drop' ? null : target)
         const sectionId = target?.dataset.nativeDropSection
         if (sectionId) {
           if (payload.type === 'drop') {
             const drag = nativeDropPayload(payload.paths)
             if (drag.paths.length) collect.current?.(sectionId, drag.paths)
           } else {
-            highlighted = target ?? null
-            highlighted?.classList.add('is-native-drop-target')
+            highlight(target)
           }
           return
         }
@@ -56,8 +64,7 @@ export function useNativeFileDrop(onSectionDrop?: (sectionId: string, paths: str
               if (alive) reportDragFailure(reason)
             })
         } else {
-          highlighted = target
-          highlighted?.classList.add('is-native-drop-target')
+          highlight(target)
         }
       })
       .then((unlisten) => {
@@ -71,6 +78,7 @@ export function useNativeFileDrop(onSectionDrop?: (sectionId: string, paths: str
       alive = false
       off?.()
       clear()
+      endDragHover()
     }
   }, [request])
 }

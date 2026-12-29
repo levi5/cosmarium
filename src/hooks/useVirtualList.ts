@@ -26,7 +26,7 @@ const identity = (count: number): VirtualWindow => ({
 
 export function useVirtualList({ count, itemHeight, overscan = 6, enabled = true, grid = false }: Options): {
   window: VirtualWindow
-  scrollRef: React.RefObject<HTMLDivElement>
+  scrollRef: React.RefObject<HTMLDivElement | null>
   onScroll: () => void
   columns: number
 } {

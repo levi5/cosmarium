@@ -15,6 +15,7 @@ type Labels = {
   keepBoth: string
   applyToAll: string
   cancel: string
+  close: string
   cont: string
 }
 
@@ -53,7 +54,7 @@ export function ConflictDialog({ conflicts, fileCount, labels, onConfirm, onClos
             <strong>{labels.title}</strong>
             <p>{labels.message.replace('{count}', String(fileCount))}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label={labels.cancel}>
+          <button type="button" onClick={onClose} aria-label={labels.close}>
             <Icon name="close" size={14} />
           </button>
         </div>
@@ -79,6 +80,7 @@ export function ConflictDialog({ conflicts, fileCount, labels, onConfirm, onClos
                   <button
                     key={action}
                     type="button"
+                    aria-pressed={choices[item.name] === action}
                     className={choices[item.name] === action ? 'is-active' : ''}
                     onClick={() => setChoices((current) => ({ ...current, [item.name]: action }))}
                   >

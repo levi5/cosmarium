@@ -2,10 +2,12 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { type MouseEvent, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useShortcuts } from '../../hooks/useShortcuts'
+import { getDragPayload, isInternalDrag, markDropTarget } from '../../lib/dnd'
 import { useFileWorkspace } from '../../lib/files'
 import { createTranslator } from '../../lib/i18n'
 import { usePreferences } from '../../lib/preferences'
 import { useExplorerStore } from '../../stores/explorerStore'
+import { usePendingDropStore } from '../../stores/pendingDropStore'
 import { useSpaceStore } from '../../stores/spaceStore'
 import { useUndoStore } from '../../stores/undoStore'
 import { Icon } from '../base/Icon'
@@ -73,6 +75,8 @@ export function Header() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const copyTimer = useRef<number | null>(null)
   const [editing, setEditing] = useState(false)
+  const [dropPath, setDropPath] = useState<string | null>(null)
+  const requestDrop = usePendingDropStore((state) => state.request)
   const [pathDraft, setPathDraft] = useState('')
   const pathInputRef = useRef<HTMLInputElement>(null)
   useEffect(
@@ -131,6 +135,28 @@ export function Header() {
     setEditing(false)
     setPathDraft(currentPath)
   }
+
+  const canDropOn = (dest: string) => Boolean(dest) && dest !== currentPath
+  const dropProps = (dest: string) => ({
+    'data-native-drop-path': canDropOn(dest) ? dest : undefined,
+    onDragOver: (event: React.DragEvent) => {
+      if (!isInternalDrag(event) || !canDropOn(dest)) return
+      event.preventDefault()
+      markDropTarget(event, true)
+      if (dropPath !== dest) setDropPath(dest)
+    },
+    onDragLeave: () => {
+      if (dropPath === dest) setDropPath(null)
+    },
+    onDrop: (event: React.DragEvent) => {
+      setDropPath(null)
+      if (!canDropOn(dest)) return
+      const payload = getDragPayload(event)
+      if (!payload || payload.paths.includes(dest)) return
+      event.preventDefault()
+      requestDrop({ paths: payload.paths, dest, cut: !payload.copy })
+    }
+  })
 
   useShortcuts({
     enabled: !shortcutsOpen,
@@ -215,10 +241,11 @@ export function Header() {
         <div className={`breadcrumb ${editing ? 'is-editing' : ''}`} title={currentPath}>
           <button
             type="button"
-            className="breadcrumb__home"
+            className={`breadcrumb__home${dropPath && dropPath === locations?.home ? ' is-drop-target' : ''}`}
             onClick={() => locations && navigateTo(locations.home)}
             aria-label={translateText('home')}
             title={translateText('home')}
+            {...dropProps(locations?.home ?? '')}
           >
             <Icon name="home" size={14} />
           </button>
@@ -250,9 +277,10 @@ export function Header() {
                   <span className="breadcrumb__seg" key={seg.full}>
                     <button
                       type="button"
-                      className={`breadcrumb__step ${index === all.length - 1 ? 'is-current' : ''}`}
+                      className={`breadcrumb__step ${index === all.length - 1 ? 'is-current' : ''} ${dropPath === seg.full ? 'is-drop-target' : ''}`}
                       onClick={() => navigateTo(seg.full)}
                       title={seg.full}
+                      {...dropProps(seg.full)}
                     >
                       {index > 0 && index < all.length - 1 && (
                         <span className="breadcrumb__chevron">

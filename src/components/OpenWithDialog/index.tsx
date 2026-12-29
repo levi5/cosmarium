@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { errorMessage } from '../../lib/format'
 import { createTranslator } from '../../lib/i18n'
 import type { Language } from '../../lib/preferences'
@@ -8,10 +8,12 @@ import type { FileEntry } from '../../types/explorer'
 import { Button } from '../base/Button'
 import { Dialog } from '../base/Dialog'
 import { Icon } from '../base/Icon'
+import { Switch } from '../base/Switch'
 import './styles.css'
 
 export function OpenWithDialog({ entry, language, onClose }: { entry: FileEntry; language: Language; onClose: () => void }) {
   const t = createTranslator(language)
+  const alwaysLabelId = useId()
   const [apps, setApps] = useState<FileApplication[]>([])
   const [loading, setLoading] = useState(true)
   const [opening, setOpening] = useState(false)
@@ -152,26 +154,30 @@ export function OpenWithDialog({ entry, language, onClose }: { entry: FileEntry;
               </button>
             ))}
         </div>
-        <div className="open-with-dialog__always">
-          <label className="open-with-dialog__always-toggle">
-            <input type="checkbox" checked={always} disabled={opening} onChange={(event) => setAlways(event.target.checked)} />
-            <span>{typeKey ? `${t('alwaysOpenWith')} (${typeKey})` : t('alwaysOpenWith')}</span>
-          </label>
-          {pinnedApp && (
-            <button
-              type="button"
-              className="open-with-dialog__unpin"
-              disabled={opening}
-              onClick={() => {
-                clearDefaultApp(typeKey)
-                setAlways(false)
-              }}
-            >
-              <Icon name="close" size={12} />
-              {t('clearPinnedApplication')}
-            </button>
-          )}
+        <div className={`open-with-dialog__always${always ? ' is-on' : ''}`}>
+          <span className="open-with-dialog__always-icon">
+            <Icon name="pin" size={16} />
+          </span>
+          <span className="open-with-dialog__always-text">
+            <strong id={alwaysLabelId}>{t('alwaysOpenWith')}</strong>
+            {typeKey && <small className="open-with-dialog__always-type">{typeKey}</small>}
+          </span>
+          <Switch checked={always} disabled={opening} aria-labelledby={alwaysLabelId} onChange={setAlways} />
         </div>
+        {pinnedApp && (
+          <button
+            type="button"
+            className="open-with-dialog__unpin"
+            disabled={opening}
+            onClick={() => {
+              clearDefaultApp(typeKey)
+              setAlways(false)
+            }}
+          >
+            <Icon name="close" size={12} />
+            {t('clearPinnedApplication')}
+          </button>
+        )}
         <footer className="open-with-dialog__actions">
           <span className="open-with-dialog__hint" role={opening ? 'status' : undefined}>
             <Icon name={opening ? 'clock' : 'info'} size={14} />

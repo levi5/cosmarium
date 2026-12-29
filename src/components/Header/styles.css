@@ -272,6 +272,17 @@
   background: var(--hover);
 }
 
+.breadcrumb__step.is-drop-target,
+.breadcrumb__home.is-drop-target,
+.breadcrumb__step.is-native-drop-target,
+.breadcrumb__home.is-native-drop-target {
+  color: var(--accent-fg);
+}
+
+.breadcrumb__step.is-drop-target .breadcrumb__chevron {
+  color: var(--accent-fg);
+}
+
 .window-controls .window-controls__close:hover {
   color: #fff;
   background: var(--win-close-hover);

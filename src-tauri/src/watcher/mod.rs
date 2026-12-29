@@ -1,5 +1,5 @@
-use notify::{RecommendedWatcher, RecursiveMode, Watcher};
-use notify_debouncer_full::{new_debouncer, DebouncedEvent, Debouncer, FileIdMap};
+use notify::{RecommendedWatcher, RecursiveMode};
+use notify_debouncer_full::{new_debouncer, DebouncedEvent, Debouncer, RecommendedCache};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -8,7 +8,7 @@ use tauri::{Emitter, Manager};
 
 const DEBOUNCE: Duration = Duration::from_millis(250);
 
-type BoxDebouncer = Debouncer<RecommendedWatcher, FileIdMap>;
+type BoxDebouncer = Debouncer<RecommendedWatcher, RecommendedCache>;
 
 struct WatchedDirectory {
     _debouncer: BoxDebouncer,
@@ -61,7 +61,6 @@ pub fn watch_directory(
     .map_err(|error| error.to_string())?;
 
     debouncer
-        .watcher()
         .watch(&directory, RecursiveMode::NonRecursive)
         .map_err(|error| error.to_string())?;
 

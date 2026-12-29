@@ -3,7 +3,7 @@ import { type RefObject, useEffect } from 'react'
 const focusableSelector = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]'
 const dialogs: HTMLElement[] = []
 
-export function useDialogFocus(ref: RefObject<HTMLDivElement>, onClose: () => void) {
+export function useDialogFocus(ref: RefObject<HTMLDivElement | null>, onClose: () => void) {
   useEffect(() => {
     const element = ref.current
     if (!element) return

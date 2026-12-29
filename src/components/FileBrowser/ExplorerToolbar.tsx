@@ -18,7 +18,7 @@ type Props = {
   sortDirection: SortDirection
   query: string
   searching: boolean
-  searchInputRef?: RefObject<HTMLInputElement>
+  searchInputRef?: RefObject<HTMLInputElement | null>
   labels: Record<string, string>
   onToggleView: (view: ViewMode) => void
   onIconSize: (size: IconSize) => void
