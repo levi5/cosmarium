@@ -33,6 +33,24 @@ type FileWorkspace = {
 
 const FileWorkspaceContext = createContext<FileWorkspace | null>(null)
 
+const VOLUME_SYNC_INTERVAL_MS = 30000
+
+function sameVolumes(current: Volume[], next: Volume[]): boolean {
+  return (
+    current.length === next.length &&
+    current.every((volume, index) => {
+      const other = next[index]
+      return (
+        volume.mount_point === other.mount_point &&
+        volume.name === other.name &&
+        volume.available_space === other.available_space &&
+        volume.total_space === other.total_space &&
+        volume.removable === other.removable
+      )
+    })
+  )
+}
+
 export function FileWorkspaceProvider({ children }: { children: React.ReactNode }) {
   const tabs = useExplorerStore((state) => state.tabs)
   const activeTabId = useExplorerStore((state) => state.activeTabId)
@@ -84,13 +102,24 @@ export function FileWorkspaceProvider({ children }: { children: React.ReactNode 
     () =>
       filesystem
         .getVolumes()
-        .then(setVolumes)
-        .catch(() => setVolumes([])),
+        .then((next) => setVolumes((current) => (sameVolumes(current, next) ? current : next)))
+        .catch(() => setVolumes((current) => (current.length ? [] : current))),
     []
   )
 
   useEffect(() => {
     void refreshVolumes()
+    const syncWhenVisible = () => {
+      if (document.visibilityState === 'visible' && document.hasFocus()) void refreshVolumes()
+    }
+    const timer = window.setInterval(syncWhenVisible, VOLUME_SYNC_INTERVAL_MS)
+    window.addEventListener('focus', syncWhenVisible)
+    document.addEventListener('visibilitychange', syncWhenVisible)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', syncWhenVisible)
+      document.removeEventListener('visibilitychange', syncWhenVisible)
+    }
   }, [refreshVolumes])
 
   const loadDirectory = useCallback(async (path: string, background = false) => {
