@@ -28,9 +28,13 @@
   letter-spacing: -0.3px;
 }
 .home-new-folder {
-  width: 31px;
-  min-height: 31px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
   padding: 0;
+  border-radius: 5px;
 }
 .home-new-folder-field {
   position: relative;
@@ -40,14 +44,27 @@
 }
 .home-new-folder-field input {
   width: 200px;
-  height: 31px;
-  padding: 0 9px;
+  height: 28px;
+  padding: 0 8px;
   color: var(--text);
-  background: var(--surface-3);
-  border: 1px solid var(--accent-line);
+  background: var(--field-bg);
+  border: 1px solid var(--line);
   border-radius: 6px;
-  font-size: 13px;
-  outline: none;
+  outline: 0;
+  font-size: 12px;
+  transition:
+    border-color 0.12s ease,
+    background 0.12s ease;
+}
+.home-new-folder-field input::placeholder {
+  color: var(--muted);
+}
+.home-new-folder-field input:focus {
+  border-color: var(--accent-line);
+  background: var(--field-bg-focus);
+}
+.home-new-folder-field input[aria-invalid='true'] {
+  border-color: var(--danger);
 }
 .home-new-folder-error {
   position: absolute;

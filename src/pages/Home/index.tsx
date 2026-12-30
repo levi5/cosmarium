@@ -42,6 +42,7 @@ export function Home() {
       cancel()
     } catch (reason) {
       setError(errorMessage(reason))
+      draftRef.current?.focus()
     }
   }
 
@@ -50,8 +51,14 @@ export function Home() {
       <div className="home-actions">
         <h1 title={title}>{title}</h1>
         {draft === null ? (
-          <Button variant="ghost" className="home-new-folder" aria-label={translateText('newFolder')} onClick={() => setDraft('')}>
-            <Icon name="more" size={14} />
+          <Button
+            variant="ghost"
+            className="home-new-folder"
+            aria-label={translateText('newFolder')}
+            title={translateText('newFolder')}
+            onClick={() => setDraft('')}
+          >
+            <Icon name="plus" size={14} />
           </Button>
         ) : (
           <span className="home-new-folder-field">
@@ -71,7 +78,7 @@ export function Home() {
                 setError(null)
               }}
               onBlur={() => {
-                if (!message) void commit()
+                if (draft.trim() && !message) void commit()
                 else cancel()
               }}
               onKeyDown={(event) => {
