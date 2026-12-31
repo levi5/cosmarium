@@ -74,6 +74,7 @@ import { Dismiss16Regular } from '@fluentui/react-icons/svg/dismiss'
 import { DismissCircleRegular } from '@fluentui/react-icons/svg/dismiss-circle'
 import { Document16Regular } from '@fluentui/react-icons/svg/document'
 import { Eye16Regular } from '@fluentui/react-icons/svg/eye'
+import { EyeOff16Regular } from '@fluentui/react-icons/svg/eye-off'
 import { Folder16Regular } from '@fluentui/react-icons/svg/folder'
 import { Grid16Regular } from '@fluentui/react-icons/svg/grid'
 import { HardDrive16Regular } from '@fluentui/react-icons/svg/hard-drive'
@@ -130,6 +131,7 @@ export type IconName =
   | 'arrow'
   | 'refresh'
   | 'eye'
+  | 'eyeOff'
   | 'pin'
   | 'tag'
   | 'video'
@@ -234,6 +236,7 @@ const icons: Record<IconName, ElementType> = {
   arrow: ArrowRight16Regular,
   refresh: ArrowSync16Regular,
   eye: Eye16Regular,
+  eyeOff: EyeOff16Regular,
   pin: Pin16Regular,
   tag: Tag16Regular,
   video: Video16Regular,

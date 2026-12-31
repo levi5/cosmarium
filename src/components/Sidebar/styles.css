@@ -112,6 +112,27 @@
 .nav-item-row--drive .nav-item-action--alias.button {
   right: 29px;
 }
+.nav-item-action--visibility.button {
+  right: 5px;
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
+  border-radius: 5px;
+  color: var(--muted);
+}
+.nav-item-action--visibility.button:hover:not(:disabled) {
+  color: var(--text);
+}
+.nav-item-row--drive-removable .nav-item {
+  padding-right: 76px;
+}
+.nav-item-row--drive-removable .nav-item-action--alias.button {
+  right: 53px;
+}
+.nav-item-row--drive-removable .nav-item-action--visibility.button {
+  right: 29px;
+}
 .nav-item-row--tagged .nav-item {
   padding-right: 52px;
 }
@@ -494,6 +515,15 @@
 }
 .tag-section-dialog .tag-dialog__actions {
   flex-wrap: wrap;
+}
+.nav-item--reveal-drives {
+  color: var(--muted);
+}
+.nav-item-row--drive-hidden {
+  opacity: 0.6;
+}
+.nav-item-row--drive-hidden:hover {
+  opacity: 1;
 }
 @media (max-width: 740px) {
   .sidebar {

@@ -4,8 +4,10 @@ import { useFileWorkspace } from '../../lib/files'
 import { createTranslator } from '../../lib/i18n'
 import { usePreferences } from '../../lib/preferences'
 import { driveLabel, useDriveAliasStore } from '../../stores/driveAliasStore'
+import { hiddenVolumeCount, useHiddenDriveStore, visibleVolumes } from '../../stores/hiddenDriveStore'
 import { Icon } from '../base/Icon'
 import { DriveAliasButton } from '../DriveAliasButton'
+import { DriveVisibilityButton } from '../DriveVisibilityButton'
 import { EjectButton } from '../EjectButton'
 import './styles.css'
 
@@ -21,25 +23,38 @@ export function DriveOverview() {
   const aliases = useDriveAliasStore((state) => state.aliases)
   const translateText = createTranslator(language)
   const [collapsed, setCollapsed] = useState(false)
+  const hiddenDrives = useHiddenDriveStore((state) => state.hidden)
+  const revealed = useHiddenDriveStore((state) => state.revealed)
+  const setRevealed = useHiddenDriveStore((state) => state.setRevealed)
   const gridId = useId()
   if (!volumes.length) return null
+  const listed = visibleVolumes(volumes, hiddenDrives, revealed)
+  const hiddenTotal = hiddenVolumeCount(volumes, hiddenDrives)
   return (
     <section className="drive-overview">
-      <button
-        type="button"
-        className="drive-overview__heading"
-        aria-expanded={!collapsed}
-        aria-controls={gridId}
-        onClick={() => setCollapsed((current) => !current)}
-      >
-        <Icon name="chevron" size={13} />
-        {translateText('drives')}
-      </button>
+      <div className="drive-overview__header">
+        <button
+          type="button"
+          className="drive-overview__heading"
+          aria-expanded={!collapsed}
+          aria-controls={gridId}
+          onClick={() => setCollapsed((current) => !current)}
+        >
+          <Icon name="chevron" size={13} />
+          {translateText('drives')}
+        </button>
+        {hiddenTotal > 0 && (
+          <button type="button" className="drive-overview__reveal" aria-pressed={revealed} onClick={() => setRevealed(!revealed)}>
+            <Icon name={revealed ? 'eyeOff' : 'eye'} size={13} />
+            {revealed ? translateText('hideHiddenDrives') : translateText('showHiddenDrives').replace('{count}', String(hiddenTotal))}
+          </button>
+        )}
+      </div>
       <div id={gridId} className="drive-overview__grid" hidden={collapsed}>
-        {volumes.map((volume) => {
+        {listed.map((volume) => {
           const used = volume.total_space > 0 ? _Number.clamp(0, 100, Math.round((1 - volume.available_space / volume.total_space) * 100)) : 0
           return (
-            <div className="drive-overview__card" key={volume.mount_point}>
+            <div className={`drive-overview__card${hiddenDrives.includes(volume.mount_point) ? ' drive-overview__card--hidden' : ''}`} key={volume.mount_point}>
               <button type="button" className="drive-overview__open" title={volume.mount_point} onClick={() => navigateTo(volume.mount_point)}>
                 <Icon name="drive" size={20} />
                 <span className="drive-overview__body">
@@ -53,6 +68,7 @@ export function DriveOverview() {
                 </span>
               </button>
               <DriveAliasButton volume={volume} className="drive-overview__alias" />
+              <DriveVisibilityButton volume={volume} className="drive-overview__visibility" size={16} />
               <EjectButton volume={volume} className="drive-overview__eject" size={16} />
             </div>
           )
