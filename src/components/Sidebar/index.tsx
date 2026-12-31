@@ -12,10 +12,12 @@ import { useOrganizer } from '../../lib/organizer'
 import { usePreferences } from '../../lib/preferences'
 import { filesystem } from '../../services/tauri/filesystem'
 import { driveLabel, useDriveAliasStore } from '../../stores/driveAliasStore'
+import { hiddenVolumeCount, useHiddenDriveStore, visibleVolumes } from '../../stores/hiddenDriveStore'
 import { usePendingDropStore } from '../../stores/pendingDropStore'
 import { Icon } from '../base/Icon'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { DriveAliasButton } from '../DriveAliasButton'
+import { DriveVisibilityButton } from '../DriveVisibilityButton'
 import { EjectButton } from '../EjectButton'
 import { SpaceBar } from '../SpaceBar'
 import { TagManager } from '../TagManager'
@@ -45,6 +47,11 @@ export function Sidebar() {
   const [notice, setNotice] = useState<{ title: string; message: string } | null>(null)
   const requestDrop = usePendingDropStore((state) => state.request)
   const openPin = useOpenPin()
+  const hiddenDrives = useHiddenDriveStore((state) => state.hidden)
+  const drivesRevealed = useHiddenDriveStore((state) => state.revealed)
+  const setDrivesRevealed = useHiddenDriveStore((state) => state.setRevealed)
+  const listedVolumes = visibleVolumes(volumes, hiddenDrives, drivesRevealed)
+  const hiddenDriveTotal = hiddenVolumeCount(volumes, hiddenDrives)
 
   const loadTrashCount = useCallback(() => {
     filesystem
@@ -183,24 +190,45 @@ export function Sidebar() {
         {section(
           'drives',
           'drives',
-          volumes.map((volume) => (
-            <div className={`nav-item-row${volume.removable ? ' nav-item-row--drive' : ''}`} key={volume.mount_point}>
+          <>
+            {listedVolumes.map((volume) => (
+              <div
+                className={`nav-item-row nav-item-row--drive${volume.removable ? ' nav-item-row--drive-removable' : ''}${
+                  hiddenDrives.includes(volume.mount_point) ? ' nav-item-row--drive-hidden' : ''
+                }`}
+                key={volume.mount_point}
+              >
+                <button
+                  type="button"
+                  className={classFor(volume.mount_point)}
+                  title={volume.mount_point}
+                  onClick={() => openPath(volume.mount_point)}
+                  {...dropProps(volume.mount_point)}
+                >
+                  <span className="nav-icon">
+                    <Icon name="drive" size={16} />
+                  </span>
+                  <span className="nav-item__label">{driveLabel(volume, aliases)}</span>
+                </button>
+                <DriveAliasButton volume={volume} className="nav-item-action nav-item-action--alias" />
+                <DriveVisibilityButton volume={volume} className="nav-item-action nav-item-action--visibility" />
+                <EjectButton volume={volume} className="nav-item-action nav-item-action--eject" />
+              </div>
+            ))}
+            {hiddenDriveTotal > 0 && (
               <button
                 type="button"
-                className={classFor(volume.mount_point)}
-                title={volume.mount_point}
-                onClick={() => openPath(volume.mount_point)}
-                {...dropProps(volume.mount_point)}
+                className="nav-reveal-drives"
+                aria-pressed={drivesRevealed}
+                aria-label={translateText(drivesRevealed ? 'hideHiddenDrives' : 'showHiddenDrives').replace('{count}', String(hiddenDriveTotal))}
+                title={translateText(drivesRevealed ? 'hideHiddenDrives' : 'showHiddenDrives').replace('{count}', String(hiddenDriveTotal))}
+                onClick={() => setDrivesRevealed(!drivesRevealed)}
               >
-                <span className="nav-icon">
-                  <Icon name="drive" size={16} />
-                </span>
-                <span className="nav-item__label">{driveLabel(volume, aliases)}</span>
+                <Icon name={drivesRevealed ? 'eyeOff' : 'eye'} size={13} />
+                {hiddenDriveTotal}
               </button>
-              <DriveAliasButton volume={volume} className="nav-item-action nav-item-action--alias" />
-              <EjectButton volume={volume} className="nav-item-action nav-item-action--eject" />
-            </div>
-          ))
+            )}
+          </>
         )}
 
         {section(

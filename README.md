@@ -150,6 +150,7 @@ web/            GitHub Pages site built with React and Vite
 
 - Registered file associations for the supported media and PDF types so the app can be offered as the handler in the system "Open with" list. When launched through an association, it opens the folder of the given path.
 - Safe eject for removable drives such as USB sticks, flushing pending writes and unmounting before power-off; the current folder leaves the drive when it is ejected
+- Per-drive visibility: hide drives you never browse from the sidebar and the home overview. The choice is stored by mount point and survives restarts, and a reveal toggle brings the hidden ones back temporarily so you can unhide them. Hiding is display only: the drive stays mounted and reachable by path
 - Keyboard-accessible dialogs and context menus
 
 ## 🔍 Search filters

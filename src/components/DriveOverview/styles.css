@@ -49,7 +49,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 42px 10px 12px;
+  padding: 10px 74px 10px 12px;
   color: var(--text);
   background: transparent;
   border: 0;
@@ -70,7 +70,7 @@
 .drive-overview__alias.button {
   position: absolute;
   top: 50%;
-  right: 6px;
+  right: 38px;
   transform: translateY(-50%);
   width: 28px;
   height: 28px;
@@ -103,11 +103,60 @@
 .drive-overview__eject.button:hover:not(:disabled) {
   color: var(--text);
 }
+.drive-overview__visibility.button {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 5px;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+}
+.drive-overview__visibility.button:hover {
+  color: var(--text);
+}
 .drive-overview__card:has(.drive-overview__eject) .drive-overview__alias.button {
+  right: 70px;
+}
+.drive-overview__card:has(.drive-overview__eject) .drive-overview__visibility.button {
   right: 38px;
 }
 .drive-overview__card:has(.drive-overview__eject) .drive-overview__open {
-  padding-right: 74px;
+  padding-right: 106px;
+}
+.drive-overview__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.drive-overview__header .drive-overview__heading {
+  margin: 0;
+}
+.drive-overview__reveal {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font-size: 11px;
+}
+.drive-overview__reveal:hover {
+  color: var(--text);
+}
+.drive-overview__reveal:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
 }
 .drive-overview__body {
   min-width: 0;
@@ -141,4 +190,10 @@
   height: 100%;
   background: var(--accent-fg);
   border-radius: inherit;
+}
+.drive-overview__card--hidden {
+  opacity: 0.6;
+}
+.drive-overview__card--hidden:hover {
+  opacity: 1;
 }

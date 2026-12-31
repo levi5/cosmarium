@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { useHiddenDriveStore } from '../../stores/hiddenDriveStore'
 import { computedCssValue } from '../../test/css'
 import { DriveOverview } from '.'
 
@@ -29,6 +30,8 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  useHiddenDriveStore.setState({ hidden: [], revealed: false })
+  localStorage.clear()
   styles.remove()
   delete document.documentElement.dataset.material
   delete document.documentElement.dataset.theme
@@ -68,6 +71,28 @@ it('keeps drive navigation and nickname editing separate', () => {
   if (!alias) throw new Error('Missing nickname control')
   fireEvent.click(alias)
   expect(workspace.navigateTo).not.toHaveBeenCalled()
+})
+
+it('hides a drive and brings it back through the reveal toggle', () => {
+  render(<DriveOverview />)
+  fireEvent.click(screen.getByRole('button', { name: 'Hide drive: Data' }))
+  expect(screen.queryByTitle('/media/data')).toBeNull()
+  expect(workspace.navigateTo).not.toHaveBeenCalled()
+
+  const reveal = screen.getByRole('button', { name: 'Show hidden drives (1)' })
+  expect(reveal.textContent).toBe('1')
+  fireEvent.click(reveal)
+  expect(screen.getByTitle('/media/data')).toBeTruthy()
+  expect(document.querySelector('.drive-overview__card--hidden')).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Hide hidden drives' }))
+  expect(screen.queryByTitle('/media/data')).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: /Show hidden drives/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Show drive: Data' }))
+  expect(screen.getByTitle('/media/data')).toBeTruthy()
+  expect(document.querySelector('.drive-overview__card--hidden')).toBeNull()
+  expect(screen.queryByRole('button', { name: /hidden drives/i })).toBeNull()
 })
 
 it('collapses and expands the drives without navigating', () => {
