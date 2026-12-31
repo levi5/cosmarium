@@ -199,11 +199,13 @@ function compareEntries(left: FileEntry, right: FileEntry, key: SortKey, folderS
           (right.kind === KIND_DIRECTORY ? (folderSizes[right.path] ?? -1) : right.size) || byName(left, right)
       )
     case 'modified':
-      return (left.modified ?? 0) - (right.modified ?? 0)
+      return (left.modified ?? 0) - (right.modified ?? 0) || byName(left, right)
+    case 'created':
+      return (left.created ?? 0) - (right.created ?? 0) || byName(left, right)
     case 'accessed':
-      return recencyOf(left) - recencyOf(right)
+      return recencyOf(left) - recencyOf(right) || byName(left, right)
     case 'type':
-      return lowercaseExtension(left.name).localeCompare(lowercaseExtension(right.name))
+      return lowercaseExtension(left.name).localeCompare(lowercaseExtension(right.name)) || byName(left, right)
     default:
       return byName(left, right)
   }

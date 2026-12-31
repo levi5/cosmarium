@@ -8,6 +8,7 @@ type Labels = {
   sort: string
   byName: string
   byModified: string
+  byCreated: string
   byAccessed: string
   byType: string
   bySize: string
@@ -26,9 +27,10 @@ type Props = {
   onFoldersFirst: (first: boolean) => void
 }
 
-const keys: { key: SortKey; label: keyof Pick<Labels, 'byName' | 'byModified' | 'byAccessed' | 'byType' | 'bySize'> }[] = [
+const keys: { key: SortKey; label: keyof Pick<Labels, 'byName' | 'byModified' | 'byCreated' | 'byAccessed' | 'byType' | 'bySize'> }[] = [
   { key: 'name', label: 'byName' },
   { key: 'modified', label: 'byModified' },
+  { key: 'created', label: 'byCreated' },
   { key: 'accessed', label: 'byAccessed' },
   { key: 'type', label: 'byType' },
   { key: 'size', label: 'bySize' }

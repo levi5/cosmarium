@@ -6,6 +6,7 @@ const labels = {
   sort: 'Sort',
   byName: 'Name',
   byModified: 'Modified',
+  byCreated: 'Created',
   byAccessed: 'Accessed',
   byType: 'Type',
   bySize: 'Size',

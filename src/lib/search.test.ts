@@ -77,6 +77,19 @@ describe('search queries', () => {
     expect(sortEntries(entries, 'modified', 'desc', {}, false).map((item) => item.name)).toEqual(['b.txt', 'a.txt', 'alpha'])
     expect(sortEntries(entries, 'name', 'asc', {}).map((item) => item.name)).toEqual(['alpha', 'a.txt', 'b.txt'])
   })
+  it('orders entries by creation date', () => {
+    const entries = [
+      { ...entry('older.txt', 1), created: 100 },
+      { ...entry('newest.txt', 1), created: 300 },
+      { ...entry('middle.txt', 1), created: 200 }
+    ]
+    expect(sortEntries(entries, 'created', 'desc', {}, false).map((item) => item.name)).toEqual(['newest.txt', 'middle.txt', 'older.txt'])
+    expect(sortEntries(entries, 'created', 'asc', {}, false).map((item) => item.name)).toEqual(['older.txt', 'middle.txt', 'newest.txt'])
+  })
+  it('falls back to the name when two entries share a timestamp', () => {
+    const entries = [entry('b.txt', 1, 100), entry('a.txt', 1, 100)]
+    expect(sortEntries(entries, 'modified', 'asc', {}, false).map((item) => item.name)).toEqual(['a.txt', 'b.txt'])
+  })
   it('does not use directory metadata as a fallback for unknown sizes', () => {
     const entries = [entry('z-folder', 1, 100, 'directory'), entry('a-folder', 4096, 100, 'directory')]
     expect(sortEntries(entries, 'size', 'asc').map((item) => item.name)).toEqual(['a-folder', 'z-folder'])

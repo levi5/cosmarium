@@ -100,6 +100,12 @@ export function BrowserBody({ browser, compact }: { browser: FileBrowserControll
                 onDrop={(paths, dest, cut) => void browser.transfers.doDrop(paths, dest, cut)}
                 labels={labels}
                 folderLabel={translate('folder')}
+                sortKey={browser.sortKey}
+                sortDirection={browser.sortDirection}
+                onSortColumn={(key, direction) => {
+                  browser.setSortKey(key)
+                  browser.setSortDirection(direction)
+                }}
                 showSize={preferences.showSize}
                 folderSizes={browser.folderSizes}
                 onUnassign={(entry, tagId) => browser.organizer.unassignTag(entry.path, tagId)}

@@ -137,8 +137,8 @@
   .workspace-split .file-table.file-table--no-size:not(.file-table--grid) .file-row {
     grid-template-columns: minmax(0, 1fr);
   }
-  .workspace-split .file-table__header > span:not(:first-child):not(:last-child),
-  .workspace-split .file-table--no-size .file-table__header > span:not(:first-child),
+  .workspace-split .file-table__header > *:not(:first-child):not(:last-child),
+  .workspace-split .file-table--no-size .file-table__header > *:not(:first-child),
   .workspace-split .file-row .file-meta:not(:last-child),
   .workspace-split .file-table--no-size .file-meta {
     display: none;

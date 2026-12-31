@@ -106,6 +106,7 @@ web/            GitHub Pages site built with React and Vite
 ### 🧭 Browsing
 
 - Browse, sort, search and preview files
+- Sort by name, date modified, date created, date accessed, type or size, ascending or descending, from the sort menu or by clicking a column header. Clicking the active column flips the direction; dates and sizes start on the newest and largest.
 - View mode and sorting remembered per folder, for the last 300 folders, with the latest choice becoming the default for folders that have none. The behaviour can be turned off in **Preferences**, which also clears what was stored.
 - Tabbed browsing
 - Dual-pane browsing with independent navigation and transfers between panes. The second pane follows the same rules as the first: it remembers the view chosen per folder, records what it opens in Recents, and offers the same selection, tagging and archive commands.

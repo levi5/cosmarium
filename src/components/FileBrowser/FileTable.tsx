@@ -5,7 +5,8 @@ import { useVirtualList } from '../../hooks/useVirtualList'
 import { endHtmlDrag, getDragPayload, isInternalDrag, markDropTarget, setDragPayload, startNativeDrag } from '../../lib/dnd'
 import type { Tag } from '../../lib/organizer'
 import { isEditableTarget } from '../../lib/shortcuts'
-import type { FileEntry } from '../../types/explorer'
+import type { FileEntry, SortDirection, SortKey } from '../../types/explorer'
+import { Icon } from '../base/Icon'
 import { FileRow, type RowHandlers } from './FileRow'
 import type { InlineRenameState } from './InlineRename'
 
@@ -23,6 +24,9 @@ type Props = {
   language: string
   labels: { name: string; modified: string; accessed: string; type: string; size: string; file: string; fileType: string }
   folderLabel: string
+  sortKey?: SortKey
+  sortDirection?: SortDirection
+  onSortColumn?: (key: SortKey, direction: SortDirection) => void
   showSize: boolean
   folderSizes: Record<string, number>
   virtualize?: boolean
@@ -38,6 +42,29 @@ type Props = {
   onContextMenu: (event: React.MouseEvent<HTMLElement>, entry: FileEntry) => void
   onUnassign: (entry: FileEntry, tagId: string) => void
   onBackgroundMenu: (event: React.MouseEvent<HTMLElement>) => void
+}
+
+const DESCENDING_FIRST: ReadonlySet<SortKey> = new Set<SortKey>(['modified', 'created', 'accessed', 'size'])
+
+type ColumnSort = { key?: SortKey; direction: SortDirection; onSort: (key: SortKey, direction: SortDirection) => void }
+
+function SortableColumn({ sort, column, label, className }: { sort: ColumnSort | null; column: SortKey; label: string; className?: string }) {
+  if (!sort) return <span className={className}>{label}</span>
+  const isActive = sort.key === column
+  const next: SortDirection = isActive ? (sort.direction === 'asc' ? 'desc' : 'asc') : DESCENDING_FIRST.has(column) ? 'desc' : 'asc'
+  return (
+    <button
+      type="button"
+      className={`file-table__col ${isActive ? 'file-table__col--active' : ''} ${className ?? ''}`.trim()}
+      data-sort={isActive ? sort.direction : undefined}
+      aria-pressed={isActive}
+      title={label}
+      onClick={() => sort.onSort(column, next)}
+    >
+      <span className="file-table__col-label">{label}</span>
+      {isActive && <Icon name={sort.direction === 'asc' ? 'chevronUp' : 'chevronDown'} size={12} />}
+    </button>
+  )
 }
 
 const ROW_HEIGHT = 42
@@ -56,6 +83,9 @@ export function FileTable({
   language,
   labels,
   folderLabel,
+  sortKey,
+  sortDirection = 'asc',
+  onSortColumn,
   showSize,
   folderSizes,
   virtualize = true,
@@ -166,6 +196,10 @@ export function FileTable({
     []
   )
   const rowLabels = useMemo(() => ({ file: labels.file, fileType: labels.fileType }), [labels.file, labels.fileType])
+  const columnSort = useMemo<ColumnSort | null>(
+    () => (onSortColumn ? { key: sortKey, direction: sortDirection, onSort: onSortColumn } : null),
+    [onSortColumn, sortKey, sortDirection]
+  )
 
   return (
     <div
@@ -205,11 +239,11 @@ export function FileTable({
     >
       {!isGrid && (
         <div className="file-table__header">
-          <span>{labels.name}</span>
-          {!isCompact && <span>{labels.modified}</span>}
-          {isDetails && <span className="file-col-accessed">{labels.accessed}</span>}
-          {!isCompact && <span>{labels.type}</span>}
-          {!isCompact && showSize && <span>{labels.size}</span>}
+          <SortableColumn sort={columnSort} column="name" label={labels.name} />
+          {!isCompact && <SortableColumn sort={columnSort} column="modified" label={labels.modified} />}
+          {isDetails && <SortableColumn sort={columnSort} column="accessed" label={labels.accessed} className="file-col-accessed" />}
+          {!isCompact && <SortableColumn sort={columnSort} column="type" label={labels.type} />}
+          {!isCompact && showSize && <SortableColumn sort={columnSort} column="size" label={labels.size} />}
         </div>
       )}
       {useWindowing && range.paddingTop > 0 && (

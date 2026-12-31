@@ -146,7 +146,7 @@ export type TextPreview = {
   size: number
 }
 
-export type SortKey = 'name' | 'modified' | 'accessed' | 'type' | 'size'
+export type SortKey = 'name' | 'modified' | 'created' | 'accessed' | 'type' | 'size'
 export type SortDirection = 'asc' | 'desc'
 
 export type ParsedQuery = {

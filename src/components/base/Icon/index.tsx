@@ -65,6 +65,7 @@ import { Broom16Regular } from '@fluentui/react-icons/svg/broom'
 import { Checkmark16Regular } from '@fluentui/react-icons/svg/checkmark'
 import { ChevronDown16Regular } from '@fluentui/react-icons/svg/chevron-down'
 import { ChevronRight16Regular } from '@fluentui/react-icons/svg/chevron-right'
+import { ChevronUp16Regular } from '@fluentui/react-icons/svg/chevron-up'
 import { ClipboardPaste16Regular } from '@fluentui/react-icons/svg/clipboard-paste'
 import { Code16Regular } from '@fluentui/react-icons/svg/code'
 import { Copy16Regular } from '@fluentui/react-icons/svg/copy'
@@ -118,6 +119,7 @@ export type IconName =
   | 'settings'
   | 'chevron'
   | 'chevronDown'
+  | 'chevronUp'
   | 'grid'
   | 'list'
   | 'more'
@@ -222,6 +224,7 @@ const icons: Record<IconName, ElementType> = {
   settings: Settings16Regular,
   chevron: ChevronRight16Regular,
   chevronDown: ChevronDown16Regular,
+  chevronUp: ChevronUp16Regular,
   grid: Grid16Regular,
   list: List16Regular,
   more: MoreHorizontal16Regular,

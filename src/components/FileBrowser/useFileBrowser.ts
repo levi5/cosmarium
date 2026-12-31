@@ -49,7 +49,7 @@ export function useFileBrowser(compact: boolean) {
   const clipboard = useClipboardStore()
   const translate = useMemo(() => createTranslator(language), [language])
   const [defaultView, setDefaultView] = useStoredChoice(STORAGE.fileView, ['list', 'grid', 'details', 'compact'] as const, 'list')
-  const [defaultSortKey, setDefaultSortKey] = useStoredChoice(STORAGE.sortKey, ['name', 'modified', 'accessed', 'type', 'size'] as const, 'name')
+  const [defaultSortKey, setDefaultSortKey] = useStoredChoice(STORAGE.sortKey, ['name', 'modified', 'created', 'accessed', 'type', 'size'] as const, 'name')
   const [defaultSortDirection, setDefaultSortDirection] = useStoredChoice(STORAGE.sortDirection, ['asc', 'desc'] as const, 'asc')
   const rememberFolder = useFolderViewStore((state) => state.remember)
   const folderView = useFolderViewStore((state) => (preferences.rememberFolderView ? state.folders[currentPath] : undefined))

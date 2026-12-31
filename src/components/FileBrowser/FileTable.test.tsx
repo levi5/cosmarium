@@ -166,3 +166,30 @@ it('leaves untouched rows alone when the selection changes', () => {
   rerender(<FileTable {...props} rows={selected} view="list" selectedPaths={['/large/notes.txt']} />)
   expect(painted.mock.calls.map(([path]) => path)).toEqual(['/large/notes.txt'])
 })
+
+it('sorts by a column when its header is clicked, and flips direction on the active one', () => {
+  const onSortColumn = vi.fn()
+  const { getByRole, rerender } = render(<FileTable {...props} rows={folderRows} view="list" sortKey="name" sortDirection="asc" onSortColumn={onSortColumn} />)
+
+  fireEvent.click(getByRole('button', { name: 'Name' }))
+  expect(onSortColumn).toHaveBeenLastCalledWith('name', 'desc')
+
+  fireEvent.click(getByRole('button', { name: 'Modified' }))
+  expect(onSortColumn).toHaveBeenLastCalledWith('modified', 'desc')
+
+  rerender(<FileTable {...props} rows={folderRows} view="list" sortKey="modified" sortDirection="desc" onSortColumn={onSortColumn} />)
+  fireEvent.click(getByRole('button', { name: 'Modified' }))
+  expect(onSortColumn).toHaveBeenLastCalledWith('modified', 'asc')
+})
+
+it('marks the column the listing is sorted by', () => {
+  const { getByRole } = render(<FileTable {...props} rows={folderRows} view="list" sortKey="size" sortDirection="desc" onSortColumn={vi.fn()} />)
+
+  expect(getByRole('button', { name: 'Size' }).getAttribute('aria-pressed')).toBe('true')
+  expect(getByRole('button', { name: 'Name' }).getAttribute('aria-pressed')).toBe('false')
+})
+
+it('leaves headers inert when the listing cannot be re-sorted', () => {
+  const { queryByRole } = render(<FileTable {...props} rows={folderRows} view="list" />)
+  expect(queryByRole('button', { name: 'Name' })).toBeNull()
+})

@@ -115,6 +115,7 @@ export function BrowserToolbar({ browser, compact }: { browser: FileBrowserContr
         sort: translate('sort'),
         byName: translate('byName'),
         byModified: translate('byModified'),
+        byCreated: translate('byCreated'),
         byAccessed: translate('byAccessed'),
         byType: translate('byType'),
         bySize: translate('bySize'),

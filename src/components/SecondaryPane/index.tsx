@@ -73,13 +73,18 @@ export function SecondaryPane({
   const rememberFolder = useFolderViewStore((state) => state.remember)
   const storedView = useFolderViewStore((state) => (rememberFolderView ? state.folders[path] : undefined))
   const [viewOverride, setViewOverride] = useState<ViewMode | null>(null)
+  const [sortOverride, setSortOverride] = useState<{ key: SortKey; direction: SortDirection } | null>(null)
   const resolved = effectiveFolderView({ view: primaryView, sortKey: primarySortKey, sortDirection: primarySortDirection }, storedView)
   const view = viewOverride ?? resolved.view
-  const sortKey = resolved.sortKey
-  const sortDirection = resolved.sortDirection
+  const sortKey = sortOverride?.key ?? resolved.sortKey
+  const sortDirection = sortOverride?.direction ?? resolved.sortDirection
   const setView = (next: ViewMode) => {
     setViewOverride(next)
     if (rememberFolderView) rememberFolder(path, { view: next })
+  }
+  const setSort = (key: SortKey, direction: SortDirection) => {
+    setSortOverride({ key, direction })
+    if (rememberFolderView) rememberFolder(path, { sortKey: key, sortDirection: direction })
   }
   const [detailsPane, setDetailsPane] = useState(false)
   const folderSizes = useFolderSizes(entries, showSize)
@@ -322,6 +327,9 @@ export function SecondaryPane({
                   fileType: translate('fileType')
                 }}
                 folderLabel={translate('folder')}
+                sortKey={sortKey}
+                sortDirection={sortDirection}
+                onSortColumn={setSort}
                 showSize={showSize}
                 folderSizes={folderSizes}
                 onSelect={(event, entry) => {

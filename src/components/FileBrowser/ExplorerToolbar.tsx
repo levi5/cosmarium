@@ -94,6 +94,7 @@ export function ExplorerToolbar({
           sort: labels.sort,
           byName: labels.byName,
           byModified: labels.byModified,
+          byCreated: labels.byCreated,
           byAccessed: labels.byAccessed,
           byType: labels.byType,
           bySize: labels.bySize,
