@@ -79,8 +79,8 @@ it('hides a drive and brings it back through the reveal toggle', () => {
   expect(screen.queryByTitle('/media/data')).toBeNull()
   expect(workspace.navigateTo).not.toHaveBeenCalled()
 
-  const reveal = screen.getByRole('button', { name: /Show hidden drives/ })
-  expect(reveal.textContent).toContain('(1)')
+  const reveal = screen.getByRole('button', { name: 'Show hidden drives (1)' })
+  expect(reveal.textContent).toBe('1')
   fireEvent.click(reveal)
   expect(screen.getByTitle('/media/data')).toBeTruthy()
   expect(document.querySelector('.drive-overview__card--hidden')).toBeTruthy()

@@ -216,13 +216,16 @@ export function Sidebar() {
               </div>
             ))}
             {hiddenDriveTotal > 0 && (
-              <button type="button" className="nav-item nav-item--reveal-drives" onClick={() => setDrivesRevealed(!drivesRevealed)}>
-                <span className="nav-icon">
-                  <Icon name={drivesRevealed ? 'eyeOff' : 'eye'} size={16} />
-                </span>
-                <span className="nav-item__label">
-                  {drivesRevealed ? translateText('hideHiddenDrives') : translateText('showHiddenDrives').replace('{count}', String(hiddenDriveTotal))}
-                </span>
+              <button
+                type="button"
+                className="nav-reveal-drives"
+                aria-pressed={drivesRevealed}
+                aria-label={translateText(drivesRevealed ? 'hideHiddenDrives' : 'showHiddenDrives').replace('{count}', String(hiddenDriveTotal))}
+                title={translateText(drivesRevealed ? 'hideHiddenDrives' : 'showHiddenDrives').replace('{count}', String(hiddenDriveTotal))}
+                onClick={() => setDrivesRevealed(!drivesRevealed)}
+              >
+                <Icon name={drivesRevealed ? 'eyeOff' : 'eye'} size={13} />
+                {hiddenDriveTotal}
               </button>
             )}
           </>

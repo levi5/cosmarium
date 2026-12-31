@@ -44,9 +44,16 @@ export function DriveOverview() {
           {translateText('drives')}
         </button>
         {hiddenTotal > 0 && (
-          <button type="button" className="drive-overview__reveal" aria-pressed={revealed} onClick={() => setRevealed(!revealed)}>
+          <button
+            type="button"
+            className="drive-overview__reveal"
+            aria-pressed={revealed}
+            aria-label={translateText(revealed ? 'hideHiddenDrives' : 'showHiddenDrives').replace('{count}', String(hiddenTotal))}
+            title={translateText(revealed ? 'hideHiddenDrives' : 'showHiddenDrives').replace('{count}', String(hiddenTotal))}
+            onClick={() => setRevealed(!revealed)}
+          >
             <Icon name={revealed ? 'eyeOff' : 'eye'} size={13} />
-            {revealed ? translateText('hideHiddenDrives') : translateText('showHiddenDrives').replace('{count}', String(hiddenTotal))}
+            {hiddenTotal}
           </button>
         )}
       </div>
